@@ -58,7 +58,10 @@ def db_on_volume():
     if VOLUME_MOUNT:
         return os.path.abspath(DB_PATH).startswith(
             os.path.abspath(VOLUME_MOUNT) + os.sep)
-    # volume env না থাকলে /data-তে থাকলেই ধরে নেওয়া হয় volume mount করা
+    # Railway-তে volume থাকলে RAILWAY_VOLUME_MOUNT_PATH আসবেই; না এলে
+    # /data শুধু container-এর folder, redeploy-এ মুছে যাবে — নিরাপদ না।
+    if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_SERVICE_ID"):
+        return False
     return os.path.abspath(DB_PATH).startswith("/data/")
 PORT = int(os.environ.get("PORT", "8080"))
 ALLOW_DEMO = os.environ.get("ALLOW_DEMO", "") == "1"
@@ -828,6 +831,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True, "bot": bool(BOT_TOKEN),
                                    "admins": len(ADMIN_IDS),
                                    "db_on_volume": db_on_volume(),
+                                   "volume_mount": VOLUME_MOUNT,
                                    "db_path": DB_PATH})
         if path == "/api/payment/verify":
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))
