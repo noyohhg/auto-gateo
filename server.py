@@ -14,6 +14,7 @@ Env:
   SMS_SECRET   (ঐচ্ছিক) SMS app-এর secret; না দিলে SECRET_KEY থেকে তৈরি হয়
   ALLOW_DEMO   1 দিলে browser demo login (শুধু local test-এ, live-এ কখনো না)
 """
+import base64
 import hashlib
 import hmac
 import json
@@ -329,8 +330,49 @@ class Handler(BaseHTTPRequestHandler):
         return u
 
     # ------------------------------------------------------------ GET
+    def do_HEAD(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path in ("/download/app.apk", "/download/sms-app.apk"):
+            return self.download_apk(head_only=True)
+        if path in ("/", "/index.html", "/admin"):
+            return self.serve_file("static/index.html", "text/html; charset=utf-8",
+                                   head_only=True)
+        return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
+
+    def download_apk(self, head_only=False):
+        """SMS App APK download: admin আলাদা লিংক বসালে সেটায় যাবে, না হলে
+        server নিজেই APK দেবে (static/autopay-sms.apk.b64)। Member mini
+        app-এর API পেজ থেকে এক tap-এই নামাতে পারবে।"""
+        c = db()
+        try:
+            url = setting(c, "sms_app_url").strip()
+        finally:
+            c.close()
+        if url:
+            self.send_response(302)
+            self.send_header("Location", url)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        p = os.path.join(BASE, "static", "autopay-sms.apk.b64")
+        if not os.path.isfile(p):
+            return self.send_json({"ok": False, "error": "APK এখনো বসানো হয়নি"}, 404)
+        with open(p, "rb") as f:
+            body = base64.b64decode(f.read())
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.android.package-archive")
+        self.send_header("Content-Disposition",
+                         'attachment; filename="autopay-sms.apk"')
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path in ("/download/app.apk", "/download/sms-app.apk"):
+            return self.download_apk()
         if path in ("/", "/index.html", "/admin"):
             return self.serve_file("static/index.html", "text/html; charset=utf-8")
         if path == "/health":
@@ -341,7 +383,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.payment_verify(q)
         return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
 
-    def serve_file(self, rel, ctype):
+    def serve_file(self, rel, ctype, head_only=False):
         p = os.path.join(BASE, rel)
         if not os.path.isfile(p):
             return self.send_json({"ok": False, "error": "ফাইল নেই"}, 404)
@@ -352,7 +394,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        if not head_only:
+            self.wfile.write(body)
 
     # ------------------------------------------------------------ POST
     def do_POST(self):
@@ -397,7 +440,11 @@ class Handler(BaseHTTPRequestHandler):
                 "bkash_on", "nagad_on", "rocket_on", "autopay_on", "maintenance",
                 "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
                 "sms_app_url"]
-        return {k: setting(c, k) for k in keys}
+        out = {k: setting(c, k) for k in keys}
+        if not out["sms_app_url"].strip():
+            # admin আলাদা লিংক না বসালে server-এর নিজের download route
+            out["sms_app_url"] = "/download/app.apk"
+        return out
 
     def api_me(self, body):
         c = db()

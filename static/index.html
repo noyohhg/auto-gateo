@@ -334,15 +334,15 @@ function renderApi(){
   $("epVerify").textContent = base + "/api/payment/verify";
   $("smsServer").textContent = base;
   $("smsSecret").textContent = state.user.sms_secret || "—";
-  const apk = (state.settings.sms_app_url || "").trim();
-  $("smsDownload").textContent = apk ? "⬇️ SMS App ডাউনলোড" : "⬇️ SMS App ডাউনলোড (শীঘ্রই)";
-  $("smsDlNote").textContent = apk ? "" : "APK লিংক এখনো বসানো হয়নি — এডমিন লিংক বসালেই এখান থেকে ডাউনলোড করা যাবে।";
+  $("smsDownload").textContent = "⬇️ SMS App ডাউনলোড";
+  $("smsDlNote").textContent = "এক tap-এই App নামবে। Install-এর সময় “অজানা উৎস থেকে install” চাইলে Allow করুন।";
 }
 function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("📋 কপি হয়েছে"); }
 function downloadSmsApp(){
-  const url = ((state && state.settings.sms_app_url) || "").trim();
-  if (!url) return toast("⏳ APK লিংক এখনো বসানো হয়নি, এডমিনকে জানান");
+  let url = ((state && state.settings.sms_app_url) || "/download/app.apk").trim();
+  if (url.startsWith("/")) url = (state.public_url || location.origin) + url;
   if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
+  toast("⬇️ App download হচ্ছে — শেষ হলে install করুন");
 }
 async function regenKey(){
   if (!confirm("নতুন Brand Key নিলে পুরনোটা বন্ধ হয়ে যাবে। ঠিক আছে?")) return;
