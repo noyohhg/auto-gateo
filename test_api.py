@@ -323,6 +323,73 @@ try:
     assert "/download/app.apk" in html, "download link নেই"
     print("✅ Site-এ SMS App download button (হোম + API) ঠিক আছে")
 
+    # Settings সেভ: APK লিংক খালি/default থাকলেও সেভ হবে (লিংক বাধ্যতামূলক না)
+    for val in ("", "/download/app.apk"):
+        code, r = call("/api/admin/settings/save",
+                       {"settings": {"sms_app_url": val, "site_name": "AutoPay BD"}}, demo(111))
+        assert r["ok"], (val, r)
+    _, dash = call("/api/admin/dashboard", headers=demo(111))
+    assert dash["settings"]["sms_app_url"] == "", dash["settings"]
+    print("✅ Settings সেভ: লিংক খালি থাকলেও সেভ হয়")
+
+    # আলাদা admin panel page + member panel-এ admin view নেই
+    code, html = get("/admin")
+    assert code == 200 and "এডমিন প্যানেল" in html and "প্ল্যান" in html, (code, html[:100])
+    code, html = get("/")
+    assert 'id="v-admin"' not in html and "/admin" in html, "member panel আলাদা হয়নি"
+    print("✅ Admin panel আলাদা page (/admin)")
+
+    # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
+    code, r = call("/api/app/send")
+    assert code == 401, (code, r)
+    code, r = call("/api/app/send", headers=demo(222))
+    assert not r["ok"] and "error" in r, r
+    print("✅ App chat-এ পাঠানোর endpoint (auth gate)")
+
+    # প্ল্যান: এডমিন নিজে তৈরি/এডিট/ডিলিট, মেম্বার কিনতে পারবে
+    code, r = call("/api/admin/plan/save",
+                   {"name": "⭐ গোল্ড", "price_month": 150, "price_year": 1500,
+                    "features": "সব সুবিধা\nVIP", "active": "1"}, demo(222))
+    assert code == 403, (code, r)  # সাধারণ ইউজার পারবে না
+    code, r = call("/api/admin/plan/save",
+                   {"name": "⭐ গোল্ড", "slug": "gold", "price_month": 150,
+                    "price_year": 1500, "features": "সব সুবিধা\nVIP", "active": "1"}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert any(p["slug"] == "gold" for p in me["plans"]), me["plans"]
+    bal_before = me["user"]["balance"]
+    code, r = call("/api/plan/buy", {"plan": "gold", "cycle": "month"}, demo(222))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["plan"] == "gold" and me["user"]["balance"] == bal_before - 150, me["user"]
+    print("✅ নিজে প্ল্যান তৈরি + মেম্বার কেনা")
+
+    # ইউজার full control: detail, ব্যালেন্স বসানো, ফ্রিতে প্ল্যান দেওয়া
+    code, r = call("/api/admin/user/detail", {"tg_id": "222"}, demo(111))
+    assert r["ok"] and "sms_secret" not in r["user"], r
+    code, r = call("/api/admin/user/update", {"tg_id": "222", "balance": 999}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 999, me["user"]
+    code, r = call("/api/admin/user/plan", {"tg_id": "222", "plan": "premium", "days": 30}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["plan"] == "premium" and me["user"]["balance"] == 999, me["user"]
+    print("✅ ইউজার full control (detail/ব্যালেন্স/প্ল্যান)")
+
+    # প্ল্যান ডিলিট: ওই প্ল্যানের ইউজার ফ্রিতে যাবে, ফ্রি প্ল্যান ডিলিট হবে না
+    _, r = call("/api/admin/plans", headers=demo(111))
+    gold = [p for p in r["plans"] if p["slug"] == "gold"][0]
+    free = [p for p in r["plans"] if p["slug"] == "free"][0]
+    code, r = call("/api/admin/plan/delete", {"id": free["id"]}, demo(111))
+    assert not r["ok"], r
+    call("/api/admin/user/plan", {"tg_id": "222", "plan": "gold", "days": 30}, demo(111))
+    code, r = call("/api/admin/plan/delete", {"id": gold["id"]}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["plan"] == "free", me["user"]
+    print("✅ প্ল্যান ডিলিট + ইউজার ফ্রিতে")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()

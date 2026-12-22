@@ -202,47 +202,10 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
     <div class="card" id="adminEntry" style="display:none">
       <b>👑 এডমিন</b>
       <div style="height:9px"></div>
-      <button class="btn ghost" onclick="openAdmin()">এডমিন প্যানেল খুলুন</button>
+      <button class="btn ghost" onclick="openAdminPage()">👑 এডমিন প্যানেল খুলুন</button>
     </div>
   </section>
 
-  <!-- ADMIN -->
-  <section class="view" id="v-admin">
-    <div class="grid2" id="adminStats"></div>
-    <div class="card"><b>📊 গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
-    <div class="toggle" id="adminTabs">
-      <button class="on" data-t="users" onclick="adminTab('users')">👥 ইউজার</button>
-      <button data-t="deposits" onclick="adminTab('deposits')">💳 ডিপোজিট</button>
-      <button data-t="payments" onclick="adminTab('payments')">🧾 পেমেন্ট</button>
-      <button data-t="txns" onclick="adminTab('txns')">📒 লেনদেন</button>
-      <button data-t="settings" onclick="adminTab('settings')">⚙️ সেটিংস</button>
-    </div>
-    <div id="at-users">
-      <div class="search"><input id="userQ" placeholder="নাম / ID / username খুঁজুন">
-        <button class="btn small" onclick="loadUsers()">খুঁজুন</button></div>
-      <div class="mut" style="margin:8px 2px">🗑️ ইউজার ডিলিট করলে তার ব্যালেন্সসহ সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে, ফেরত আসবে না।</div>
-      <div class="card" id="userList"><div class="empty">—</div></div>
-    </div>
-    <div id="at-deposits" style="display:none">
-      <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
-      <div class="card" id="adminDepList"><div class="empty">—</div></div></div>
-    <div id="at-payments" style="display:none">
-      <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
-      <div class="card" id="adminPayList"><div class="empty">—</div></div></div>
-    <div id="at-txns" style="display:none">
-      <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
-      <div class="card" id="adminTxnList"><div class="empty">—</div></div></div>
-    <div id="at-settings" style="display:none">
-      <div class="card" id="adminSettings"></div>
-      <div class="card"><b>📢 ব্রডকাস্ট মেসেজ</b>
-        <label class="f">সব ইউজারকে পাঠানো হবে</label>
-        <textarea id="bcText" rows="3" placeholder="মেসেজ লিখুন…"></textarea>
-        <div style="height:10px"></div>
-        <button class="btn" onclick="broadcast()">📢 পাঠান</button>
-      </div>
-    </div>
-    <button class="btn ghost" onclick="go('home')">⬅ হোমে ফিরুন</button>
-  </section>
 </div>
 
 <nav class="nav" id="nav">
@@ -281,7 +244,7 @@ async function load(){
   const r = await api("/api/me");
   if (!r.ok){ $("gate").style.display="block"; $("userLine").textContent="বট থেকে খুলুন"; return; }
   state = r; render();
-  if (new URLSearchParams(location.search).get("admin") === "1" && r.user.is_admin) openAdmin();
+  if (new URLSearchParams(location.search).get("admin") === "1" && r.user.is_admin) openAdminPage();
   else go("home");
 }
 function render(){
@@ -292,7 +255,8 @@ function render(){
   $("planChip").textContent = u.plan.toUpperCase();
   $("balance").textContent = tk(u.balance);
   $("todayCol").textContent = tk(state.today_collection);
-  $("planName").textContent = u.plan[0].toUpperCase() + u.plan.slice(1);
+  const myPlan = (state.plans || []).find(p => p.slug === u.plan);
+  $("planName").textContent = myPlan ? myPlan.name : u.plan;
   $("planLine").textContent = u.plan === "free" ? "ফ্রি প্ল্যান চলছে" :
     u.plan.toUpperCase() + " প্ল্যান · মেয়াদ " + new Date(u.plan_expires*1000).toLocaleDateString("bn-BD");
   $("txnList").innerHTML = state.transactions.length ? state.transactions.map(t =>
@@ -307,20 +271,18 @@ function render(){
     `<b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
   $("adminEntry").style.display = u.is_admin ? "block" : "none";
 }
-function planPrice(p){ return p==="free" ? 0 : Number(state.settings[`plan_${p}_${cycle}`] || 0); }
+function planPrice(p){ return p ? Number(cycle==="year" ? p.price_year : p.price_month) || 0 : 0; }
 function renderPlans(){
-  const feats = {free:["Payment API","TrxID যাচাই","মাসে ১০০ পেমেন্ট"],
-    pro:["সব ফ্রি সুবিধা","আনলিমিটেড পেমেন্ট","SMS অটো যাচাই","অগ্রাধিকার সাপোর্ট"],
-    premium:["সব প্রো সুবিধা","কাস্টম ব্র্যান্ডিং","Webhook","VIP সাপোর্ট"]};
-  $("planList").innerHTML = ["free","pro","premium"].map(p => `
-    <div class="card plan ${state.user.plan===p?"sel":""}">
-      ${state.user.plan===p?'<span class="pill tag">চলমান</span>':""}
-      <b>${p==="free"?"🆓 ফ্রি":p==="pro"?"⭐ প্রো":"👑 প্রিমিয়াম"}</b>
+  const plans = (state.plans && state.plans.length) ? state.plans : [];
+  $("planList").innerHTML = plans.length ? plans.map(p => `
+    <div class="card plan ${state.user.plan===p.slug?"sel":""}">
+      ${state.user.plan===p.slug?'<span class="pill tag">চলমান</span>':""}
+      <b>${esc(p.name)}</b>
       <div class="price">${tk(planPrice(p))}<small class="mut"> / ${cycle==="month"?"মাস":"বছর"}</small></div>
-      <ul>${feats[p].map(f=>`<li>${f}</li>`).join("")}</ul>
-      <button class="btn ${state.user.plan===p?"ghost":""}" onclick="buyPlan('${p}')">
-        ${state.user.plan===p?"মেয়াদ বাড়ান":"প্ল্যান কিনুন"}</button>
-    </div>`).join("");
+      <ul>${String(p.features||"").split("\n").filter(Boolean).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+      <button class="btn ${state.user.plan===p.slug?"ghost":""}" onclick="buyPlan('${esc(p.slug)}')">
+        ${state.user.plan===p.slug?"মেয়াদ বাড়ান":"প্ল্যান কিনুন"}</button>
+    </div>`).join("") : '<div class="card empty">এখন কোনো প্ল্যান নেই</div>';
 }
 function setCycle(c){ cycle=c; $("cyMonth").classList.toggle("on",c==="month");
   $("cyYear").classList.toggle("on",c==="year"); renderPlans(); }
@@ -370,15 +332,24 @@ function renderAppDownload(){
   document.querySelectorAll(".app-dl-btn").forEach(b =>
     b.textContent = "⬇️ SMS App ডাউনলোড (v" + v + ")");
   document.querySelectorAll(".app-dl-note").forEach(n =>
-    n.textContent = "সর্বশেষ version v" + v + " · Android ফোনের জন্য · এক tap-এই নামবে। Install-এর সময় “অজানা উৎস থেকে install” চাইলে Allow করুন।");
+    n.textContent = "সর্বশেষ version v" + v + " · বাটনে tap করলেই বটের chat-এ App ফাইল আসবে, ওখান থেকে install করুন।");
 }
 function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("📋 কপি হয়েছে"); }
-function downloadSmsApp(){
+async function downloadSmsApp(){
+  // Chrome/browser-এ যাবে না — বট নিজেই chat-এ App ফাইল পাঠিয়ে দেবে
+  toast("📱 App বটের chat-এ পাঠানো হচ্ছে…");
+  const r = await api("/api/app/send");
+  if (r.ok){ toast(r.msg); return; }
+  // বটে পাঠানো না গেলে আগের download লিংকটাই শেষ ভরসা (/download/app.apk)
   let url = ((state && state.settings && state.settings.sms_app_url) ||
              (state && state.app && state.app.download_url) || "/download/app.apk").trim();
   if (url.startsWith("/")) url = ((state && state.public_url) || location.origin) + url;
   if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
   toast("⬇️ App download হচ্ছে — শেষ হলে install করুন");
+}
+function openAdminPage(){
+  if (initData) sessionStorage.setItem("initData", initData);
+  location.href = "/admin" + (demoUser ? "?demo=" + demoUser : "");
 }
 async function regenKey(){
   if (!confirm("নতুন Brand Key নিলে পুরনোটা বন্ধ হয়ে যাবে। ঠিক আছে?")) return;
@@ -387,150 +358,6 @@ async function regenKey(){
 async function saveSettings(){
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value});
   toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
-}
-/* ---------------- admin ---------------- */
-async function openAdmin(){
-  const r = await api("/api/admin/dashboard");
-  if (!r.ok){ toast("⚠️ " + r.error); return; }
-  adminData = r; go("admin"); renderAdmin(); loadUsers(); loadAdminDeps(); loadAdminPays(); loadAdminTxns();
-}
-function renderAdmin(){
-  const s = adminData.stats;
-  const card = (ic,bg,v,t) => `<div class="card stat"><div class="ic" style="background:${bg}">${ic}</div>
-    <div class="v">${v}</div><div class="t">${t}</div></div>`;
-  $("adminStats").innerHTML =
-    card("👥","#e3f6ea",s.users,"মোট ইউজার") + card("💰","#fdf0d5",tk(s.total_balance),"মোট ব্যালেন্স") +
-    card("📥","#e8f0fe",tk(s.today_deposit),"আজকের ডিপোজিট") +
-    card("⏳","#fde3e4",s.pending_deposits,"পেন্ডিং ডিপোজিট");
-  const max = Math.max(...s.week, 1);
-  $("weekBars").innerHTML = s.week.map(v =>
-    `<div style="height:${Math.max(6, v/max*100)}%"><span>${Math.round(v)}</span></div>`).join("");
-  const st = adminData.settings;
-  const sw = (k,label) => `<div class="row"><div class="main"><b>${label}</b></div>
-    <label class="switch"><input type="checkbox" id="as_${k}" ${st[k]==="1"?"checked":""}><i></i></label></div>`;
-  const inp = (k,label,type="text") => `<label class="f">${label}</label>
-    <input id="as_${k}" type="${type}" value="${esc(st[k] ?? "")}">`;
-  $("adminSettings").innerHTML = "<b>⚙️ সাইট সেটিংস</b>" +
-    inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা") +
-    inp("bkash_number","বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number","নগদ নম্বর") +
-    inp("rocket_number","রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
-    inp("plan_pro_month","প্রো মাসিক ৳","number") + inp("plan_pro_year","প্রো বার্ষিক ৳","number") +
-    inp("plan_premium_month","প্রিমিয়াম মাসিক ৳","number") + inp("plan_premium_year","প্রিমিয়াম বার্ষিক ৳","number") +
-    inp("sms_app_url","📱 SMS App APK ডাউনলোড লিংক (https://…)") +
-    sw("autopay_on","⚡ অটোপে চালু") + sw("registration_on","📝 নতুন রেজিস্ট্রেশন") +
-    sw("maintenance","🚧 মেইনটেন্যান্স মোড") +
-    sw("bkash_on","বিকাশ চালু") + sw("nagad_on","নগদ চালু") + sw("rocket_on","রকেট চালু") +
-    '<div style="height:11px"></div><button class="btn" onclick="saveAdminSettings()">💾 সেভ করুন</button>';
-}
-function adminTab(t){
-  document.querySelectorAll("#adminTabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
-  ["users","deposits","payments","txns","settings"].forEach(x => $("at-"+x).style.display = x===t ? "block" : "none");
-}
-async function loadUsers(){
-  const r = await api("/api/admin/users", {q:$("userQ").value});
-  if (!r.ok) return toast("⚠️ " + r.error);
-  $("userList").innerHTML = r.users.length ? r.users.map(u => `
-    <div class="row"><div class="ic" style="background:#e3f6ea">👤</div>
-      <div class="main"><b>${esc(u.name || "—")} ${u.banned?'<span class="pill bad">ব্যান</span>':""}</b>
-      <small>ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · ${esc(u.plan)}</small></div>
-      <div style="text-align:right"><div class="amt">${tk(u.balance)}</div>
-      <button class="btn small ghost" onclick="userBalance('${u.tg_id}')">💰</button>
-      <button class="btn small ${u.banned?"":"red"}" onclick="userBan('${u.tg_id}')">${u.banned?"আনব্যান":"ব্যান"}</button>
-      <button class="btn small red del" onclick="userDelete('${u.tg_id}')">🗑️</button></div>
-    </div>`).join("") : '<div class="empty">ইউজার নেই</div>';
-}
-async function userBalance(id){
-  const a = prompt("কত টাকা যোগ/কাটবেন? (কাটতে -50 লিখুন)");
-  if (!a) return;
-  const r = await api("/api/admin/user/balance", {tg_id:id, amount:a});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadUsers(); openAdminSoft(); }
-}
-async function userBan(id){
-  const r = await api("/api/admin/user/ban", {tg_id:id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) loadUsers();
-}
-async function loadAdminDeps(){
-  const r = await api("/api/admin/deposits");
-  if (!r.ok) return;
-  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
-              rejected:'<span class="pill bad">বাতিল</span>'};
-  $("adminDepList").innerHTML = r.deposits.length ? r.deposits.map(d => `
-    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">💳</div>
-      <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
-      <small>${MB[d.method][0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
-      ${d.status==="pending"
-        ? `<button class="btn small" onclick="decideDep(${d.id},'approve')">✅</button>
-           <button class="btn small red" onclick="decideDep(${d.id},'reject')">❌</button>`
-        : st[d.status]}
-      <button class="btn small red del" onclick="deleteDep(${d.id})">🗑️</button>
-    </div>`).join("") : '<div class="empty">ডিপোজিট নেই</div>';
-}
-async function decideDep(id, action){
-  const r = await api("/api/admin/deposit/decide", {id, action});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminDeps(); openAdminSoft(); }
-}
-/* ---- ডিলিট: শুধু এডমিন, confirm ছাড়া হবে না ---- */
-async function userDelete(id){
-  if (!confirm("⚠️ ID " + id + " ইউজার ডিলিট করবেন?\nতার ব্যালেন্সসহ সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে, ফেরত আসবে না।")) return;
-  const r = await api("/api/admin/user/delete", {tg_id:id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
-  if (r.ok){ loadUsers(); loadAdminDeps(); loadAdminPays(); loadAdminTxns(); openAdminSoft(); }
-}
-async function deleteDep(id){
-  if (!confirm("এই ডিপোজিট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
-  const r = await api("/api/admin/deposit/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminDeps(); openAdminSoft(); }
-}
-async function loadAdminPays(){
-  const r = await api("/api/admin/payments");
-  if (!r.ok) return;
-  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', paid:'<span class="pill">পেইড</span>'};
-  $("adminPayList").innerHTML = r.payments.length ? r.payments.map(p => `
-    <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">🧾</div>
-      <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
-      <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
-      ${st[p.status] || ""}
-      <button class="btn small red del" onclick="deletePay('${esc(p.id)}')">🗑️</button>
-    </div>`).join("") : '<div class="empty">পেমেন্ট নেই</div>';
-}
-async function deletePay(id){
-  if (!confirm("এই পেমেন্ট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
-  const r = await api("/api/admin/payment/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminPays(); openAdminSoft(); }
-}
-async function loadAdminTxns(){
-  const r = await api("/api/admin/transactions");
-  if (!r.ok) return;
-  $("adminTxnList").innerHTML = r.transactions.length ? r.transactions.map(t => `
-    <div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${t.amount>=0?"📥":"📤"}</div>
-      <div class="main"><b>${esc(t.name || t.tg_id)} · ${esc(t.note || t.type)}</b>
-      <small>${new Date(t.created*1000).toLocaleString("bn-BD")}${t.trx_id?" · "+esc(t.trx_id):""}</small></div>
-      <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div>
-      <button class="btn small red del" onclick="deleteTxn(${t.id})">🗑️</button>
-    </div>`).join("") : '<div class="empty">লেনদেন নেই</div>';
-}
-async function deleteTxn(id){
-  if (!confirm("এই লেনদেন ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
-  const r = await api("/api/admin/transaction/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) loadAdminTxns();
-}
-async function openAdminSoft(){
-  const r = await api("/api/admin/dashboard");
-  if (r.ok){ adminData = r; renderAdmin(); }
-}
-async function saveAdminSettings(){
-  const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number","min_deposit",
-    "plan_pro_month","plan_pro_year","plan_premium_month","plan_premium_year","sms_app_url"];
-  const sws = ["autopay_on","registration_on","maintenance","bkash_on","nagad_on","rocket_on"];
-  const settings = {};
-  keys.forEach(k => settings[k] = $("as_"+k).value);
-  sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
-  const r = await api("/api/admin/settings/save", {settings});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
-}
-async function broadcast(){
-  const r = await api("/api/admin/broadcast", {text:$("bcText").value});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) $("bcText").value = "";
 }
 load();
 </script>
