@@ -60,6 +60,23 @@
   .success h2{margin:0 0 6px;font-size:22px;color:#0a8a4a}
   .success p{margin:3px 0;font-size:14px;color:#35503f;line-height:1.7}
   .loading{text-align:center;padding:44px 0;color:#5f7a6a;font-weight:600}
+
+  /* ===== SMM-panel style design v2 ===== */
+  body{background:radial-gradient(420px 230px at 88% -40px,rgba(18,194,94,.3),transparent 65%),radial-gradient(320px 200px at -60px 220px,rgba(255,210,62,.25),transparent 65%),linear-gradient(180deg,#e9f8ee,#f4fbf6 50%,#eef6f1)}
+  .hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#063d22,#079a4b 55%,#19c95f);border:2px solid rgba(255,255,255,.55);box-shadow:0 14px 30px rgba(5,122,58,.38);padding:20px 16px 17px}
+  .hero:before{content:"";position:absolute;inset:0;background:radial-gradient(170px 105px at 90% 5%,rgba(255,210,62,.55),transparent 65%),radial-gradient(200px 130px at 5% 115%,rgba(43,140,255,.42),transparent 65%)}
+  .hero>*{position:relative;z-index:1}
+  .hero .btag{display:inline-block;background:#ffd23e;color:#6b4a00;font-size:10px;font-weight:800;padding:3px 10px;border-radius:99px;margin-bottom:8px}
+  .hero .amt{text-shadow:0 3px 10px rgba(0,0,0,.3)}
+  .card{border-radius:20px;border:1px solid #d8efe0;box-shadow:0 8px 19px rgba(6,80,40,.09)}
+  .m{border-radius:18px;background:#fff;box-shadow:0 5px 13px rgba(6,80,40,.07)}
+  .m:active{transform:scale(.97)}
+  .copy{border-radius:99px;background:linear-gradient(120deg,#19c95f,#067a3a);box-shadow:0 6px 14px rgba(6,122,58,.3)}
+  .pay{border-radius:99px;background:linear-gradient(120deg,#19c95f,#067a3a);box-shadow:0 10px 22px rgba(6,122,58,.38)}
+  input{border-radius:15px}
+  .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+  .trust div{background:#fff;border:1px solid #e1f0e6;border-radius:17px;padding:10px 3px;text-align:center;font-size:10.5px;font-weight:800;color:#35503f;box-shadow:0 5px 13px rgba(6,80,40,.07)}
+  .trust span{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 5px;border-radius:12px;color:#fff;font-size:17px}
 </style>
 </head>
 <body>
@@ -68,6 +85,7 @@
 
   <div id="main" style="display:none">
     <div class="hero">
+      <span class="btag">⚡ অটো পেমেন্ট · সঙ্গে সঙ্গে যাচাই</span>
       <div style="width:56px;height:56px;margin:0 auto 8px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
     <div class="brand" id="brand">AutoPay BD</div>
       <div class="amt" id="amount">৳0</div>
@@ -103,6 +121,11 @@
       <div class="hint">SMS আসতে একটু দেরি হলে ১ মিনিট পর আবার যাচাই চাপ দিন।</div>
     </div>
 
+    <div class="trust">
+      <div><span style="background:linear-gradient(135deg,#19c95f,#067a3a)">🔒</span>নিরাপদ পেমেন্ট</div>
+      <div><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)">⚡</span>সঙ্গে সঙ্গে যাচাই</div>
+      <div><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)">✅</span>অটো ব্যালেন্স</div>
+    </div>
     <div class="foot">🔒 নিরাপদ পেমেন্ট · <span id="payId"></span></div>
     <div style="text-align:center;margin-top:10px">
       <a id="cancelLink" href="#" style="display:none;color:#5f7a6a;font-size:13.5px;font-weight:700;text-decoration:none">← বাতিল করে বটে ফিরে যান</a>
