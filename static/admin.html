@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;font-size:14px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-.main{margin-left:232px;min-height:100vh}
+main.main{margin-left:0;min-height:100vh}
 .app{max-width:640px;margin:0 auto;padding:0 13px 26px}
 .sidebar{position:fixed;left:0;top:0;bottom:0;width:232px;background:linear-gradient(180deg,#2b8cff,#071a4d);color:#fff;z-index:95;padding:16px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:4px 0 22px rgba(10,36,114,.28);transition:transform .25s ease;overflow-y:auto}
 .side-brand{display:flex;align-items:center;gap:9px;padding:4px 6px 14px;border-bottom:1px solid rgba(255,255,255,.25);margin-bottom:12px}
@@ -30,7 +30,7 @@ button{cursor:pointer;border:0;background:none}
 .burger{display:none;width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.22);color:#fff;font-size:18px;flex:none;place-items:center}
 .head{display:flex;align-items:center;gap:11px}
 @media (max-width:760px){
-  .main{margin-left:0}
+  main.main{margin-left:0}
   .sidebar{transform:translateX(-106%);width:min(264px,82vw)}
   .sidebar.open{transform:none}
   .burger{display:grid}
@@ -45,7 +45,7 @@ h3.sec{font-size:14px;margin:15px 2px 8px}
 .row{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex:none}
-.row .main{flex:1;min-width:0}.row .main b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .main{flex:1;min-width:0;min-height:0;margin-left:0}.row .main b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .main small{color:var(--muted);font-size:11px}
 .amt{font-weight:700;font-size:13px}.plus{color:var(--green-d)}.minus{color:var(--red)}
 .pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--green-d)}
@@ -243,7 +243,7 @@ input,select,textarea{padding:9px 11px;background:#f7faff}
 .side-foot{margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
 
 /* এডমিনেও অপশন চাপলেই সাইডের বাটন আসবে — সবসময় খোলা থাকবে না */
-.main{margin-left:0}
+main.main{margin-left:0}
 .sidebar{transform:translateX(-106%)}
 .sidebar.open{transform:none}
 .burger{display:inline-flex}

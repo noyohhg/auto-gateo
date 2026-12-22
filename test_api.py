@@ -498,7 +498,7 @@ try:
             and 'class="stx"' in _pg, f"{_nm} drawer group/card বাটন নেই"
         assert "<span>মেনু</span>" in _pg, f"{_nm} অপশন মেনু বাটন নেই"
     assert ".sidebar{transform:translateX(-106%)}" in adm \
-        and ".main{margin-left:0}" in adm, "admin drawer সবসময় খোলা রয়ে গেছে"
+        and "main.main{margin-left:0}" in adm, "admin drawer সবসময় খোলা রয়ে গেছে"
     assert "SMM panel admin drawer" in _main_java \
         and "কন্ট্রোল মেনু" in _main_java and "groupLabel" in _main_java \
         and "sideCardBg" in _main_java, "App drawer style বদলায়নি"
@@ -519,6 +519,15 @@ try:
     _, r = get("/api/app/version")
     assert json.loads(r)["version_code"] >= 17, r
     print("✅ নিচে সাজানো footer card member/admin/app")
+
+    # admin সাদা ফাঁকা fix: layout-এর min-height:100vh শুধু <main>-এ,
+    # row-এর .main-এ লাগলে প্রতিটা row পুরো স্ক্রিন সাদা হয়ে যায়
+    import re as _re
+    assert not _re.search(r"(?<!main)(?<!\w)\.main\{margin", adm), \
+        "admin row-তে layout .main লেগে সাদা ফাঁকা হবে"
+    assert "main.main{margin-left:0;min-height:100vh}" in adm
+    assert ".row .main{flex:1;min-width:0;min-height:0" in adm
+    print("✅ admin panel সাদা ফাঁকা জায়গা fix (row .main)")
 
     # v4.8: নিচে শুধু হোম + মেনু বাটন member/admin/app তিন জায়গায়,
     # বাকি সব বাটন সাইড মেনুতে, মেনু চাপলেই সাইড মেনু খুলবে
