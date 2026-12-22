@@ -105,6 +105,14 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11
   <!-- DASHBOARD -->
   <section class="view" id="v-dash">
     <div id="dbBanner"></div>
+    <div class="card"><b>🗄️ Database backup</b>
+      <div class="mut" style="margin:5px 0 9px">Volume যোগ করার আগে backup নামিয়ে রাখুন, volume যোগের পর restore করলেই Secret Keyসহ সব data ফিরে আসবে। Backup ফাইল কাউকে দেবেন না।</div>
+      <div class="grid2">
+        <button class="btn blue" onclick="dbBackup()">⬇️ Backup নামান</button>
+        <button class="btn amber" onclick="document.getElementById('dbFile').click()">⬆️ Backup restore</button>
+      </div>
+      <input type="file" id="dbFile" accept=".db" style="display:none" onchange="dbRestore(this)">
+    </div>
     <div class="grid2" id="stats"></div>
     <div class="card"><b>📊 গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
     <div class="grid2">
@@ -536,6 +544,28 @@ async function saveSettings(){
   sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
   const r = await api("/api/admin/settings/save", {settings});
   toast(r.ok ? r.msg : "⚠️ " + r.error);
+  if (r.ok) load();
+}
+async function dbBackup(){
+  const r = await api("/api/admin/db/backup");
+  if (!r.ok) return toast("⚠️ " + r.error);
+  const bytes = Uint8Array.from(atob(r.data_b64), ch => ch.charCodeAt(0));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
+  a.download = r.filename || "autopay-backup.db";
+  a.click();
+  toast("⬇️ Backup নামানো হয়েছে, ফাইলটা যত্নে রাখুন");
+}
+async function dbRestore(input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!confirm("⚠️ এই backup দিয়ে এখনকার database বদলে যাবে। ঠিক আছে?")) { input.value=""; return; }
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  buf.forEach(b => bin += String.fromCharCode(b));
+  const r = await api("/api/admin/db/restore", {data_b64: btoa(bin)});
+  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  input.value = "";
   if (r.ok) load();
 }
 async function broadcast(){

@@ -475,6 +475,22 @@ try:
          {"settings": {"live_channel_on": "0", "force_join_on": "0"}}, demo(111))
     print("✅ লাইভ/ফোর্স চ্যানেল setting সেভ")
 
+    # Database backup/restore: শুধু এডমিন, restore-এ Secret Key একই থাকবে
+    code, r = call("/api/admin/db/backup", headers=demo(222))
+    assert code == 403, (code, r)
+    _, me = call("/api/me", headers=demo(222))
+    secret_before = me["user"]["sms_secret"]
+    code, r = call("/api/admin/db/backup", headers=demo(111))
+    assert r["ok"] and r["size"] > 100 and r["data_b64"], r.keys()
+    backup_b64 = r["data_b64"]
+    code, r = call("/api/admin/db/restore", {"data_b64": "aGVsbG8="}, demo(111))
+    assert not r["ok"], r  # ভুয়া ফাইল restore হবে না
+    code, r = call("/api/admin/db/restore", {"data_b64": backup_b64}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["sms_secret"] == secret_before, "restore-এ Secret Key বদলে গেছে"
+    print("✅ Database backup/restore + Secret Key অপরিবর্তিত")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()

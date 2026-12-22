@@ -898,6 +898,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/transaction/delete": self.admin_transaction_delete,
             "/api/admin/settings/save": self.admin_settings_save,
             "/api/admin/broadcast": self.admin_broadcast,
+            "/api/admin/db/backup": self.admin_db_backup,
+            "/api/admin/db/restore": self.admin_db_restore,
         }
         fn = routes.get(path)
         if not fn and path.startswith("/api/pay/") and path.endswith("/verify"):
@@ -1864,6 +1866,60 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True, "msg": "✅ সেটিংস সেভ হয়েছে"})
         finally:
             c.close()
+
+    def admin_db_backup(self, body):
+        """Database backup (শুধু এডমিন): volume যোগ করার আগে নামিয়ে রাখলে
+        পরে restore করে Secret Keyসহ সব data ফেরত পাওয়া যাবে।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            c.close()
+        with open(DB_PATH, "rb") as f:
+            data = f.read()
+        self.send_json({"ok": True, "filename": "autopay-backup.db",
+                        "size": len(data),
+                        "data_b64": base64.b64encode(data).decode()})
+
+    def admin_db_restore(self, body):
+        """Backup restore (শুধু এডমিন): যাচাই করে database বদলে দেবে।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+        finally:
+            c.close()
+        try:
+            data = base64.b64decode(str(body.get("data_b64", "")), validate=True)
+        except Exception:
+            return self.send_json({"ok": False, "error": "Backup ফাইল ঠিক নেই"})
+        if len(data) < 100 or not data.startswith(b"SQLite format 3\x00"):
+            return self.send_json({"ok": False, "error": "এটা database backup ফাইল না"})
+        tmp = DB_PATH + ".restore-tmp"
+        os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
+        with open(tmp, "wb") as f:
+            f.write(data)
+        try:
+            chk = sqlite3.connect(tmp)
+            tables = {r[0] for r in chk.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            chk.close()
+            if not {"users", "settings", "plans"} <= tables:
+                os.remove(tmp)
+                return self.send_json({"ok": False, "error": "Backup-এ দরকারি table নেই"})
+        except Exception:
+            if os.path.isfile(tmp):
+                os.remove(tmp)
+            return self.send_json({"ok": False, "error": "Backup ফাইল নষ্ট"})
+        os.replace(tmp, DB_PATH)
+        for suffix in ("-wal", "-shm"):
+            if os.path.isfile(DB_PATH + suffix):
+                os.remove(DB_PATH + suffix)
+        init_db()
+        self.send_json({"ok": True,
+                        "msg": "✅ Backup restore হয়েছে — আগের সব data ফিরে এসেছে"})
 
     def admin_broadcast(self, body):
         c = db()
