@@ -81,15 +81,14 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 12
-APP_VERSION_NAME = "4.1"
+APP_VERSION_CODE = 13
+APP_VERSION_NAME = "4.2"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন update: মেসেজ ধরার ৫ মিনিটের মধ্যে verify না হলে "
-                      "ওই TrxID আর verify হবে না। প্রতিটা মেসেজের নিচে "
-                      "Remove বাটনও এসেছে — remove করলে ওই মেসেজ আর "
-                      "verify হবে না। আগের setup/নম্বর/history সব থেকে যাবে।")
+APP_UPDATE_MESSAGE = ("নতুন update v4.2: App খোলা থাকলেও নতুন version এলে "
+                      "সঙ্গে সঙ্গে popup আসবে, আর প্রোফাইলে সব setup এক জায়গায়। "
+                      "আগের setup/নম্বর/history সব থেকে যাবে।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে
 # remove করলে ওই TrxID দিয়ে আর কেউ verify করতে পারবে না।
@@ -182,7 +181,8 @@ def init_db():
     # ইউজারের plan ব্যবহার + refer
     uucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
     for col, ddl in (("plan_used", "INTEGER DEFAULT 0"), ("plan_used_key", "TEXT DEFAULT ''"),
-                     ("referred_by", "TEXT DEFAULT ''"), ("ref_code", "TEXT DEFAULT ''")):
+                     ("referred_by", "TEXT DEFAULT ''"), ("ref_code", "TEXT DEFAULT ''"),
+                     ("photo_url", "TEXT DEFAULT ''")):
         if col not in uucols:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
     for r in c.execute("SELECT tg_id FROM users WHERE ref_code='' OR ref_code IS NULL").fetchall():
@@ -341,6 +341,18 @@ def get_or_create_user(c, tg, ref_code=""):
     if not row["ref_code"]:
         c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
                   (secrets.token_hex(4).upper(), tg_id))
+        c.commit()
+        row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    # বট চালু করলেই ওর Telegram নাম/username/প্রোফাইল ছবি তাজা থাকবে
+    _nm = (tg.get("first_name", "") + " " + tg.get("last_name", "")).strip()
+    _un = tg.get("username", "") or ""
+    _ph = tg.get("photo_url", "") or ""
+    if (_nm and _nm != row["name"]) or (_un and _un != row["username"]) or \
+            (_ph and "photo_url" in row.keys() and _ph != row["photo_url"]):
+        c.execute("UPDATE users SET name=?,username=?,photo_url=? WHERE tg_id=?",
+                  (_nm or row["name"], _un or row["username"],
+                   _ph or (row["photo_url"] if "photo_url" in row.keys() else ""),
+                   tg_id))
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
     if not row["sms_secret"]:
@@ -719,6 +731,38 @@ def settle_payment_paid(c, pay, trx_id, method):
     count_txn(c, pay["tg_id"])
     return True
 
+
+
+_photo_cache = {}
+
+
+def fetch_tg_photo(tg_id):
+    """Bot API দিয়ে ইউজারের প্রোফাইল ছবি এনে data URL বানায়।
+    ফাইল নামানোর লিংকে bot token থাকে, তাই লিংকটা কখনো client-এ
+    পাঠানো হয় না — ছবির data-ই শুধু যায়।"""
+    try:
+        r = tg_api("getUserProfilePhotos", {"user_id": int(tg_id), "limit": 1})
+        photos = (((r or {}).get("result") or {}).get("photos") or [])
+        if not photos or not photos[0]:
+            return ""
+        sizes = sorted(photos[0], key=lambda x: x.get("width", 0))
+        pick = sizes[-1]
+        for sz in sizes:
+            if sz.get("width", 0) >= 160:
+                pick = sz
+                break
+        f = tg_api("getFile", {"file_id": pick["file_id"]})
+        path = (((f or {}).get("result") or {}).get("file_path") or "")
+        if not path:
+            return ""
+        url = f"https://api.telegram.org/file/bot{BOT_TOKEN}/{path}"
+        with urllib.request.urlopen(url, timeout=15) as resp:
+            raw = resp.read(600000)
+        if not raw:
+            return ""
+        return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+    except Exception:
+        return ""
 
 # ---------------------------------------------------------------- telegram
 def tg_api(method, payload):
@@ -1319,6 +1363,7 @@ class Handler(BaseHTTPRequestHandler):
         routes = {
             "/api/page/verify": self.api_page_verify,
             "/api/me": self.api_me,
+            "/api/my-photo": self.api_my_photo,
             "/api/deposit/create": self.api_deposit,
             "/api/plan/buy": self.api_plan_buy,
             "/api/settings/save": self.api_settings_save,
@@ -1386,6 +1431,28 @@ class Handler(BaseHTTPRequestHandler):
             out["sms_app_url"] = "/download/app.apk"
         return out
 
+    def api_my_photo(self, body):
+        """নিজের Telegram প্রোফাইল ছবি। initData-তে photo_url থাকলে সেটাই,
+        না থাকলে বট দিয়ে ছবি এনে server নিজে পাঠায় (token কখনো বাইরে যায় না)।"""
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            ph = (u["photo_url"] if "photo_url" in u.keys() else "") or ""
+            if ph.startswith("https://"):
+                return self.send_json({"ok": True, "photo": ph})
+            tg_id = str(u["tg_id"])
+            hit = _photo_cache.get(tg_id)
+            if hit and hit[0] > now():
+                return self.send_json({"ok": True, "photo": hit[1]})
+            data = fetch_tg_photo(tg_id)
+            if data:
+                _photo_cache[tg_id] = (now() + 3600, data)
+            self.send_json({"ok": True, "photo": data or ""})
+        finally:
+            c.close()
+
     def api_me(self, body):
         c = db()
         try:
@@ -1419,7 +1486,9 @@ class Handler(BaseHTTPRequestHandler):
                                     "version_name": app["version_name"],
                                     "download_url": app["download_url"]},
                             "user": {"tg_id": u["tg_id"], "name": u["name"],
-                                     "username": u["username"], "balance": money(u["balance"]),
+                                     "username": u["username"],
+                                     "photo_url": (u["photo_url"] if "photo_url" in u.keys() else "") or "",
+                                     "balance": money(u["balance"]),
                                      "plan": plan_active(u), "plan_expires": u["plan_expires"],
                                      "brand_key": u["brand_key"], "brand_name": u["brand_name"],
                                      "sms_secret": u["sms_secret"],

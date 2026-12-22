@@ -356,6 +356,21 @@ try:
     assert not _emoji.search(pay), "payment page-এ emoji আছে"
     print("✅ Layout banner>feature>ধাপ, ব্যালেন্স প্রোফাইলে, emoji ছাড়া SVG icon")
 
+    # v4.2: হোমে বিকাশ/নগদ/রকেট বাটন নেই, প্রোফাইলে সব setup + pic, user ছবি
+    assert "/img/bkash" not in _home_sec and "/img/nagad" not in _home_sec \
+        and "/img/rocket" not in _home_sec, "হোমে method বাটন রয়ে গেছে"
+    assert "অটো পে সেটআপ" in _prof_sec and 'id="myNumbers"' in _prof_sec \
+        and 'id="profSecret"' in _prof_sec and 'id="profServer"' in _prof_sec \
+        and 'id="profBrand"' in _prof_sec, "প্রোফাইলে setup সব নেই"
+    assert 'id="profileAvatar"' in home and 'id="topAvatar"' in home, "user pic-এর জায়গা নেই"
+    _, me = call("/api/me", headers=demo(222))
+    assert "photo_url" in me["user"], me["user"]
+    code, r = call("/api/my-photo", headers=demo(222))
+    assert code == 200 and r["ok"] and "photo" in r, (code, r)
+    code, r = call("/api/my-photo")
+    assert code == 401, (code, r)
+    print("✅ হোমে method বাটন নেই, প্রোফাইলে setup+pic, user ছবি endpoint ঠিক")
+
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
     assert code == 401, (code, r)

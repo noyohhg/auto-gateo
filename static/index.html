@@ -177,6 +177,42 @@ h3.sec .icon,b>.icon{color:var(--green-d,#0b3fa8)}
 .nav button[data-v="home"].on{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
 .side-btn.on{color:#0b3fa8}
 h3.sec .icon,b>.icon{color:#f5a623}
+
+/* ===== v4.2: ছোট বাটন + colorful nav + প্রোফাইলে সব setup ===== */
+.btn{padding:9px 12px;font-size:13px;border-radius:99px}
+.btn.appdl{padding:11px;font-size:14px}
+.btn.small{padding:6px 11px;font-size:12px}
+.card{padding:12px;border-radius:17px;margin-bottom:10px}
+.qa{grid-template-columns:repeat(4,1fr);gap:7px}
+.qa button{padding:8px 1px 7px;font-size:10.5px;border-radius:15px}
+.qa button span{width:32px;height:32px;border-radius:11px;margin-bottom:4px}
+.qa button span .icon{width:18px;height:18px}
+.banner{min-height:132px;padding:13px 13px 12px}
+.banner h2{font-size:20px}
+.banner .bart{width:100px}
+.nav{padding:6px 7px;border-radius:24px}
+.nav button{font-size:9.5px;padding:5px 0 4px}
+.nav button .nic{width:30px;height:30px;margin:0 auto 1px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 4px 9px rgba(0,0,0,.25)}
+.nav button .nic .icon{width:16px;height:16px}
+.nav button[data-v="plan"] .nic{background:linear-gradient(135deg,#ffd23e,#f5a623)}
+.nav button[data-v="deposit"] .nic{background:linear-gradient(135deg,#2ee6a8,#00a86b)}
+.nav button[data-v="api"] .nic{background:linear-gradient(135deg,#c084fc,#7c3aed)}
+.nav button[data-v="settings"] .nic{background:linear-gradient(135deg,#ff7eb6,#e2136e)}
+.nav button[data-v="home"]{height:52px}
+.nav button[data-v="home"] .nic{width:auto;height:auto;background:none;box-shadow:none}
+.nav button.on{background:rgba(255,255,255,.22)}
+.top-avatar{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;border:2px solid rgba(255,210,62,.9);background:rgba(255,255,255,.2);display:grid;place-items:center;position:relative;z-index:1;cursor:pointer;padding:0}
+.top-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.top-avatar .icon{width:20px;height:20px;color:#fff}
+.avatar{overflow:hidden;padding:0}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.num-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line)}
+.num-row:last-child{border-bottom:0}
+.num-row img{width:52px;height:32px;object-fit:cover;border-radius:8px;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.num-row b{font-size:12.5px;display:block}
+.num-row small{color:var(--muted);font-size:11.5px;word-break:break-all}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.setup-grid .btn{width:100%}
 </style>
 </head>
 <body>
@@ -186,6 +222,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
     <div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <div class="brand"><span id="siteName">QuickPay</span><small id="userLine">লোড হচ্ছে…</small></div>
     <span class="chip" id="planChip">FREE</span>
+    <button class="top-avatar" id="topAvatar" onclick="go('settings')" aria-label="প্রোফাইল"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button>
   </div>
   <div id="gate" class="card empty" style="display:none">
     <svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg> এই অ্যাপ Telegram বট থেকে খুলুন।<br>বটে /start দিয়ে “অ্যাপ খুলুন” বাটনে ট্যাপ করুন।
@@ -211,27 +248,27 @@ h3.sec .icon,b>.icon{color:#f5a623}
         <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বাংলাদেশে অটো পেমেন্ট</span>
         <h2>এক বটেই <em>সব কিছু</em></h2>
         <p>বিকাশ · নগদ · রকেট · Binance Pay — টাকা পাঠালেই নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
-        <div class="bchips"><img src="/img/bkash.png" alt="বিকাশ logo"><img src="/img/nagad.jpg" alt="নগদ logo"><img src="/img/rocket.jpg" alt="রকেট logo"><span style="background:#f0b90b;color:#1e2329">Binance</span><span style="background:#1d6fe0">SMS App</span></div>
+        <div class="bchips"><span style="background:#00a86b">অটো যাচাই</span><span style="background:#e8890c">৫ মিনিটে verify</span><span style="background:#1d6fe0">SMS App</span><span style="background:#7c3aed">সঙ্গে সঙ্গে ব্যালেন্স</span></div>
       </div>
       <img class="bart" src="/logo.jpg" alt="QuickPay logo">
     </div>
     <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বটের ফিচার</h3>
     <div class="qa">
       <button onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span style="background:linear-gradient(135deg,#38b6ff,#0b3fa8)"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>অটো ডিপোজিট</button>
-      <button onclick="downloadSmsApp()"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>SMS App</button>
-      <button onclick="go('api')"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>API / Key</button>
+      <button onclick="downloadSmsApp()"><span style="background:linear-gradient(135deg,#2ee6a8,#00a86b)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>SMS App</button>
+      <button onclick="go('api')"><span style="background:linear-gradient(135deg,#c084fc,#7c3aed)"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>API / Key</button>
       <button onclick="go('plan')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান কিনুন</button>
-      <button onclick="go('deposit');setMethod('bkash')"><span class="pic"><img src="/img/bkash.png" alt="বিকাশ logo"></span>বিকাশ</button>
-      <button onclick="go('deposit');setMethod('nagad')"><span class="pic"><img src="/img/nagad.jpg" alt="নগদ logo"></span>নগদ</button>
-      <button onclick="go('deposit');setMethod('rocket')"><span class="pic"><img src="/img/rocket.jpg" alt="রকেট logo"></span>রকেট</button>
-      <button onclick="go('deposit');setMethod('binance')"><span style="background:#f0b90b;color:#1e2329;font-weight:800">B</span>Binance</button>
+      <button onclick="go('deposit')"><span style="background:linear-gradient(135deg,#34d399,#059669)"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
+      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#ff7eb6,#e2136e)"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>প্রোফাইল</button>
+      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটআপ</button>
+      <button onclick="window.open((state&&state.public_url||location.origin)+'/pay/demo','_blank')"><span style="background:linear-gradient(135deg,#60a5fa,#155eef)"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></span>ডেমো পেজ</button>
     </div>
     <div class="card steps-card">
       <b><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> কাজ কিভাবে করবেন</b>
       <div style="height:6px"></div>
       <div class="step"><div class="n">১</div><div><b>বটে ঢুকলেই অ্যাকাউন্ট তৈরি</b><br>আলাদা রেজিস্ট্রেশন লাগবে না, ফ্রি প্ল্যান নিজে চালু হয়ে গেছে।</div></div>
       <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>উপরের SMS App বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
-      <div class="step"><div class="n">৩</div><div><b>API পেজ থেকে Secret Key বসান</b><br>API পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান।</div></div>
+      <div class="step"><div class="n">৩</div><div><b>প্রোফাইল থেকে Secret Key বসান</b><br>প্রোফাইল পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান। App থেকেও সব setup করা যাবে।</div></div>
       <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>বিকাশ/নগদ/রকেট নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
       <div class="step"><div class="n">৫</div><div><b>Binance Pay-ও চলবে</b><br>প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসালেই কাস্টমার USDT পাঠিয়ে Order ID দেবে, নিজে নিজে অটো যাচাই হবে। Manual approve নেই।</div></div>
       <div class="step"><div class="n">৬</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে। মেসেজ ধরার ৫ মিনিটের মধ্যে verify না হলে ওই TrxID আর verify হবে না; App-এ মেসেজের নিচে Remove চাপলেও ওই মেসেজ আর verify হবে না।</div></div>
@@ -339,7 +376,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
   <section class="view" id="v-settings">
     <div class="card profile-card">
       <div class="profile-head">
-        <div class="avatar"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
+        <div class="avatar" id="profileAvatar"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
         <div><b id="profileName">ইউজার</b><div class="mut" id="profileLine">লোড হচ্ছে…</div></div>
         <span class="chip profile-chip" id="profilePlan">FREE</span>
       </div>
@@ -356,13 +393,28 @@ h3.sec .icon,b>.icon{color:#f5a623}
       </div>
     </div>
     <div class="card">
+      <b><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো পে সেটআপ — সব এক জায়গায়</b>
+      <div class="mut" style="margin-top:5px">নম্বর, Server URL, Secret Key, Brand Key, SMS App — সব setup এখানেই। App থেকেও একই setup করা যাবে।</div>
+      <label class="f"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> আমার পেমেন্ট নম্বর</label>
+      <div id="myNumbers">—</div>
+      <div class="mut" style="margin-top:7px">নম্বর add/edit/delete <b>SMS App</b>-এর প্রোফাইলে হবে। App-এ নম্বর বসালেই এখানে আর কাস্টমারের পেমেন্ট পেজে নিজে নিজে চলে আসবে।</div>
+      <label class="f">Server URL (App-এ বসাবেন)</label><code id="profServer">—</code>
+      <label class="f">আপনার SMS Secret Key (App-এ বসাবেন)</label><code id="profSecret">—</code>
+      <label class="f">Brand Key (Payment API-র জন্য)</label><code id="profBrand">—</code>
+      <div class="setup-grid">
+        <button class="btn small ghost" onclick="copyText(state.public_url || location.origin)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Server URL কপি</button>
+        <button class="btn small ghost" onclick="copyText(state.user.sms_secret)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Secret Key কপি</button>
+        <button class="btn small ghost" onclick="copyText(state.user.brand_key)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Brand Key কপি</button>
+        <button class="btn small appdl app-dl-btn" onclick="downloadSmsApp()"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>SMS App ডাউনলোড</button>
+      </div>
+      <div class="mut app-dl-note" style="margin-top:7px;text-align:center"></div>
+      <div class="mut" style="margin-top:7px;line-height:1.7"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Secret Key / Brand Key কাউকে দেবেন না।</div>
+    </div>
+    <div class="card">
       <b><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg> আমার সেটিংস</b>
       <label class="f">ব্র্যান্ডের নাম</label><input id="setBrand" placeholder="আপনার শপের নাম">
-      <div style="height:13px"></div>
+      <div style="height:11px"></div>
       <button class="btn" onclick="saveSettings()"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>সেভ করুন</button>
-      <label class="f"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> আমার পেমেন্ট নম্বর (শুধু দেখা যাবে)</label>
-      <div id="myNumbers" class="mut" style="line-height:1.8">—</div>
-      <div class="mut" style="margin-top:8px">নম্বর add/edit/delete শুধু <b>SMS App</b>-এর ভিতরে হবে (প্রোফাইল পেজে)। App-এ নম্বর বসালেই এখানে আর কাস্টমারের পেমেন্ট পেজে নিজে নিজে চলে আসবে।</div>
     </div>
     <div class="card">
       <b><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg> Binance Pay সেটআপ (শুধু অটো যাচাই)</b>
@@ -507,7 +559,12 @@ function render(){
   $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
   const nums = u.numbers || {};
   $("myNumbers").innerHTML = ["bkash","nagad","rocket"].map(m =>
-    `<img class="blogo mini" style="display:inline-block;vertical-align:middle" src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo"> <b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
+    `<div class="num-row"><img src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo"><div><b>${MB[m][0]}</b><small>${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}</small></div></div>`).join("");
+  $("profServer").textContent = state.public_url || location.origin;
+  $("profSecret").textContent = u.sms_secret || "—";
+  $("profBrand").textContent = u.brand_key || "—";
+  setPhoto(u.photo_url || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.photo_url) || "");
+  if (!u.photo_url) loadMyPhoto();
   $("adminEntry").style.display = u.is_admin ? "block" : "none";
   renderUsage(); renderRefer(); renderJoin();
 }
@@ -516,6 +573,17 @@ async function clearBinanceApi(){
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value, binance_api_clear:true});
   toast(r.ok ? r.msg : r.error);
   if (r.ok) load();
+}
+function setPhoto(url){
+  if (!url) return;
+  const img = '<img src="' + esc(url) + '" alt="প্রোফাইল ছবি" onerror="this.remove()">';
+  $("profileAvatar").innerHTML = img;
+  $("topAvatar").innerHTML = img;
+}
+let photoTried = false;
+async function loadMyPhoto(){
+  if (photoTried) return; photoTried = true;
+  try { const r = await api("/api/my-photo"); if (r.ok && r.photo) setPhoto(r.photo); } catch(e) {}
 }
 function renderJoin(){
   const j = state.force_join || {};

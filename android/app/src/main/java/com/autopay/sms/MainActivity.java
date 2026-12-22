@@ -97,9 +97,15 @@ public class MainActivity extends Activity {
     private final List<Long> countdownEnds = new ArrayList<>();
     private final android.os.Handler ticker =
             new android.os.Handler(android.os.Looper.getMainLooper());
+    private int tickSeconds = 0;
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            // App খোলা থাকা অবস্থায় নতুন version বের হলেও সঙ্গে সঙ্গে
+            // popup আসবে — প্রতি ৬০ সেকেন্ডে নীরবে check
+            if (++tickSeconds % 60 == 0 && !isFinishing() && !isDestroyed()) {
+                UpdateChecker.check(MainActivity.this, false);
+            }
             boolean crossed = false;
             for (int i = 0; i < countdownViews.size(); i++) {
                 long left = countdownEnds.get(i) - System.currentTimeMillis();
@@ -189,7 +195,7 @@ public class MainActivity extends Activity {
                     if (!isFinishing() && !isDestroyed()) {
                         UpdateChecker.check(this, false);
                     }
-                }, 800);
+                }, 300);
         // বাকি SMS + বাকি remove-এর খবর — দুটোই আবার পাঠানোর চেষ্টা
         new Thread(() -> {
             Sender.retryPending(getApplicationContext());
@@ -656,11 +662,11 @@ public class MainActivity extends Activity {
 
         page.addView(sectionTitle("সার্ভার সংযোগ"));
         LinearLayout conn = cardBox(20);
-        conn.addView(label("Server URL (মিনি অ্যাপের API পেজ থেকে কপি করুন)"));
+        conn.addView(label("Server URL (মিনি অ্যাপের প্রোফাইল পেজ থেকে কপি করুন)"));
         serverEt = field("https://আপনার-server.up.railway.app",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         conn.addView(serverEt);
-        conn.addView(label("আপনার নিজের SMS Secret Key (মিনি অ্যাপের API পেজে আছে)"));
+        conn.addView(label("আপনার নিজের SMS Secret Key (মিনি অ্যাপের প্রোফাইলে আছে)"));
         secretEt = field("Secret Key বসান",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         conn.addView(secretEt);
@@ -700,7 +706,7 @@ public class MainActivity extends Activity {
 
         page.addView(sectionTitle("Setup ধাপ"));
         LinearLayout guide = cardBox(20);
-        TextView g = text("১. Telegram বটের মিনি অ্যাপ API পেজ থেকে Server URL আর "
+        TextView g = text("১. Telegram বটের মিনি অ্যাপ প্রোফাইল পেজ থেকে Server URL আর "
                 + "আপনার SMS Secret Key কপি করে উপরে বসান।\n"
                 + "২. এই পেজে নিজের বিকাশ/নগদ/রকেট নম্বর যোগ করুন (একাধিকও পারবেন, "
                 + "edit/delete বাটন দিয়ে বদলানো যাবে)। নম্বর মিনি অ্যাপে বসাতে হবে না।\n"

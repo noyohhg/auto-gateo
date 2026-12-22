@@ -2,6 +2,11 @@ package com.autopay.sms;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -50,13 +55,19 @@ public final class UpdateChecker {
      * আর কখনো আসত না। এখন সময়ভিত্তিক: ৩০ মিনিট পর আবার আসবে,
      * আর popup সত্যিই দেখানো হলেই শুধু "দেখানো" ধরা হয়।
      */
-    private static final long RESHOW_AFTER_MS = 30L * 60L * 1000L;
+    // আগে ৩০ মিনিট চুপ থাকত — একবার "পরে করব" চাপলে বা popup মিস হলে
+    // user বারবার App খুললেও popup আসত না, মনে হতো update আসেই না।
+    // এখন: নতুন version code এলেই সঙ্গে সঙ্গে, আর একই version বন্ধ
+    // করলেও ৫ মিনিট পর আবার আসবে। App খোলা থাকলেও প্রতি মিনিটে
+    // check হয় (MainActivity), background-এ থাকলে notification আসে।
+    private static final long RESHOW_AFTER_MS = 5L * 60L * 1000L;
     private static volatile long checkingSince = 0;
+    private static volatile boolean dialogShowing = false;
 
     private UpdateChecker() {
     }
 
-    public static int currentVersionCode(Activity a) {
+    public static int currentVersionCode(Context a) {
         try {
             PackageInfo pi = a.getPackageManager()
                     .getPackageInfo(a.getPackageName(), 0);
@@ -67,7 +78,7 @@ public final class UpdateChecker {
         }
     }
 
-    public static String currentVersionName(Activity a) {
+    public static String currentVersionName(Context a) {
         try {
             PackageInfo pi = a.getPackageManager()
                     .getPackageInfo(a.getPackageName(), 0);
@@ -87,7 +98,7 @@ public final class UpdateChecker {
     }
 
     /** যেসব server-এ version check হবে: সেভ করা, মূল, আগেরটা। */
-    private static java.util.List<String> serverBases(Activity a) {
+    private static java.util.List<String> serverBases(Context a) {
         java.util.List<String> out = new java.util.ArrayList<>();
         String saved = normalizeBase(
                 Sender.prefs(a).getString("server", ""));
@@ -191,7 +202,7 @@ public final class UpdateChecker {
     private static boolean showPopup(Activity a, String versionName,
                                      String msg, String downloadUrl,
                                      boolean force) {
-        if (a.isFinishing() || a.isDestroyed()) return false;
+        if (a.isFinishing() || a.isDestroyed() || dialogShowing) return false;
         String body = "QuickPay SMS App-এর নতুন version v" + versionName
                 + "এসেছে।\nআপনার এখনকার version: v" + currentVersionName(a)
                 + "\n\n" + (msg == null || msg.isEmpty()
@@ -207,9 +218,13 @@ public final class UpdateChecker {
             b.setNegativeButton("পরে করব", null);
         }
         try {
-            b.show();
+            AlertDialog d = b.create();
+            d.setOnDismissListener(x -> dialogShowing = false);
+            dialogShowing = true;
+            d.show();
             return true;
         } catch (Exception e) {
+            dialogShowing = false;
             return false;
         }
     }
@@ -327,5 +342,54 @@ public final class UpdateChecker {
 
     private static void toast(Activity a, String s) {
         Toast.makeText(a, s, Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * Background check (InstantService প্রতি ৫ মিনিটে ডাকে): App বন্ধ
+     * থাকলেও নতুন version বের হলেই notification যাবে, tap করলেই App
+     * খুলে update popup আসবে। একই version-এর notification একবারই।
+     */
+    public static void checkInBackground(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        new Thread(() -> {
+            JSONObject info = null;
+            for (String b : serverBases(app)) {
+                JSONObject r = getJson(b + "/api/app/version?t="
+                        + System.currentTimeMillis());
+                if (r != null && r.optBoolean("ok")) { info = r; break; }
+            }
+            if (info == null) return;
+            int latest = info.optInt("version_code", 0);
+            if (latest <= currentVersionCode(app)) return;
+            if (Sender.prefs(app).getInt("update_notified_code", 0) == latest) return;
+            Sender.prefs(app).edit().putInt("update_notified_code", latest).apply();
+            String name = info.optString("version_name", "");
+            NotificationManager nm = (NotificationManager)
+                    app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(
+                        "quickpay_update", "App আপডেট",
+                        NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("নতুন version এলে খবর দেবে");
+                nm.createNotificationChannel(ch);
+            }
+            Intent open = new Intent(app, MainActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(app, 77, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                            | PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(app, "quickpay_update")
+                    : new Notification.Builder(app);
+            nm.notify(77, b.setContentTitle("QuickPay App আপডেট করুন")
+                    .setContentText("নতুন version v" + name
+                            + " এসেছে — tap করে আপডেট করুন")
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .build());
+        }).start();
     }
 }

@@ -77,6 +77,7 @@ public class InstantService extends Service {
             watchNetwork();
             handler.post(retryLoop);
             handler.postDelayed(warmLoop, 5000);
+            handler.postDelayed(updateLoop, 20000);
         }
         // ফোন কোনো কারণে মেরে ফেললে নিজে নিজে আবার চালু হবে
         return START_STICKY;
@@ -136,6 +137,16 @@ public class InstantService extends Service {
             }
             retryNow();
             handler.postDelayed(this, 30000);
+        }
+    };
+
+    /** নতুন App version বের হলেই notification — App বন্ধ থাকলেও। */
+    private final Runnable updateLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            UpdateChecker.checkInBackground(InstantService.this);
+            handler.postDelayed(this, 300000);
         }
     };
 
