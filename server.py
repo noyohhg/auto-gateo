@@ -164,6 +164,13 @@ def init_db():
         "live_channel": "", "live_channel_on": "0",
         "force_channel": "", "force_channel_link": "", "force_join_on": "0",
         "referral_on": "1", "referral_percent": "10", "bot_username": "",
+        "manual_deposit_on": "1",
+        "welcome_photo_on": "1", "welcome_photo_url": "",
+        "welcome_photo_b64": "", "welcome_photo_type": "image/jpeg",
+        "welcome_photo_ts": "0",
+        "live_on_deposit": "1", "live_on_plan": "1",
+        "live_on_member": "1", "live_on_payment": "1",
+        "effect_on": "1", "panel_effect": "glow",
     }
     for k, v in defaults.items():
         c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", (k, v))
@@ -348,7 +355,7 @@ def get_or_create_user(c, tg, ref_code=""):
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
         live_notify(c, f"নতুন মেম্বার যোগ দিয়েছেন\n{user_label(row)}"
-                       + ("\nরেফার দিয়ে এসেছেন" if referred_by else ""))
+                       + ("\nরেফার দিয়ে এসেছেন" if referred_by else ""), "member")
     if not row["ref_code"]:
         c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
                   (secrets.token_hex(4).upper(), tg_id))
@@ -457,10 +464,18 @@ def channel_link(c, which="force"):
     return "https://t.me/" + ch[1:] if ch.startswith("@") else ""
 
 
-def live_notify(c, text):
-    """লাইভ চ্যানেলে খবর: কে কিনলো, ডিপোজিট, নতুন মেম্বার। ব্যর্থ হলে চুপ।"""
+LIVE_EVENTS = {"deposit": "live_on_deposit", "plan": "live_on_plan",
+               "member": "live_on_member", "payment": "live_on_payment"}
+
+
+def live_notify(c, text, event=""):
+    """লাইভ/অর্ডার চ্যানেলে খবর: ডিপোজিট, প্ল্যান, নতুন মেম্বার, পেমেন্ট।
+    এডমিন প্রতিটা খবর আলাদা ON/OFF করতে পারবে। ব্যর্থ হলে চুপ।"""
     try:
         if setting(c, "live_channel_on") != "1":
+            return
+        key = LIVE_EVENTS.get(event)
+        if key and setting(c, key, "1") != "1":
             return
         ch = channel_norm(setting(c, "live_channel"))
         if not ch:
@@ -1003,6 +1018,41 @@ def send_app_to_chat(chat_id):
         c.close()
 
 
+PANEL_EFFECTS = ("none", "glow", "shine", "sparkle", "snow", "float",
+                 "gradient", "pulse")
+
+
+def welcome_photo_src(c):
+    """Welcome pic-এর ঠিকানা: এডমিনের দেওয়া https লিংক, অথবা upload করা
+    ছবি server-এর /img/welcome থেকে। না থাকলে ''।"""
+    if setting(c, "welcome_photo_on", "1") != "1":
+        return ""
+    url = setting(c, "welcome_photo_url").strip()
+    if url.startswith("https://"):
+        return url
+    if setting(c, "welcome_photo_b64") and PUBLIC_URL:
+        return f"{PUBLIC_URL}/img/welcome?v={setting(c, 'welcome_photo_ts', '0')}"
+    return ""
+
+
+def send_welcome(chat, c, text, kb=None):
+    """বট চালু করলে welcome picসহ মেসেজ; pic না থাকলে/ব্যর্থ হলে
+    আগের মতো শুধু লেখা যাবে।"""
+    src = welcome_photo_src(c)
+    if src:
+        payload = {"chat_id": chat, "photo": src, "caption": text[:1024]}
+        if kb:
+            payload["reply_markup"] = kb
+        r = tg_api("sendPhoto", payload)
+        if r and r.get("ok"):
+            return True
+    payload = {"chat_id": chat, "text": text}
+    if kb:
+        payload["reply_markup"] = kb
+    tg_api("sendMessage", payload)
+    return False
+
+
 def setup_bot():
     if BOT_TOKEN:
         me = tg_api("getMe", {})
@@ -1045,9 +1095,9 @@ def handle_update(upd):
                     [{"text": "SMS App নিন", "callback_data": "send_app"}],
                     [{"text": "রেফার লিংক", "callback_data": "my_refer"}],
                 ]} if PUBLIC_URL else None
-                tg_api("sendMessage", {"chat_id": chat,
-                       "text": f"ধন্যবাদ!\n{site}-তে স্বাগতম।\n\nঅ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
-                       **({"reply_markup": kb} if kb else {})})
+                send_welcome(chat, c,
+                             f"ধন্যবাদ!\n{site}-তে স্বাগতম।\n\nঅ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
+                             kb)
             return
         if cb.get("data") == "my_refer" and chat:
             c = db()
@@ -1100,15 +1150,14 @@ def handle_update(upd):
                 [{"text": "SMS App নিন", "callback_data": "send_app"}],
                 [{"text": "রেফার লিংক", "callback_data": "my_refer"}],
             ]} if PUBLIC_URL else None
-            tg_api("sendMessage", {"chat_id": chat,
-                                   "text": f"{site}\n\n{welcome}\n\n"
-                                   "মেম্বার কিভাবে শুরু করবেন:\n"
-                                   "১) অ্যাপ খুলুন — অ্যাকাউন্ট নিজে তৈরি, ফ্রি প্ল্যান চালু\n"
-                                   "২)  SMS App নিন বাটনে App নামিয়ে install করুন\n"
-                                   "৩) অ্যাপের API পেজ থেকে Secret Key App-এ বসান\n"
-                                   "৪) App-এ বিকাশ/নগদ/রকেট নম্বর যোগ করুন\n"
-                                   "৫)  অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন",
-                                   **({"reply_markup": kb} if kb else {})})
+            send_welcome(chat, c,
+                         f"{site}\n\n{welcome}\n\n"
+                         "মেম্বার কিভাবে শুরু করবেন:\n"
+                         "১) অ্যাপ খুলুন — অ্যাকাউন্ট নিজে তৈরি, ফ্রি প্ল্যান চালু\n"
+                         "২) SMS App নিন বাটনে App নামিয়ে install করুন\n"
+                         "৩) প্রোফাইল পেজ থেকে Secret Key App-এ বসান\n"
+                         "৪) App-এ বিকাশ/নগদ/রকেট নম্বর যোগ করুন\n"
+                         "৫) অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন", kb)
         elif cmd == "/admin":
             if is_admin(frm.get("id")):
                 kb = {"inline_keyboard": [[
@@ -1378,6 +1427,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.download_apk()
         if path == "/logo.jpg":
             return self.serve_logo()
+        if path == "/img/welcome":
+            return self.serve_welcome_photo()
         if path in self.BRAND_IMAGES:
             return self.serve_brand_image(path)
         # Code/data ফাইল link দিয়ে কখনো যাবে না
@@ -1471,6 +1522,29 @@ class Handler(BaseHTTPRequestHandler):
         if not head_only:
             self.wfile.write(body)
 
+    def serve_welcome_photo(self, head_only=False):
+        """এডমিনের upload করা welcome pic (Telegram এখান থেকে নেয়)।"""
+        c = db()
+        try:
+            b64 = setting(c, "welcome_photo_b64")
+            ctype = setting(c, "welcome_photo_type", "image/jpeg")
+        finally:
+            c.close()
+        if not b64:
+            return self.send_json({"ok": False, "error": "ছবি নেই"}, 404)
+        try:
+            body = base64.b64decode(b64)
+        except Exception:
+            return self.send_json({"ok": False, "error": "ছবি নেই"}, 404)
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=300")
+        self.security_headers()
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
     def serve_logo(self, head_only=False):
         """QuickPay logo pic (static/quickpay-logo.b64 থেকে)।"""
         p = os.path.join(BASE, "static", "quickpay-logo.b64")
@@ -1552,6 +1626,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/transactions": self.admin_transactions,
             "/api/admin/transaction/delete": self.admin_transaction_delete,
             "/api/admin/settings/save": self.admin_settings_save,
+            "/api/admin/welcome-photo": self.admin_welcome_photo,
+            "/api/admin/live-test": self.admin_live_test,
             "/api/admin/broadcast": self.admin_broadcast,
             "/api/admin/db/backup": self.admin_db_backup,
             "/api/admin/db/restore": self.admin_db_restore,
@@ -1574,7 +1650,8 @@ class Handler(BaseHTTPRequestHandler):
                 "bkash_on", "nagad_on", "rocket_on", "autopay_on", "maintenance",
                 "binance_on", "binance_number", "binance_rate",
                 "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
-                "sms_app_url", "referral_on", "referral_percent", "bot_username"]
+                "sms_app_url", "referral_on", "referral_percent", "bot_username",
+                "manual_deposit_on", "effect_on", "panel_effect"]
         out = {k: setting(c, k) for k in keys}
         # ডিপোজিটে Binance শুধু অটো — এডমিনের API সেটআপ না থাকলে
         # মেম্বারদের Binance ডিপোজিট অপশনই দেখাবে না
@@ -1682,6 +1759,10 @@ class Handler(BaseHTTPRequestHandler):
             trx = str(body.get("trx_id", "")).strip().upper()
             if method not in PAY_METHODS or setting(c, method + "_on", "1") != "1":
                 return self.send_json({"ok": False, "error": "এই মেথড এখন বন্ধ"})
+            if method != "binance" and setting(c, "autopay_on", "1") != "1" \
+                    and setting(c, "manual_deposit_on", "1") != "1":
+                return self.send_json({"ok": False, "error":
+                    "ডিপোজিট এখন বন্ধ আছে — অটো ও ম্যানুয়াল দুটোই বন্ধ।"})
             if amount < money(setting(c, "min_deposit", "10")):
                 return self.send_json({"ok": False,
                                        "error": f"সর্বনিম্ন ডিপোজিট ৳{setting(c, 'min_deposit', '10')}"})
@@ -1723,10 +1804,12 @@ class Handler(BaseHTTPRequestHandler):
                 else try_auto_approve(c, dep)
             c.commit()
             live_notify(c, f"ডিপোজিট {'যোগ হয়েছে' if auto else 'এসেছে'}"
-                           f"\n{user_label(u)}\n৳{amount:.2f} · {METHOD_BN[method]}")
+                           f"\n{user_label(u)}\n৳{amount:.2f} · {METHOD_BN[method]}", "deposit")
             self.send_json({"ok": True, "auto_approved": auto,
                             "msg": "ডিপোজিট যোগ হয়েছে!" if auto else
-                                   "ডিপোজিট পাঠানো হয়েছে, যাচাই হলে ব্যালেন্স যোগ হবে।"})
+                                   ("ডিপোজিট পাঠানো হয়েছে, অটো যাচাই হলেই ব্যালেন্স যোগ হবে।"
+                                    if setting(c, "manual_deposit_on", "1") != "1" else
+                                    "ডিপোজিট পাঠানো হয়েছে, যাচাই হলে ব্যালেন্স যোগ হবে।")})
         finally:
             c.close()
 
@@ -1790,7 +1873,7 @@ class Handler(BaseHTTPRequestHandler):
                        f"রেফার বোনাস ৳{bonus:.2f} আপনার ব্যালেন্সে যোগ হয়েছে!"})
             live_notify(c, f"প্ল্যান কেনা হয়েছে\n{user_label(fresh)}"
                            f"\n{plan['name']} · ৳{price:.2f}"
-                           + (f" · {days} দিন" if days else " · আজীবন"))
+                           + (f" · {days} দিন" if days else " · আজীবন"), "plan")
             self.send_json({"ok": True, "msg": f"{plan['name']} প্ল্যান চালু হয়েছে!"})
         finally:
             c.close()
@@ -2016,7 +2099,7 @@ class Handler(BaseHTTPRequestHandler):
             if done or fresh["status"] == "paid":
                 queue_payment_callback(pay["id"])
                 live_notify(c, f"Binance পেমেন্ট অটো যাচাই হয়েছে\n"
-                               f"{user_label(owner)}\n৳{money(pay['amount']):.2f}")
+                               f"{user_label(owner)}\n৳{money(pay['amount']):.2f}", "payment")
                 return "paid", "Binance পেমেন্ট যাচাই হয়েছে"
         c.execute("BEGIN IMMEDIATE")
         cur = c.execute(
@@ -2095,7 +2178,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.commit()
                     queue_payment_callback(pid)
                     live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(u)}"
-                                   f"\n৳{money(pay['amount']):.2f}")
+                                   f"\n৳{money(pay['amount']):.2f}", "payment")
                     return self.send_json({"ok": True, "status": "paid",
                                            "amount": money(pay["amount"]), "trx_id": trx,
                                            "metadata": meta})
@@ -2211,7 +2294,7 @@ class Handler(BaseHTTPRequestHandler):
                 c.commit()
                 queue_payment_callback(pid)
                 live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner)}"
-                               f"\n৳{money(pay['amount']):.2f}")
+                               f"\n৳{money(pay['amount']):.2f}", "payment")
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]), "trx_id": trx})
             c.rollback()
@@ -2359,9 +2442,9 @@ class Handler(BaseHTTPRequestHandler):
                 queue_payment_callback(matched_pid)
             if "payment" in matched:
                 live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner_row)}"
-                               f"\n৳{amount:.2f}")
+                               f"\n৳{amount:.2f}", "payment")
             if "deposit" in matched and dep:
-                live_notify(c, f"ডিপোজিট যোগ হয়েছে\n৳{amount:.2f}")
+                live_notify(c, f"ডিপোজিট যোগ হয়েছে\n৳{amount:.2f}", "deposit")
             verified = bool(matched)
             self.send_json({"ok": True, "verified": verified, "matched": matched,
                             "limit": limit_done,
@@ -2465,7 +2548,12 @@ class Handler(BaseHTTPRequestHandler):
                       ("registration_on", "welcome_text", "live_channel",
                        "live_channel_on", "force_channel", "force_channel_link",
                        "force_join_on", "referral_on", "referral_percent",
-                       "bot_username")})
+                       "bot_username", "manual_deposit_on",
+                       "welcome_photo_on", "welcome_photo_url",
+                       "live_on_deposit", "live_on_plan", "live_on_member",
+                       "live_on_payment", "effect_on", "panel_effect")})
+            s["welcome_photo_set"] = bool(setting(c, "welcome_photo_b64"))
+            s["welcome_photo_ts"] = setting(c, "welcome_photo_ts", "0")
             # এডমিন ফর্মে আসল মানটাই দেখাবে (খালি = mini bot থেকে download)
             s["sms_app_url"] = setting(c, "sms_app_url")
             self.send_json({"ok": True, "stats": stats, "settings": s,
@@ -2764,6 +2852,11 @@ class Handler(BaseHTTPRequestHandler):
                 # Binance শুধু অটো যাচাই — এডমিনও manual approve পারবে না
                 return self.send_json({"ok": False, "error":
                     "Binance manual approve নেই — শুধু API দিয়ে অটো যাচাই হবে"})
+            if body.get("action") == "approve" \
+                    and setting(c, "manual_deposit_on", "1") != "1":
+                return self.send_json({"ok": False, "error":
+                    "ম্যানুয়াল ডিপোজিট বন্ধ আছে — শুধু অটো যাচাই হবে। "
+                    "চালু করতে সেটিংসে ম্যানুয়াল ডিপোজিট ON করুন।"})
             if body.get("action") == "approve":
                 # SMS ৫ মিনিট পার/remove হলে এডমিনও আর verify করতে পারবে না
                 # (SMS-ই আসেনি এমন manual ডিপোজিটে এই বাধা নেই)
@@ -2783,7 +2876,7 @@ class Handler(BaseHTTPRequestHandler):
                 msg, note = "বাতিল হয়েছে", f"আপনার ৳{money(dep['amount']):.2f} ডিপোজিট বাতিল হয়েছে।"
             c.commit()
             if body.get("action") == "approve":
-                live_notify(c, f"ডিপোজিট অনুমোদন হয়েছে\n৳{money(dep['amount']):.2f}")
+                live_notify(c, f"ডিপোজিট অনুমোদন হয়েছে\n৳{money(dep['amount']):.2f}", "deposit")
             tg_api("sendMessage", {"chat_id": dep["tg_id"], "text": note})
             self.send_json({"ok": True, "msg": msg})
         finally:
@@ -2865,7 +2958,11 @@ class Handler(BaseHTTPRequestHandler):
                        "plan_premium_month", "plan_premium_year", "welcome_text",
                        "sms_app_url", "live_channel", "live_channel_on",
                        "force_channel", "force_channel_link", "force_join_on",
-                       "referral_on", "referral_percent", "bot_username"}
+                       "referral_on", "referral_percent", "bot_username",
+                       "manual_deposit_on", "welcome_photo_on",
+                       "welcome_photo_url", "live_on_deposit", "live_on_plan",
+                       "live_on_member", "live_on_payment", "effect_on",
+                       "panel_effect"}
             for k, v in (body.get("settings") or {}).items():
                 if k in allowed:
                     v = str(v).strip()
@@ -2873,6 +2970,13 @@ class Handler(BaseHTTPRequestHandler):
                         v = channel_norm(v)
                     if k == "bot_username":
                         v = v.lstrip("@")[:60]
+                    if k == "panel_effect" and v not in PANEL_EFFECTS:
+                        v = "glow"
+                    if k == "welcome_photo_url" and v \
+                            and not v.startswith("https://"):
+                        return self.send_json({"ok": False, "error":
+                            "Welcome pic লিংক https:// দিয়ে শুরু হতে হবে, "
+                            "অথবা ছবি upload করুন।"})
                     if k == "sms_app_url":
                         # লিংক বাধ্যতামূলক না: খালি বা নিজের download পথ হলে
                         # খালি হিসেবেই সেভ হবে (App mini bot/chat থেকেই যাবে)
@@ -2885,6 +2989,68 @@ class Handler(BaseHTTPRequestHandler):
                     set_setting(c, k, v[:500] if k == "sms_app_url" else v[:300])
             c.commit()
             self.send_json({"ok": True, "msg": "সেটিংস সেভ হয়েছে"})
+        finally:
+            c.close()
+
+    def admin_welcome_photo(self, body):
+        """Welcome pic upload/remove (শুধু এডমিন)। ছবি database-এ থাকে,
+        /img/welcome থেকে Telegram নেয় — redeploy-এও থেকে যাবে।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            if body.get("clear"):
+                set_setting(c, "welcome_photo_b64", "")
+                set_setting(c, "welcome_photo_ts", str(now()))
+                c.commit()
+                return self.send_json({"ok": True, "msg": "Welcome pic সরানো হয়েছে"})
+            raw = str(body.get("data_b64", ""))
+            if "," in raw[:64]:
+                raw = raw.split(",", 1)[1]
+            try:
+                data = base64.b64decode(raw, validate=True)
+            except Exception:
+                return self.send_json({"ok": False, "error": "ছবিটা পড়া যায়নি, আবার চেষ্টা করুন"})
+            if not data or len(data) > 2500000:
+                return self.send_json({"ok": False, "error":
+                    "ছবি ২.৫ MB-এর মধ্যে হতে হবে"})
+            if data[:3] == b"\xff\xd8\xff":
+                ctype = "image/jpeg"
+            elif data[:8] == b"\x89PNG\r\n\x1a\n":
+                ctype = "image/png"
+            elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+                ctype = "image/webp"
+            else:
+                return self.send_json({"ok": False, "error":
+                    "শুধু JPG/PNG/WEBP ছবি দেওয়া যাবে"})
+            set_setting(c, "welcome_photo_b64", base64.b64encode(data).decode())
+            set_setting(c, "welcome_photo_type", ctype)
+            set_setting(c, "welcome_photo_ts", str(now()))
+            set_setting(c, "welcome_photo_on", "1")
+            c.commit()
+            self.send_json({"ok": True, "msg": "Welcome pic সেভ হয়েছে — বটে /start দিলেই দেখা যাবে"})
+        finally:
+            c.close()
+
+    def admin_live_test(self, body):
+        """লাইভ/অর্ডার চ্যানেলে টেস্ট মেসেজ — বট admin কিনা যাচাই।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            ch = channel_norm(setting(c, "live_channel"))
+            if not ch:
+                return self.send_json({"ok": False, "error":
+                    "আগে লাইভ চ্যানেল বসিয়ে সেভ করুন"})
+            r = tg_api("sendMessage", {"chat_id": ch, "text":
+                       "QuickPay লাইভ চ্যানেল টেস্ট\n"
+                       "ডিপোজিট, প্ল্যান কেনা আর নতুন মেম্বারের খবর এখানে আসবে।"})
+            if r and r.get("ok"):
+                self.send_json({"ok": True, "msg": "টেস্ট মেসেজ চ্যানেলে গেছে"})
+            else:
+                self.send_json({"ok": False, "error":
+                    "টেস্ট মেসেজ যায়নি — বটকে ওই চ্যানেলের admin বানান, "
+                    "চ্যানেলের নাম/ID ঠিক আছে কিনা দেখুন।"})
         finally:
             c.close()
 

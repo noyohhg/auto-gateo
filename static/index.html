@@ -300,6 +300,23 @@ body{padding-bottom:104px}
 .bottom-nav button[data-v="home"] .nic{width:46px;height:46px;border:3px solid #ffd23e}
 .bottom-nav button[data-v="home"] .nic .icon{width:23px;height:23px}
 .bottom-nav button[data-v="home"].on .nic{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
+
+/* ===== Panel effects (admin ON/OFF + choice) ===== */
+#fxLayer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+#fxLayer i{position:absolute;display:block;border-radius:50%}
+body.fx-glow .btn{box-shadow:0 0 0 2px rgba(255,210,62,.55),0 8px 22px rgba(255,180,0,.45)}
+body.fx-glow .card{box-shadow:0 0 18px rgba(43,140,255,.28)}
+body.fx-shine .btn{position:relative;overflow:hidden}
+body.fx-shine .btn:after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:fxShine 2.6s ease-in-out infinite}
+@keyframes fxShine{0%{left:-80%}55%,100%{left:130%}}
+body.fx-pulse .btn{animation:fxPulse 1.8s ease-in-out infinite}
+@keyframes fxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+body.fx-float .card{animation:fxFloat 4.5s ease-in-out infinite}
+@keyframes fxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120deg,#050f33,#155eef,#38b6ff,#b8860b,#155eef);background-size:280% 280%;animation:fxGrad 7s ease infinite}
+@keyframes fxGrad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes fxFall{0%{transform:translateY(-4vh) rotate(0)}100%{transform:translateY(104vh) rotate(320deg)}}
+@keyframes fxTwinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.25)}}
 </style>
 </head>
 <body>
@@ -395,7 +412,7 @@ body{padding-bottom:104px}
       <input id="depTrx" placeholder="যেমন 9HX7K2LMNP" style="text-transform:uppercase">
       <div style="height:13px"></div>
       <button class="btn" id="depBtn" onclick="doDeposit()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>ডিপোজিট সাবমিট করুন</button>
-      <div class="mut" style="margin-top:8px">নম্বরে টাকা পাঠিয়ে TrxID দিলেই যাচাই হয়ে ব্যালেন্স যোগ হবে।</div>
+      <div class="mut" style="margin-top:8px" id="depModeNote">নম্বরে টাকা পাঠিয়ে TrxID দিলেই যাচাই হয়ে ব্যালেন্স যোগ হবে।</div>
     </div>
     <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> ডিপোজিট হিস্ট্রি</h3>
     <div class="card" id="depList"><div class="empty">—</div></div>
@@ -685,8 +702,30 @@ async function load(){
   if (new URLSearchParams(location.search).get("admin") === "1" && r.user.is_admin) openAdminPage();
   else go("home");
 }
+
+/* Panel effect: admin settings থেকে ON/OFF + কোন effect */
+function applyEffect(on, fx){
+  document.body.className = document.body.className.replace(/\bfx-\w+/g,"").trim();
+  const old = document.getElementById("fxLayer"); if (old) old.remove();
+  if (on !== "1" || !fx || fx === "none") return;
+  document.body.classList.add("fx-" + fx);
+  if (fx !== "sparkle" && fx !== "snow") return;
+  const layer = document.createElement("div"); layer.id = "fxLayer";
+  for (let i = 0; i < 30; i++){
+    const d = document.createElement("i");
+    const sz = fx === "snow" ? 4 + Math.random()*6 : 3 + Math.random()*4;
+    d.style.cssText = "left:" + (Math.random()*100) + "vw;width:" + sz + "px;height:" + sz + "px;" +
+      (fx === "snow"
+        ? "top:-4vh;background:rgba(255,255,255,.92);box-shadow:0 0 6px rgba(120,180,255,.8);animation:fxFall " + (6+Math.random()*7) + "s linear " + (-Math.random()*10) + "s infinite"
+        : "top:" + (Math.random()*100) + "vh;background:#ffd23e;box-shadow:0 0 8px #ffb400;animation:fxTwinkle " + (1.4+Math.random()*2) + "s ease-in-out " + (-Math.random()*3) + "s infinite");
+    layer.appendChild(d);
+  }
+  document.body.appendChild(layer);
+}
+
 function render(){
   const u = state.user, s = state.settings;
+  applyEffect(s.effect_on, s.panel_effect);
   $("siteName").textContent = s.site_name || "QuickPay";
   document.title = s.site_name || "QuickPay";
   $("userLine").textContent = (u.name || "ইউজার") + (u.username ? " · @" + u.username : "");
@@ -824,6 +863,13 @@ function renderDeposit(){
     `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
        ${brandLogo(m)}${MB[m][0]}</button>`).join("");
   if (!avail.includes(method)) method = avail[0] || "bkash";
+  const dn = $("depModeNote");
+  if (dn) dn.textContent = method === "binance"
+    ? "Binance শুধু অটো যাচাই — Order ID মিললেই ব্যালেন্স যোগ হবে।"
+    : (s.autopay_on === "1" && s.manual_deposit_on === "1"
+      ? "অটো ডিপোজিট চালু — SMS এলে নিজে যাচাই হবে, না এলে ম্যানুয়াল অনুমোদন হবে।"
+      : s.autopay_on === "1" ? "শুধু অটো ডিপোজিট চালু — SMS অটো যাচাই হলেই ব্যালেন্স যোগ হবে।"
+      : "ম্যানুয়াল ডিপোজিট চালু — এডমিন অনুমোদন করলেই ব্যালেন্স যোগ হবে।");
   $("depTrxLabel").textContent = method === "binance"
     ? "Binance Order ID (পেমেন্টের পর পাওয়া)" : "TrxID (পেমেন্টের পর পাওয়া)";
   $("depTrx").placeholder = method === "binance" ? "Binance Order ID বসান" : "যেমন 9HX7K2LMNP";

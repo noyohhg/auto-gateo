@@ -1008,6 +1008,59 @@ try:
     finally:
         proc2.terminate()
 
+
+    # Welcome pic + effect + live channel + manual/auto control
+    import base64 as _b64
+    code, r = call("/api/admin/welcome-photo",
+                   {"data_b64": _b64.b64encode(b"\xff\xd8\xff\xe0" + b"x"*200).decode()},
+                   demo(222))
+    assert code == 403, (code, r)
+    code, r = call("/api/admin/welcome-photo",
+                   {"data_b64": _b64.b64encode(b"notanimage").decode()}, demo(111))
+    assert not r["ok"], r
+    code, r = call("/api/admin/welcome-photo",
+                   {"data_b64": _b64.b64encode(b"\xff\xd8\xff\xe0" + b"x"*200).decode()},
+                   demo(111))
+    assert r["ok"], r
+    with urllib.request.urlopen(BASE + "/img/welcome", timeout=5) as resp:
+        assert resp.status == 200 and resp.read()[:3] == b"\xff\xd8\xff"
+        assert resp.headers.get_content_type() == "image/jpeg"
+    code, r = call("/api/admin/dashboard", headers=demo(111))
+    assert r["settings"]["welcome_photo_set"] is True, r["settings"]
+    code, r = call("/api/admin/settings/save", {"settings": {
+        "panel_effect": "snow", "effect_on": "1", "welcome_photo_on": "1",
+        "live_on_deposit": "1", "live_on_plan": "0"}}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["settings"]["panel_effect"] == "snow", me["settings"]
+    assert me["settings"]["manual_deposit_on"] == "1", me["settings"]
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"panel_effect": "bogus"}}, demo(111))
+    code, r = call("/api/admin/dashboard", headers=demo(111))
+    assert r["settings"]["panel_effect"] == "glow", r["settings"]
+    assert r["settings"]["live_on_plan"] == "0", r["settings"]
+    code, r = call("/api/admin/live-test", {}, demo(111))
+    assert not r["ok"], r  # channel বসানো নেই
+    # manual বন্ধ থাকলে admin approve বন্ধ, চালু করলে হবে
+    code, r = call("/api/deposit/create",
+                   {"method": "bkash", "amount": 60, "trx_id": "MANUALTEST1"}, demo(222))
+    assert r["ok"] and not r["auto_approved"], r
+    code, r = call("/api/admin/deposits", headers=demo(111))
+    dep_id = [d for d in r["deposits"] if d["trx_id"] == "MANUALTEST1"][0]["id"]
+    call("/api/admin/settings/save",
+         {"settings": {"manual_deposit_on": "0"}}, demo(111))
+    code, r = call("/api/admin/deposit/decide",
+                   {"id": dep_id, "action": "approve"}, demo(111))
+    assert not r["ok"] and "ম্যানুয়াল" in r["error"], r
+    call("/api/admin/settings/save",
+         {"settings": {"manual_deposit_on": "1", "live_on_plan": "1"}}, demo(111))
+    code, r = call("/api/admin/deposit/decide",
+                   {"id": dep_id, "action": "approve"}, demo(111))
+    assert r["ok"], r
+    code, r = call("/api/admin/welcome-photo", {"clear": True}, demo(111))
+    assert r["ok"], r
+    print("✅ Welcome pic, effect, live channel toggle, manual/auto control ঠিক আছে")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()
