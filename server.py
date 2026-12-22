@@ -760,7 +760,10 @@ class Handler(BaseHTTPRequestHandler):
                     and try_auto_approve(c, dep):
                 matched.append("deposit")
             c.commit()
-            self.send_json({"ok": True, "matched": matched})
+            verified = bool(matched)
+            self.send_json({"ok": True, "verified": verified, "matched": matched,
+                            "msg": "✅ Verify হয়েছে" if verified else
+                                   "Server-এ জমা হয়েছে, এখনো কোনো deposit-এর সঙ্গে মেলেনি"})
         finally:
             c.close()
 

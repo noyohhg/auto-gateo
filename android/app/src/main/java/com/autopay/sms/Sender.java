@@ -14,16 +14,23 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
 
 /**
  * Setup (server URL, নিজের SMS secret, নিজের নম্বর), পাঠানোর queue আর
- * শেষ পাঠানো SMS-এর history — সব ফোনেই থাকে, secret ফোন ছাড়ে না
+ * সব message-এর হিসাব — সব ফোনেই থাকে, secret ফোন ছাড়ে না
  * (শুধু নিজের server-এ header হয়ে যায়)।
+ *
+ * প্রতিটা message-এর state:
+ *   verified   — server বলেছে deposit/payment মিলেছে (verify হয়েছে)
+ *   unverified — server-এ গেছে, কিন্তু এখনো কোনো deposit-এর সঙ্গে মেলেনি
+ *   pending    — পাঠানো বাকি (ইন্টারনেট/setup সমস্যা), queue-তে আছে
  */
 public final class Sender {
 
     private static final String PREF = "autopay_sms";
     private static final Object LOCK = new Object();
+    private static final int HISTORY_MAX = 100;
 
     private Sender() {
     }
@@ -59,29 +66,50 @@ public final class Sender {
         prefs(ctx).edit().putString(key, arr.toString()).apply();
     }
 
-    /** History-তে নতুন entry সবার উপরে, সর্বোচ্চ ২০টা। */
+    /** History-তে নতুন entry সবার উপরে, সর্বোচ্চ ১০০টা। */
     private static void addHistory(Context ctx, JSONObject item) {
         JSONArray old = readList(ctx, "history");
         JSONArray out = new JSONArray();
         out.put(item);
-        for (int i = 0; i < old.length() && out.length() < 20; i++) {
-            out.put(old.optJSONObject(i));
+        for (int i = 0; i < old.length() && out.length() < HISTORY_MAX; i++) {
+            JSONObject o = old.optJSONObject(i);
+            if (o != null) {
+                out.put(o);
+            }
         }
         writeList(ctx, "history", out);
     }
 
-    private static void setStatus(Context ctx, String trx, long time, String status) {
+    private static void setState(Context ctx, String trx, long time, String state) {
         JSONArray h = readList(ctx, "history");
         for (int i = 0; i < h.length(); i++) {
             JSONObject o = h.optJSONObject(i);
             if (o != null && trx.equals(o.optString("trx")) && o.optLong("time") == time) {
                 try {
-                    o.put("status", status);
+                    o.put("state", state);
+                    o.put("status", statusBn(state));
                 } catch (JSONException ignored) {
                 }
             }
         }
         writeList(ctx, "history", h);
+    }
+
+    public static String statusBn(String state) {
+        if ("verified".equals(state)) return "✅ Verify হয়েছে";
+        if ("unverified".equals(state)) return "🟠 Server-এ গেছে, এখনো মেলেনি";
+        return "⏳ পাঠানো বাকি";
+    }
+
+    /** পুরনো version-এর entry-তে state নেই — status লেখা থেকে বুঝে নিই। */
+    public static String stateOf(JSONObject o) {
+        String s = o.optString("state", "");
+        if (!s.isEmpty()) {
+            return s;
+        }
+        String st = o.optString("status", "");
+        if (st.contains("গেছে")) return "unverified";
+        return "pending";
     }
 
     public static JSONArray history(Context ctx) {
@@ -96,9 +124,50 @@ public final class Sender {
         }
     }
 
+    /** আজকের হিসাব: [মোট ধরেছে, verify হয়েছে, verify হয়নি, পাঠানো বাকি, মোট টাকা] */
+    public static double[] todayStats(Context ctx) {
+        synchronized (LOCK) {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            long start = cal.getTimeInMillis();
+            double total = 0, verified = 0, unverified = 0, pending = 0, taka = 0;
+            JSONArray h = readList(ctx, "history");
+            for (int i = 0; i < h.length(); i++) {
+                JSONObject o = h.optJSONObject(i);
+                if (o == null || o.optLong("time") < start) {
+                    continue;
+                }
+                total++;
+                taka += o.optDouble("amount");
+                String s = stateOf(o);
+                if ("verified".equals(s)) {
+                    verified++;
+                } else if ("unverified".equals(s)) {
+                    unverified++;
+                } else {
+                    pending++;
+                }
+            }
+            return new double[]{total, verified, unverified, pending, taka};
+        }
+    }
+
     // ------------------------------------------------------------ পাঠানো
     /** SMS এলে ডাকা হয় (background thread-এ)। পাঠাতে না পারলে queue-তে থাকে। */
     public static void handleSms(Context ctx, SmsParser.Result r, String sender, String raw) {
+        handle(ctx, r, sender, raw, false);
+    }
+
+    /** Manually যোগ করা message (background thread-এ ডাকুন)। ফলাফলের লেখা ফেরত দেয়। */
+    public static String addManual(Context ctx, SmsParser.Result r, String raw) {
+        return handle(ctx, r, "manual", raw, true);
+    }
+
+    private static String handle(Context ctx, SmsParser.Result r, String sender,
+                                 String raw, boolean manual) {
         synchronized (LOCK) {
             JSONObject item = new JSONObject();
             long time = System.currentTimeMillis();
@@ -109,18 +178,22 @@ public final class Sender {
                 item.put("sender", sender == null ? "" : sender);
                 item.put("raw", raw == null ? "" : raw);
                 item.put("time", time);
-                item.put("status", "পাঠানো হচ্ছে…");
+                item.put("manual", manual);
+                item.put("state", "pending");
+                item.put("status", statusBn("pending"));
             } catch (JSONException ignored) {
             }
             addHistory(ctx, item);
-            if (sendOne(ctx, item)) {
-                setStatus(ctx, r.trxId, time, "✅ সার্ভারে গেছে");
-            } else {
+            String state = sendOne(ctx, item);
+            if (state == null) {
                 JSONArray pending = readList(ctx, "pending");
                 pending.put(item);
                 writeList(ctx, "pending", pending);
-                setStatus(ctx, r.trxId, time, "⏳ পাঠানো বাকি (ইন্টারনেট/setup দেখুন)");
+                setState(ctx, r.trxId, time, "pending");
+                return "⏳ পাঠানো যায়নি — queue-তে রাখা হয়েছে, ইন্টারনেট/setup ঠিক হলে নিজে যাবে";
             }
+            setState(ctx, r.trxId, time, state);
+            return statusBn(state);
         }
     }
 
@@ -135,10 +208,10 @@ public final class Sender {
                 if (item == null) {
                     continue;
                 }
-                if (sendOne(ctx, item)) {
+                String state = sendOne(ctx, item);
+                if (state != null) {
                     sent++;
-                    setStatus(ctx, item.optString("trx"), item.optLong("time"),
-                            "✅ সার্ভারে গেছে");
+                    setState(ctx, item.optString("trx"), item.optLong("time"), state);
                 } else {
                     left.put(item);
                 }
@@ -148,9 +221,13 @@ public final class Sender {
         }
     }
 
-    private static boolean sendOne(Context ctx, JSONObject item) {
+    /**
+     * একটা message server-এ পাঠায়।
+     * ফেরত: "verified" / "unverified", পাঠানো না গেলে null।
+     */
+    private static String sendOne(Context ctx, JSONObject item) {
         if (!isConfigured(ctx)) {
-            return false;
+            return null;
         }
         try {
             JSONObject body = new JSONObject();
@@ -160,10 +237,17 @@ public final class Sender {
             body.put("sender", item.optString("sender"));
             body.put("phone", phoneFor(ctx, item.optString("method")));
             body.put("raw", item.optString("raw"));
+            body.put("manual", item.optBoolean("manual"));
             JSONObject resp = post(ctx, "/api/sms", body);
-            return resp != null && resp.optBoolean("ok");
+            if (resp == null || !resp.optBoolean("ok")) {
+                return null;
+            }
+            boolean verified = resp.optBoolean("verified")
+                    || resp.optJSONArray("matched") != null
+                    && resp.optJSONArray("matched").length() > 0;
+            return verified ? "verified" : "unverified";
         } catch (Exception e) {
-            return false;
+            return null;
         }
     }
 

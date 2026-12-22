@@ -10,16 +10,38 @@ android {
         applicationId 'com.autopay.sms'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '2.0'
+    }
+
+    // আসল APK সবসময় একই signing key দিয়ে build হয়, যাতে member-রা
+    // uninstall ছাড়াই update পায়। Keystore repo-তে থাকে না — build-এর
+    // সময় বাইরে থেকে path দেওয়া হয়:
+    //   gradle :app:assembleDebug -PautopayKeystore=/path/keystore \
+    //       -PautopayStorePass=... -PautopayKeyAlias=... -PautopayKeyPass=...
+    signingConfigs {
+        autopay {
+            if (project.hasProperty('autopayKeystore')) {
+                storeFile file(project.property('autopayKeystore'))
+                storePassword project.property('autopayStorePass')
+                keyAlias project.property('autopayKeyAlias')
+                keyPassword project.property('autopayKeyPass')
+            }
+        }
     }
 
     buildTypes {
         debug {
             minifyEnabled false
+            if (project.hasProperty('autopayKeystore')) {
+                signingConfig signingConfigs.autopay
+            }
         }
         release {
             minifyEnabled false
+            if (project.hasProperty('autopayKeystore')) {
+                signingConfig signingConfigs.autopay
+            }
         }
     }
 
