@@ -33,13 +33,25 @@ import java.nio.charset.StandardCharsets;
  */
 public final class UpdateChecker {
 
-    /** Server URL বসানো না থাকলেও popup যেন আসে — মূল server। */
+    /**
+     * Server URL বসানো না থাকলেও / ভুল থাকলেও popup যেন আসে —
+     * মূল server। আগের server-টাও fallback হিসেবে check হয়, কারণ
+     * পুরনো App-এ আগের link সেভ থাকতে পারে।
+     */
     private static final String DEFAULT_SERVER =
+            "https://web-production-03820eb5.up.railway.app";
+    private static final String FALLBACK_SERVER =
             "https://web-production-446519ca.up.railway.app";
 
-    /** এই session-এ কোন version-এর popup দেখানো হয়েছে (বারবার না আসে)। */
-    private static int shownForCode = 0;
-    private static boolean checking = false;
+    /**
+     * Popup একবার দেখানোর পর এই সময়ের মধ্যে আবার দেখানো হয় না।
+     * আগে "session-এ একবার" ছিল — কিন্তু foreground service-এর জন্য
+     * App বন্ধ করলেও process বেঁচে থাকে, তাই একবার popup মিস হলে
+     * আর কখনো আসত না। এখন সময়ভিত্তিক: ৩০ মিনিট পর আবার আসবে,
+     * আর popup সত্যিই দেখানো হলেই শুধু "দেখানো" ধরা হয়।
+     */
+    private static final long RESHOW_AFTER_MS = 30L * 60L * 1000L;
+    private static volatile long checkingSince = 0;
 
     private UpdateChecker() {
     }
@@ -65,10 +77,24 @@ public final class UpdateChecker {
         }
     }
 
-    private static String serverBase(Activity a) {
-        String s = Sender.prefs(a).getString("server", "").trim()
-                .replaceAll("/+$", "");
-        return s.startsWith("https://") ? s : DEFAULT_SERVER;
+    /** সেভ করা Server URL থেকে শুধু scheme+host (ভুল path থাকলেও চলবে)। */
+    private static String normalizeBase(String s) {
+        if (s == null) return "";
+        s = s.trim();
+        if (!s.startsWith("https://")) return "";
+        int slash = s.indexOf('/', "https://".length());
+        return slash > 0 ? s.substring(0, slash) : s;
+    }
+
+    /** যেসব server-এ version check হবে: সেভ করা, মূল, আগেরটা। */
+    private static java.util.List<String> serverBases(Activity a) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String saved = normalizeBase(
+                Sender.prefs(a).getString("server", ""));
+        if (!saved.isEmpty()) out.add(saved);
+        if (!out.contains(DEFAULT_SERVER)) out.add(DEFAULT_SERVER);
+        if (!out.contains(FALLBACK_SERVER)) out.add(FALLBACK_SERVER);
+        return out;
     }
 
     /**
@@ -77,17 +103,45 @@ public final class UpdateChecker {
      * ফলাফল যাই হোক toast-এ জানায়।
      */
     public static void check(Activity a, boolean manual) {
-        if (checking) return;
-        checking = true;
-        final String base = serverBase(a);
+        long now = System.currentTimeMillis();
+        // আগের check আটকে থাকলে (২০ সেকেন্ডের বেশি) নতুনটা চলবে;
+        // manual বাটনে চাপলে চুপ করে ফিরে যাবে না, জানিয়ে দেবে।
+        if (checkingSince > 0 && now - checkingSince < 20000) {
+            if (manual) toast(a, "আপডেট check হচ্ছে, একটু অপেক্ষা করুন…");
+            return;
+        }
+        checkingSince = now;
+        if (manual) toast(a, "আপডেট check হচ্ছে…");
+        final java.util.List<String> bases = serverBases(a);
         final int mine = currentVersionCode(a);
         new Thread(() -> {
-            JSONObject info = getJson(base + "/api/app/version");
-            checking = false;
-            if (info == null || !info.optBoolean("ok")) {
+            JSONObject info = null;
+            String base = DEFAULT_SERVER;
+            // সেভ করা server, মূল server, আগের server — যেটা আগে
+            // উত্তর দেবে সেটাই। Cache-এ পুরনো উত্তর যেন না আসে,
+            // তাই প্রতিবার নতুন query।
+            for (int attempt = 0; attempt < 2 && info == null; attempt++) {
+                for (String b : bases) {
+                    JSONObject r = getJson(b + "/api/app/version?t="
+                            + System.currentTimeMillis());
+                    if (r != null && r.optBoolean("ok")) {
+                        info = r;
+                        base = b;
+                        break;
+                    }
+                }
+                if (info == null && attempt == 0) {
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+            checkingSince = 0;
+            if (info == null) {
                 if (manual) {
                     a.runOnUiThread(() -> toast(a,
-                            "আপডেট check করা যায়নি — ইন্টারনেট দেখুন"));
+                            "আপডেট check করা যায়নি — ইন্টারনেট দেখে আবার চাপুন"));
                 }
                 return;
             }
@@ -101,8 +155,17 @@ public final class UpdateChecker {
                 }
                 return;
             }
-            if (!manual && shownForCode == latest) return;
-            shownForCode = latest;
+            if (!manual) {
+                int shownCode = Sender.prefs(a)
+                        .getInt("update_shown_code", 0);
+                long shownAt = Sender.prefs(a)
+                        .getLong("update_shown_at", 0);
+                if (shownCode == latest
+                        && System.currentTimeMillis() - shownAt
+                                < RESHOW_AFTER_MS) {
+                    return;
+                }
+            }
             String name = info.optString("version_name", "");
             String msg = info.optString("message", "");
             String url = info.optString("download_url", "");
@@ -111,13 +174,24 @@ public final class UpdateChecker {
             // cache-এ পুরনো APK থাকলে যেন সেটা না নামে
             final String dl = url + (url.contains("?") ? "&" : "?") + "v=" + latest;
             final boolean force = min > 0 && mine < min;
-            a.runOnUiThread(() -> showPopup(a, name, msg, dl, force));
+            a.runOnUiThread(() -> {
+                // popup সত্যিই দেখানো হলেই শুধু "দেখানো" ধরা হয় —
+                // না হলে পরেরবার App খুললেই আবার আসবে।
+                if (showPopup(a, name, msg, dl, force)) {
+                    Sender.prefs(a).edit()
+                            .putInt("update_shown_code", latest)
+                            .putLong("update_shown_at",
+                                    System.currentTimeMillis())
+                            .apply();
+                }
+            });
         }).start();
     }
 
-    private static void showPopup(Activity a, String versionName, String msg,
-                                  String downloadUrl, boolean force) {
-        if (a.isFinishing()) return;
+    private static boolean showPopup(Activity a, String versionName,
+                                     String msg, String downloadUrl,
+                                     boolean force) {
+        if (a.isFinishing() || a.isDestroyed()) return false;
         String body = "AutoPay SMS App-এর নতুন version v" + versionName
                 + "এসেছে।\nআপনার এখনকার version: v" + currentVersionName(a)
                 + "\n\n" + (msg == null || msg.isEmpty()
@@ -132,7 +206,12 @@ public final class UpdateChecker {
         if (!force) {
             b.setNegativeButton("পরে করব", null);
         }
-        b.show();
+        try {
+            b.show();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** নতুন APK download করে install screen খোলে। */
@@ -226,9 +305,11 @@ public final class UpdateChecker {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(6000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(12000);
             conn.setUseCaches(false);
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            conn.setRequestProperty("Pragma", "no-cache");
             if (conn.getResponseCode() != 200) return null;
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(

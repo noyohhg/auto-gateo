@@ -157,8 +157,14 @@ public class MainActivity extends Activity {
         }
         InstantService.startIfEnabled(this);
         refreshAll();
-        //  নতুন version থাকলে "আপডেট করুন"popup (session-এ একবার)
-        UpdateChecker.check(this, false);
+        //  নতুন version থাকলে "আপডেট করুন"popup — App পুরোপুরি
+        //  সামনে আসার পর একটু দেরি করে check, যাতে popup মিস না হয়
+        new android.os.Handler(android.os.Looper.getMainLooper())
+                .postDelayed(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        UpdateChecker.check(this, false);
+                    }
+                }, 800);
         if (Sender.isEnabled(this) && Sender.pendingCount(this) > 0) {
             new Thread(() -> {
                 Sender.retryPending(getApplicationContext());
