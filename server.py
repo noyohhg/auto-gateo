@@ -704,17 +704,142 @@ def handle_update(upd):
         c.close()
 
 
+
+# ---------------------------------------------------------------- security
+# SMM panel-এর মতো page gate: member/admin আসল HTML শুধু Telegram
+# initData যাচাই হলেই যাবে। Browser/fetch/curl-এ শুধু ছোট loader page
+# যাবে — তাতে panel-এর design/code কিছুই নেই। Server code, BOT_TOKEN,
+# SECRET_KEY, Brand Key, database কখনো HTML-এ যায় না; ওগুলো সবসময়
+# server-এই থাকে। সৎ কথা: design HTML-টা Telegram webview-তে যেতেই
+# হয় (না গেলে page দেখাই যাবে না), কিন্তু link খুলে বা view-source
+# করে কেউ সেটা পাবে না, আর server code/key/data বের করা যাবে না।
+PAGE_COOKIE_TTL = 12 * 3600
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; "
+       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com data:; "
+       "img-src 'self' data: https:; connect-src 'self'; media-src 'self' data:; "
+       "object-src 'none'; base-uri 'self'; form-action 'self'; "
+       "frame-ancestors https://web.telegram.org https://*.telegram.org")
+
+# Member/admin/payment page-এ right-click, Ctrl+U, F12, Ctrl+Shift+I
+# বন্ধ — সাধারণভাবে source দেখা আটকাবে।
+SHIELD_JS = ("<script>(function(){"
+             "document.addEventListener('contextmenu',function(e){e.preventDefault()});"
+             "document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();"
+             "if(e.key==='F12'||((e.ctrlKey||e.metaKey)&&(k==='u'||k==='s'))||"
+             "((e.ctrlKey||e.metaKey)&&e.shiftKey&&(k==='i'||k==='j'||k==='c')))"
+             "{e.preventDefault();e.stopPropagation()}});})();</script>")
+
+
+def _page_sign(payload):
+    key = (SECRET_KEY or BOT_TOKEN or "autopay-dev").encode()
+    return hmac.new(key, ("page:" + payload).encode(), hashlib.sha256).hexdigest()
+
+
+def make_page_cookie(page, tg_id):
+    exp = now() + PAGE_COOKIE_TTL
+    payload = f"{page}.{tg_id}.{exp}"
+    return payload + "." + _page_sign(payload)
+
+
+def check_page_cookie(page, cookie_header):
+    """Signed cookie ঠিক + মেয়াদ আছে কিনা। Admin page-এ admin-ই লাগবে।"""
+    try:
+        cookies = {}
+        for part in (cookie_header or "").split(";"):
+            if "=" in part:
+                k, v = part.strip().split("=", 1)
+                cookies[k] = v
+        val = cookies.get("ap_page_" + page, "")
+        bits = val.rsplit(".", 1)
+        if len(bits) != 2:
+            return False
+        payload, sig = bits
+        if not hmac.compare_digest(sig, _page_sign(payload)):
+            return False
+        p, tg_id, exp = payload.split(".")
+        if p != page or int(exp) < now():
+            return False
+        if page == "admin" and not is_admin(tg_id):
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def strip_html_comments(html):
+    return re.sub(r"<!--.*?-->", "", html, flags=re.S)
+
+
+def loader_html(page):
+    """Browser/fetch-এ যাওয়া ছোট loader — panel-এর কোনো code এতে নেই।
+    Telegram-এর ভিতরে খুললে initData যাচাই করে আসল page আসবে।"""
+    title = "এডমিন প্যানেল" if page == "admin" else "AutoPay BD"
+    return ("""<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>body{margin:0;font-family:sans-serif;background:#eef7f1;color:#123;
+display:flex;min-height:100vh;align-items:center;justify-content:center}
+.card{background:#fff;border-radius:18px;padding:28px 22px;text-align:center;
+max-width:320px;margin:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.logo{width:58px;height:58px;border-radius:15px;margin:0 auto 12px;
+background:linear-gradient(135deg,#0a9d4d,#07b8a6);color:#fff;font-size:30px;
+line-height:58px;font-weight:800}
+.spin{width:34px;height:34px;border:4px solid #d7efe0;border-top-color:#0a9d4d;
+border-radius:50%;margin:14px auto;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+a.btn{display:block;background:#0a9d4d;color:#fff;text-decoration:none;
+padding:13px;border-radius:12px;font-weight:700;margin-top:14px}
+p{color:#567;font-size:14px;line-height:1.6}</style></head><body>
+<div class="card"><div class="logo">⚡</div><b>__TITLE__</b>
+<div id="wait"><div class="spin"></div><p>একটু অপেক্ষা করুন…</p></div>
+<div id="no" style="display:none"><p>এই page শুধু Telegram বটের ভিতর থেকে
+খুলবে। বটে গিয়ে মেনু বাটন চাপুন।</p>
+<a class="btn" href="/download/app.apk">⬇️ SMS App ডাউনলোড</a></div></div>
+<script>(function(){
+var page="__PAGE__";
+function fail(){document.getElementById('wait').style.display='none';
+document.getElementById('no').style.display='block'}
+var tg=window.Telegram&&window.Telegram.WebApp;
+var init=tg?tg.initData:"";
+if(tg){try{tg.ready();tg.expand()}catch(e){}}
+if(!init){fail();return}
+var tries=0;try{tries=+sessionStorage.getItem('ap_gate_'+page)||0}catch(e){}
+fetch('/api/page/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({page:page,initData:init,inject:tries>=1})})
+.then(function(r){return r.json()}).then(function(d){
+if(!d.ok){fail();return}
+if(d.html){document.open();document.write(d.html);document.close();return}
+try{sessionStorage.setItem('ap_gate_'+page,tries+1)}catch(e){}
+location.reload();
+}).catch(fail);
+})();</script></body></html>""").replace("__PAGE__", page).replace("__TITLE__", title)
+
+
 # ---------------------------------------------------------------- http
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def send_json(self, obj, code=200):
+    def security_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy",
+                         "camera=(), microphone=(), geolocation=()")
+        self.send_header("Strict-Transport-Security",
+                         "max-age=31536000; includeSubDomains")
+
+    def send_json(self, obj, code=200, extra_headers=None):
         body = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.security_headers()
+        for k, v in (extra_headers or []):
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -749,11 +874,9 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/download/app.apk", "/download/sms-app.apk"):
             return self.download_apk(head_only=True)
         if path in ("/", "/index.html"):
-            return self.serve_file("static/index.html", "text/html; charset=utf-8",
-                                   head_only=True)
+            return self.serve_page("member", head_only=True)
         if path == "/admin":
-            return self.serve_file("static/admin.html", "text/html; charset=utf-8",
-                                   head_only=True)
+            return self.serve_page("admin", head_only=True)
         if self.pay_page_id(path):
             return self.serve_file("static/pay.html", "text/html; charset=utf-8",
                                    head_only=True)
@@ -813,6 +936,7 @@ class Handler(BaseHTTPRequestHandler):
                          'attachment; filename="autopay-sms.apk"')
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
+        self.security_headers()
         self.end_headers()
         if not head_only:
             self.wfile.write(body)
@@ -821,10 +945,14 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path in ("/download/app.apk", "/download/sms-app.apk"):
             return self.download_apk()
+        # Code/data ফাইল link দিয়ে কখনো যাবে না
+        if path.startswith("/static/") or path.endswith(
+                (".py", ".db", ".sqlite", ".env", ".b64", ".key", ".pem")):
+            return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 403)
         if path in ("/", "/index.html"):
-            return self.serve_file("static/index.html", "text/html; charset=utf-8")
+            return self.serve_page("member")
         if path == "/admin":
-            return self.serve_file("static/admin.html", "text/html; charset=utf-8")
+            return self.serve_page("admin")
         if path == "/api/app/version":
             return self.api_app_version()
         if path == "/health":
@@ -842,16 +970,63 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_file("static/pay.html", "text/html; charset=utf-8")
         return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
 
+    def page_html(self, page):
+        rel = "static/admin.html" if page == "admin" else "static/index.html"
+        with open(os.path.join(BASE, rel), encoding="utf-8") as f:
+            html = strip_html_comments(f.read())
+        return html.replace("</body>", SHIELD_JS + "</body>", 1)
+
+    def serve_page(self, page, head_only=False):
+        """আসল member/admin HTML শুধু যাচাই করা cookie থাকলেই যাবে;
+        না হলে ছোট loader (panel-এর code তাতে নেই)।"""
+        if ALLOW_DEMO or check_page_cookie(page, self.headers.get("Cookie")):
+            body = self.page_html(page).encode()
+        else:
+            body = loader_html(page).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.security_headers()
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
+    def api_page_verify(self, body):
+        """Loader থেকে initData যাচাই; ঠিক হলে signed cookie, admin
+        page-এ শুধু admin। Cookie না টিকলে loader inject চাইবে।"""
+        page = str(body.get("page", "member"))
+        if page not in ("member", "admin"):
+            return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
+        tg = verify_init_data(body.get("initData", ""))
+        if not tg or not tg.get("id"):
+            return self.send_json(
+                {"ok": False, "error": "বটের ভিতর থেকে খুলুন"}, 403)
+        if page == "admin" and not is_admin(tg["id"]):
+            return self.send_json({"ok": False, "error": "এডমিন নয়"}, 403)
+        if body.get("inject"):
+            return self.send_json({"ok": True, "html": self.page_html(page)})
+        secure = ("; Secure" if PUBLIC_URL.startswith("https://") or
+                  self.headers.get("X-Forwarded-Proto") == "https" else "")
+        cookie = (f"ap_page_{page}={make_page_cookie(page, tg['id'])}; "
+                  f"Path=/; Max-Age={PAGE_COOKIE_TTL}; HttpOnly; "
+                  f"SameSite=Lax{secure}")
+        self.send_json({"ok": True}, extra_headers=[("Set-Cookie", cookie)])
+
     def serve_file(self, rel, ctype, head_only=False):
         p = os.path.join(BASE, rel)
         if not os.path.isfile(p):
             return self.send_json({"ok": False, "error": "ফাইল নেই"}, 404)
         with open(p, "rb") as f:
             body = f.read()
+        if ctype.startswith("text/html"):
+            html = strip_html_comments(body.decode("utf-8", "ignore"))
+            body = html.replace("</body>", SHIELD_JS + "</body>", 1).encode()
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.security_headers()
         self.end_headers()
         if not head_only:
             self.wfile.write(body)
@@ -866,6 +1041,7 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=handle_update, args=(body,), daemon=True).start()
             return self.send_json({"ok": True})
         routes = {
+            "/api/page/verify": self.api_page_verify,
             "/api/me": self.api_me,
             "/api/deposit/create": self.api_deposit,
             "/api/plan/buy": self.api_plan_buy,

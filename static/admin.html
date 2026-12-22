@@ -82,8 +82,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--green)}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
 .modal{position:fixed;inset:0;background:rgba(10,30,18,.55);z-index:100;display:none;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
-.sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 15px calc(18px + env(safe-area-inset-bottom,0px))}
-.sheet h3{margin:0 0 4px;font-size:16px}
+.sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 15px calc(18px + env(safe-area-inset-bottom,0px));position:relative}
+.sheet h3{margin:0 44px 4px 0;font-size:16px}
+.xbtn{position:sticky;top:0;float:right;width:38px;height:38px;border-radius:50%;background:#fde3e4;color:var(--red);font-size:20px;font-weight:800;display:grid;place-items:center;z-index:5;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.xbtn:active{transform:scale(.94)}
+.side-x{margin-left:auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;flex:none}
+.side-x:active{transform:scale(.94)}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11px;font-size:11px;word-break:break-all;margin:6px 0}
 </style>
@@ -172,7 +176,8 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
 <aside class="sidebar" id="nav">
   <div class="side-brand"><div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".55" stop-color="#0a9d4d"/><stop offset="1" stop-color="#056b33"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgb)"/><circle cx="24" cy="24" r="15.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4"/><path d="M27.5 9 15 26.5h7.2L19.8 39 33 21h-7.4z" fill="#fff"/><circle cx="36.5" cy="11.5" r="4.6" fill="#ffd23e"/><text x="36.5" y="15" font-size="8" font-weight="800" text-anchor="middle" fill="#7a5200">৳</text></svg></div>
-    <div><b>AutoPay BD</b><small>এডমিন প্যানেল</small></div></div>
+    <div><b>AutoPay BD</b><small>এডমিন প্যানেল</small></div>
+    <button class="side-x" onclick="toggleSide(false)" aria-label="বন্ধ করুন">✕</button></div>
   <div class="side-label">মেনু</div>
   <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic">📊</span>ড্যাশবোর্ড</button>
   <button class="side-btn" data-v="users" onclick="go('users')"><span class="nic">👥</span>ইউজার</button>
@@ -187,9 +192,9 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11
 </aside>
 
 <!-- USER CONTROL SHEET -->
-<div class="modal" id="userModal"><div class="sheet" id="userSheet"></div></div>
+<div class="modal" id="userModal" onclick="if(event.target===this)closeModal('userModal')"><div class="sheet" id="userSheet"></div></div>
 <!-- PLAN FORM SHEET -->
-<div class="modal" id="planModal"><div class="sheet" id="planSheet"></div></div>
+<div class="modal" id="planModal" onclick="if(event.target===this)closeModal('planModal')"><div class="sheet" id="planSheet"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -277,6 +282,7 @@ async function userDetail(id){
   const u = r.user; plansCache = r.plans;
   const nums = u.numbers || {};
   $("userSheet").innerHTML = `
+    <button class="xbtn" onclick="closeModal('userModal')" aria-label="বন্ধ করুন">✕</button>
     <h3>👤 ${esc(u.name || "ইউজার")} ${u.banned?'<span class="pill bad">ব্যান</span>':""} ${u.is_admin?'<span class="pill">এডমিন</span>':""}</h3>
     <div class="mut">ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · যোগ ${new Date(u.created*1000).toLocaleDateString("bn-BD")}</div>
     <div class="grid2" style="margin-top:11px">
@@ -316,6 +322,10 @@ async function userDetail(id){
   $("userModal").classList.add("open");
 }
 function closeModal(id){ $(id).classList.remove("open"); }
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  closeModal("userModal"); closeModal("planModal"); toggleSide(false);
+});
 async function userBalance(id, sign){
   const a = prompt(sign > 0 ? "কত টাকা যোগ করবেন?" : "কত টাকা কাটবেন?");
   if (!a) return;
@@ -389,6 +399,7 @@ function planForm(id){
   const p = plansCache.find(x => x.id === id) || {};
   pfPaid = id ? (p.is_paid ? 1 : 0) : 1;
   $("planSheet").innerHTML = `
+    <button class="xbtn" onclick="closeModal('planModal')" aria-label="বন্ধ করুন">✕</button>
     <h3>${id ? "✏️ প্ল্যান এডিট" : "➕ নতুন প্ল্যান"}</h3>
     <label class="f">প্ল্যানের নাম</label>
     <input id="pfName" value="${esc(p.name || "")}" placeholder="যেমন ⭐ গোল্ড">

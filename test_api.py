@@ -491,6 +491,87 @@ try:
     assert me["user"]["sms_secret"] == secret_before, "restore-এ Secret Key বদলে গেছে"
     print("✅ Database backup/restore + Secret Key অপরিবর্তিত")
 
+    # Page gate security: demo ছাড়া আলাদা server-এ link খুললে শুধু
+    # ছোট loader যাবে, panel code না; initData যাচাই হলেই আসল page।
+    import hashlib as _hl, hmac as _hm, time as _t, urllib.parse as _up
+    env2 = dict(os.environ, ADMIN_IDS="111", BOT_TOKEN="123:testtoken",
+                SECRET_KEY="testsecret12345678901234567890",
+                DB_PATH="/tmp/autopay-test2.db", PORT="18100")
+    env2.pop("ALLOW_DEMO", None)
+    for f in ("/tmp/autopay-test2.db", "/tmp/autopay-test2.db-wal",
+              "/tmp/autopay-test2.db-shm"):
+        if os.path.exists(f):
+            os.remove(f)
+    proc2 = subprocess.Popen([sys.executable, "server.py"], env=env2,
+                             cwd=os.path.dirname(os.path.abspath(__file__)))
+    B2 = "http://127.0.0.1:18100"
+
+    def get2(path, cookie=""):
+        req = urllib.request.Request(B2 + path, headers={"Cookie": cookie})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.read().decode(), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode(), e.headers
+
+    def init_data(uid):
+        pairs = {"auth_date": str(int(_t.time())),
+                 "user": json.dumps({"id": uid, "first_name": "T"})}
+        check = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+        secret = _hm.new(b"WebAppData", b"123:testtoken", _hl.sha256).digest()
+        pairs["hash"] = _hm.new(secret, check.encode(), _hl.sha256).hexdigest()
+        return _up.urlencode(pairs)
+
+    def verify2(page, uid, inject=False):
+        req = urllib.request.Request(
+            B2 + "/api/page/verify", method="POST",
+            data=json.dumps({"page": page, "initData": init_data(uid),
+                             "inject": inject}).encode(),
+            headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read().decode()), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read().decode()), e.headers
+
+    try:
+        for _ in range(50):
+            try:
+                urllib.request.urlopen(B2 + "/health", timeout=2)
+                break
+            except Exception:
+                time.sleep(0.1)
+        code, html, hdrs = get2("/")
+        assert code == 200 and 'id="siteName"' not in html and len(html) < 6000, html[:200]
+        assert "Content-Security-Policy" in hdrs, hdrs
+        code, html, _ = get2("/admin")
+        assert 'id="v-dash"' not in html and len(html) < 6000, html[:200]
+        for p in ("/static/index.html", "/server.py", "/data.db", "/.env"):
+            code, _, _ = get2(p)
+            assert code == 403, (p, code)
+        code, r, _ = verify2("admin", 222)
+        assert code == 403, (code, r)  # সাধারণ ইউজার admin page পাবে না
+        code, r, hdrs = verify2("member", 222)
+        assert code == 200 and r["ok"], (code, r)
+        cookie = hdrs.get("Set-Cookie", "").split(";")[0]
+        assert cookie.startswith("ap_page_member="), cookie
+        code, html, _ = get2("/", cookie)
+        assert 'id="siteName"' in html and "contextmenu" in html, html[:200]
+        assert "testsecret" not in html and "testtoken" not in html
+        code, html, _ = get2("/admin", cookie)
+        assert 'id="v-dash"' not in html  # member cookie-তে admin page না
+        code, r, hdrs = verify2("admin", 111)
+        cookie = hdrs.get("Set-Cookie", "").split(";")[0]
+        code, html, _ = get2("/admin", cookie)
+        assert 'id="v-dash"' in html and "contextmenu" in html, html[:200]
+        code, r, _ = verify2("admin", 111, inject=True)
+        assert r["ok"] and 'id="v-dash"' in r["html"], r.keys()
+        code, html, _ = get2("/pay/demo")
+        assert code == 200 and "contextmenu" in html
+        print("✅ Page gate: link-এ শুধু loader, যাচাই হলেই আসল page, code ফাইল বন্ধ")
+    finally:
+        proc2.terminate()
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()
