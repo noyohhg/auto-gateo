@@ -1104,6 +1104,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.download_apk(head_only=True)
         if path == "/logo.jpg":
             return self.serve_logo(head_only=True)
+        if path in self.BRAND_IMAGES:
+            return self.serve_brand_image(path, head_only=True)
         if path in ("/", "/index.html"):
             return self.serve_page("member", head_only=True)
         if path == "/admin":
@@ -1178,6 +1180,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.download_apk()
         if path == "/logo.jpg":
             return self.serve_logo()
+        if path in self.BRAND_IMAGES:
+            return self.serve_brand_image(path)
         # Code/data ফাইল link দিয়ে কখনো যাবে না
         if path.startswith("/static/") or path.endswith(
                 (".py", ".db", ".sqlite", ".env", ".b64", ".key", ".pem")):
@@ -1245,6 +1249,29 @@ class Handler(BaseHTTPRequestHandler):
                   f"Path=/; Max-Age={PAGE_COOKIE_TTL}; HttpOnly; "
                   f"SameSite=Lax{secure}")
         self.send_json({"ok": True}, extra_headers=[("Set-Cookie", cookie)])
+
+    # User-এর দেওয়া real বিকাশ/নগদ/রকেট pic (static/*-logo.b64 থেকে)
+    BRAND_IMAGES = {
+        "/img/bkash.png": ("bkash-logo.b64", "image/png"),
+        "/img/nagad.jpg": ("nagad-logo.b64", "image/jpeg"),
+        "/img/rocket.jpg": ("rocket-logo.b64", "image/jpeg"),
+    }
+
+    def serve_brand_image(self, path, head_only=False):
+        fname, ctype = self.BRAND_IMAGES[path]
+        p = os.path.join(BASE, "static", fname)
+        if not os.path.isfile(p):
+            return self.send_json({"ok": False, "error": "ফাইল নেই"}, 404)
+        with open(p, "rb") as f:
+            body = base64.b64decode(f.read())
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.security_headers()
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
 
     def serve_logo(self, head_only=False):
         """QuickPay logo pic (static/quickpay-logo.b64 থেকে)।"""

@@ -27,7 +27,7 @@
   .m small{font-size:10.5px;color:#6b7a9e}
   .m.sel{border-color:#155eef;background:#e7efff;box-shadow:0 4px 12px rgba(21,94,239,.16)}
   .bkash .dot{background:#e2136e}.nagad .dot{background:#f6921e}.rocket .dot{background:#8c3494}.binance .dot{background:#f0b90b}
-  .blogo{width:88px;max-width:100%;height:37px;display:block;margin:0 auto 5px;border-radius:9px}
+  .blogo{width:88px;max-width:100%;height:52px;display:block;margin:0 auto 5px;border-radius:9px;object-fit:cover}
   .m.sel.bkash{border-color:#e2136e;background:#fdf0f6}.m.sel.nagad{border-color:#f6921e;background:#fff7ec}.m.sel.rocket{border-color:#8c3494;background:#faf0fb}.m.sel.binance{border-color:#f0b90b;background:#fff8e1}
   .numbox{display:flex;align-items:center;gap:9px;background:#f0f5ff;border:1.5px dashed #9fc2f8;
           border-radius:14px;padding:11px 12px;margin-top:12px}
@@ -186,11 +186,11 @@ h3.sec .icon,b>.icon{color:#f5a623}
 
 <script>
 const MB = {bkash:["বিকাশ","বি"], nagad:["নগদ","ন"], rocket:["রকেট","র"], binance:["Binance Pay","B"]};
+const BRAND_IMG = {bkash:"/img/bkash.png", nagad:"/img/nagad.jpg", rocket:"/img/rocket.jpg"};
 function brandLogo(m){
-  if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
-  if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
+  if(BRAND_IMG[m]) return `<img class="blogo" src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`;
   if(m==="binance") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Binance"><rect width="96" height="40" rx="9" fill="#1e2329"/><path d="M20 8l5 5-5 5-5-5zM11 17l5 5-5 5-5-5zM29 17l5 5-5 5-5-5zM20 26l5 5-5 5-5-5zM20 17l5 5-5 5-5-5z" fill="#f0b90b" transform="translate(-2,-3) scale(.92)"/><text x="38" y="27" font-size="14" font-weight="800" fill="#f0b90b" font-family="Arial">Binance</text></svg>`;
-  return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Rocket"><rect width="96" height="40" rx="9" fill="#8c3494"/><path d="M20 7c5 5 6 12 3 19l-6 6c-1-8 0-17 3-25z" fill="#fff"/><circle cx="20" cy="17" r="3" fill="#8c3494"/><text x="31" y="27" font-size="15" font-weight="800" fill="#fff" font-family="Arial">rocket</text></svg>`;
+  return "";
 }
 
 const pid = location.pathname.split("/").filter(Boolean).pop() || "demo";

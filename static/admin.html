@@ -285,6 +285,8 @@ let initData = (tg && tg.initData) || sessionStorage.getItem("initData") || "";
 if (initData) sessionStorage.setItem("initData", initData);
 const demoUser = new URLSearchParams(location.search).get("demo") || "";
 const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"], binance:["Binance Pay","#f0b90b"]};
+const BRAND_IMG = {bkash:"/img/bkash.png", nagad:"/img/nagad.jpg", rocket:"/img/rocket.jpg"};
+const brandImg = (m,h=24) => BRAND_IMG[m] ? `<img src="${BRAND_IMG[m]}" alt="${(MB[m]||[""])[0]} logo" style="height:${h}px;width:${Math.round(h*1.7)}px;object-fit:cover;border-radius:6px;vertical-align:middle">` : "";
 const $ = id => document.getElementById(id);
 const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
@@ -394,7 +396,7 @@ async function userDetail(id){
     <button class="btn small red" onclick="userBrandRegen('${u.tg_id}')">${ic('refresh')}নতুন Brand Key (পুরনো বন্ধ)</button>
     <label class="f">${ic('phone')} পেমেন্ট নম্বর (App থেকে)</label>
     <div class="mut" style="line-height:1.8">${["bkash","nagad","rocket"].map(m =>
-      `<b>${MB[m][0]}:</b> ${(nums[m]||[]).length ? nums[m].map(esc).join(", ") : "—"}`).join("<br>")}</div>
+      `${brandImg(m)} <b>${MB[m][0]}:</b> ${(nums[m]||[]).length ? nums[m].map(esc).join(", ") : "—"}`).join("<br>")}</div>
     <div style="height:13px"></div>
     <div class="grid2">
       <button class="btn ${u.banned?"":"amber"}" onclick="userBan('${u.tg_id}')">${u.banned?ic("check")+"আনব্যান করুন":ic("ban")+"ব্যান করুন"}</button>
@@ -539,7 +541,7 @@ async function loadDeps(){
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
               rejected:'<span class="pill bad">বাতিল</span>'};
   $("depList").innerHTML = r.deposits.length ? r.deposits.map(d => `
-    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${ic('card')}</div>
+    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${BRAND_IMG[d.method] ? brandImg(d.method,30) : ic('card')}</div>
       <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
       <small>${MB[d.method][0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
       ${d.status==="pending" && d.method!=="binance"
@@ -565,7 +567,7 @@ async function loadPays(){
   if (!r.ok) return;
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', paid:'<span class="pill">পেইড</span>', rejected:'<span class="pill bad">বাতিল</span>'};
   $("payList").innerHTML = r.payments.length ? r.payments.map(p => `
-    <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">${ic('receipt')}</div>
+    <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">${BRAND_IMG[p.method] ? brandImg(p.method,30) : ic('receipt')}</div>
       <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
       <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
       ${st[p.status] || ""}
@@ -605,8 +607,8 @@ function renderSettings(){
     <input id="as_${k}" type="${type}" value="${esc(st[k] ?? "")}" placeholder="${ph}">`;
   $("settingsCard").innerHTML = "<b>" + ic("gear") + " সাইট সেটিংস</b>" +
     inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা") +
-    inp("bkash_number","বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number","নগদ নম্বর") +
-    inp("rocket_number","রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
+    inp("bkash_number", brandImg("bkash") + " বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number", brandImg("nagad") + " নগদ নম্বর") +
+    inp("rocket_number", brandImg("rocket") + " রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
     '<h3 class="sec">' + ic('diamond') + ' Binance Pay</h3>' +
     inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
     inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
@@ -629,7 +631,7 @@ function renderSettings(){
     '<div class="mut" style="margin-top:5px">লিংক দেওয়া বাধ্যতামূলক না — খালি রাখলেই সেভ হবে, App বটের chat-এ ফাইল হিসেবে যাবে। প্ল্যানের দাম এখন প্ল্যান tab থেকে বদলাবেন।</div>' +
     sw("autopay_on","QuickPay চালু") + sw("registration_on","নতুন রেজিস্ট্রেশন") +
     sw("maintenance","মেইনটেন্যান্স মোড") +
-    sw("bkash_on","বিকাশ চালু") + sw("nagad_on","নগদ চালু") + sw("rocket_on","রকেট চালু") +
+    sw("bkash_on", brandImg("bkash") + " বিকাশ চালু") + sw("nagad_on", brandImg("nagad") + " নগদ চালু") + sw("rocket_on", brandImg("rocket") + " রকেট চালু") +
     '<div style="height:11px"></div><button class="btn" onclick="saveSettings()">' + ic('save') + 'সেভ করুন</button>';
 }
 async function saveSettings(){

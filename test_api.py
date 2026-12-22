@@ -790,6 +790,24 @@ try:
         assert r["ok"] and 'id="v-dash"' in r["html"], r.keys()
         code, html, _ = get2("/pay/demo")
         assert code == 200 and "contextmenu" in html
+        # User-এর দেওয়া real বিকাশ/নগদ/রকেট pic: route-এ ছবি যাবে,
+        # panel/payment page-এ আঁকা SVG logo থাকবে না
+        for pth, magic in (("/img/bkash.png", b"\x89PNG"),
+                           ("/img/nagad.jpg", b"\xff\xd8"),
+                           ("/img/rocket.jpg", b"\xff\xd8")):
+            with urllib.request.urlopen(B2 + pth, timeout=5) as r:
+                body = r.read()
+                assert r.status == 200 and body.startswith(magic) and len(body) > 1000, pth
+                assert r.headers.get_content_type().startswith("image/"), pth
+        for page in ("index.html", "pay.html"):
+            h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  "static", page), encoding="utf-8").read()
+            for url in ("/img/bkash.png", "/img/nagad.jpg", "/img/rocket.jpg"):
+                assert url in h, (page, url)
+            assert 'aria-label="bKash"><rect' not in h, page
+            assert 'aria-label="Nagad"><rect' not in h, page
+            assert 'aria-label="Rocket"><rect' not in h, page
+        print("✅ Real বিকাশ/নগদ/রকেট pic সব জায়গায়, আঁকা logo বাদ")
         print("✅ Page gate: link-এ শুধু loader, যাচাই হলেই আসল page, code ফাইল বন্ধ")
     finally:
         proc2.terminate()

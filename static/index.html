@@ -46,7 +46,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:1
 input,select,textarea{width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);outline:none}
 input:focus,textarea:focus{border-color:var(--green)}
 .methods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.method .blogo{width:100%;max-width:82px;height:auto;aspect-ratio:96/40}
+.method .blogo{width:100%;max-width:82px;height:46px;object-fit:cover}
 .method{border:2px solid var(--line);border-radius:13px;padding:11px 4px;text-align:center;background:var(--card);font-weight:700;font-size:13px}
 .method .dot{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;display:grid;place-items:center;color:#fff;font-weight:700}
 .method.sel{border-color:var(--green);background:var(--soft)}
@@ -87,8 +87,11 @@ code{display:block;background:#0a1638;color:#a9ccff;padding:10px;border-radius:1
 .plan .meta span{font-size:11px;font-weight:700;background:var(--soft);color:var(--green-d);padding:3px 9px;border-radius:99px}
 .refer{background:linear-gradient(135deg,#fff7e0,#fff);border:1.5px solid #ffe1a1}
 .join-gate{text-align:center;padding:22px 15px}.join-gate .big{font-size:42px}
-.blogo{width:82px;height:34px;display:block;margin:0 auto 5px;border-radius:9px}
-.blogo.mini{width:46px;height:19px;margin:0}
+.blogo{width:82px;height:46px;display:block;margin:0 auto 5px;border-radius:9px;object-fit:cover}
+.blogo.mini{width:46px;height:26px;margin:0;object-fit:cover;border-radius:6px}
+.qa button span.pic{padding:0;overflow:hidden;background:#fff}
+.qa button span.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.banner .bchips img{height:21px;width:36px;object-fit:cover;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.22)}
 .method{padding:9px 3px}.method .dot{display:none}
 .steps-card{border:1.5px solid #bcd2fa;background:linear-gradient(180deg,#edf3ff,#fff)}
 .step{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
@@ -208,7 +211,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
         <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বাংলাদেশে অটো পেমেন্ট</span>
         <h2>এক বটেই <em>সব কিছু</em></h2>
         <p>বিকাশ · নগদ · রকেট · Binance Pay — টাকা পাঠালেই নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
-        <div class="bchips"><span style="background:#e2136e">bKash</span><span style="background:#f6921e">নগদ</span><span style="background:#8c3494">rocket</span><span style="background:#f0b90b;color:#1e2329">Binance</span><span style="background:#1d6fe0">SMS App</span></div>
+        <div class="bchips"><img src="/img/bkash.png" alt="বিকাশ logo"><img src="/img/nagad.jpg" alt="নগদ logo"><img src="/img/rocket.jpg" alt="রকেট logo"><span style="background:#f0b90b;color:#1e2329">Binance</span><span style="background:#1d6fe0">SMS App</span></div>
       </div>
       <img class="bart" src="/logo.jpg" alt="QuickPay logo">
     </div>
@@ -218,9 +221,9 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <button onclick="downloadSmsApp()"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>SMS App</button>
       <button onclick="go('api')"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>API / Key</button>
       <button onclick="go('plan')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান কিনুন</button>
-      <button onclick="go('deposit');setMethod('bkash')"><span style="background:#e2136e">বি</span>বিকাশ</button>
-      <button onclick="go('deposit');setMethod('nagad')"><span style="background:#f6921e">ন</span>নগদ</button>
-      <button onclick="go('deposit');setMethod('rocket')"><span style="background:#8c3494">র</span>রকেট</button>
+      <button onclick="go('deposit');setMethod('bkash')"><span class="pic"><img src="/img/bkash.png" alt="বিকাশ logo"></span>বিকাশ</button>
+      <button onclick="go('deposit');setMethod('nagad')"><span class="pic"><img src="/img/nagad.jpg" alt="নগদ logo"></span>নগদ</button>
+      <button onclick="go('deposit');setMethod('rocket')"><span class="pic"><img src="/img/rocket.jpg" alt="রকেট logo"></span>রকেট</button>
       <button onclick="go('deposit');setMethod('binance')"><span style="background:#f0b90b;color:#1e2329;font-weight:800">B</span>Binance</button>
     </div>
     <div class="card steps-card">
@@ -444,11 +447,11 @@ const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f
 const $ = id => document.getElementById(id);
 const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
+const BRAND_IMG = {bkash:"/img/bkash.png", nagad:"/img/nagad.jpg", rocket:"/img/rocket.jpg"};
 function brandLogo(m){
-  if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
-  if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
+  if(BRAND_IMG[m]) return `<img class="blogo" src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`;
   if(m==="binance") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Binance"><rect width="96" height="40" rx="9" fill="#1e2329"/><path d="M20 8l5 5-5 5-5-5zM11 17l5 5-5 5-5-5zM29 17l5 5-5 5-5-5zM20 26l5 5-5 5-5-5zM20 17l5 5-5 5-5-5z" fill="#f0b90b" transform="translate(-2,-3) scale(.92)"/><text x="38" y="27" font-size="14" font-weight="800" fill="#f0b90b" font-family="Arial">Binance</text></svg>`;
-  return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Rocket"><rect width="96" height="40" rx="9" fill="#8c3494"/><path d="M20 7c5 5 6 12 3 19l-6 6c-1-8 0-17 3-25z" fill="#fff"/><circle cx="20" cy="17" r="3" fill="#8c3494"/><text x="31" y="27" font-size="15" font-weight="800" fill="#fff" font-family="Arial">rocket</text></svg>`;
+  return "";
 }
 
 let payMethod="bkash", lastPayUrl="";
@@ -504,7 +507,7 @@ function render(){
   $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
   const nums = u.numbers || {};
   $("myNumbers").innerHTML = ["bkash","nagad","rocket"].map(m =>
-    `<b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
+    `<img class="blogo mini" style="display:inline-block;vertical-align:middle" src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo"> <b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
   $("adminEntry").style.display = u.is_admin ? "block" : "none";
   renderUsage(); renderRefer(); renderJoin();
 }
