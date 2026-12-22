@@ -136,9 +136,34 @@ body{background:radial-gradient(420px 220px at 85% -40px,rgba(18,194,94,.28),tra
 .nav button[data-v="home"].on{background:radial-gradient(circle at 35% 28%,#7df0a4,#067a3a 70%)}
 h3.sec{letter-spacing:.2px}
 input,select,textarea{border-radius:14px}
+
+/* SVG icon system (no emoji anywhere in the design) */
+.icon{width:1.08em;height:1.08em;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.qa button span .icon{width:21px;height:21px}
+.nav button .nic .icon{width:19px;height:19px}
+.nav button[data-v="home"] .nic .icon{width:22px;height:22px}
+.side-btn .nic .icon{width:18px;height:18px}
+.stat .ic .icon,.row .ic .icon{width:18px;height:18px}
+.btn .icon{margin-right:5px}.btn.icon-only .icon{margin:0}
+h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
+.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#067a3a)}
+.profile-card{background:linear-gradient(135deg,#079a4b,#12b76a);color:#fff;border:0;position:relative;overflow:hidden}
+.profile-card:after{content:"৳";position:absolute;right:10px;top:-24px;font-size:100px;font-weight:800;color:rgba(255,255,255,.13)}
+.profile-head{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+.avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
+.avatar .icon{width:26px;height:26px}
+.profile-head b{font-size:16px;display:block;line-height:1.2}
+.profile-head .mut{color:rgba(255,255,255,.88)}
+.profile-chip{margin-left:auto;position:relative;z-index:1}
+.profile-balance{position:relative;z-index:1;margin:14px 0 12px}
+.profile-balance span{font-size:12px;opacity:.92}
+.profile-balance strong{display:block;font-size:31px;line-height:1.15}
+.profile-balance small{font-size:11.5px;opacity:.92}
+.profile-card .stat{margin:0;color:var(--ink)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" fill="currentColor" stroke="none"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6z"/><path d="M5 21h14"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2 2"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 20h14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol><symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.12 2.12 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5M16 5.2a3.5 3.5 0 0 1 0 5.6M17.5 15.3c1.7.7 2.7 2.2 3 4.7"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16V6"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18M3 18h18"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10c-4 0-5-1.5-5-3s1-2.5 2.5-2.5C11 4.5 12 7 12 10zm0 0c4 0 5-1.5 5-3s-1-2.5-2.5-2.5C13 4.5 12 7 12 10z"/></symbol><symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v5l11 5V5z"/><path d="M7 15v4a2 2 0 0 0 4 0M18 9a4 4 0 0 1 0 7M20.5 6.5a8 8 0 0 1 0 12"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4.5"/></symbol><symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="10" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1"/><circle cx="9.5" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="14" r=".9" fill="currentColor" stroke="none"/><path d="M9.5 17h5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h4M12.5 12h4"/></symbol><symbol id="i-signal" viewBox="0 0 24 24"><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M8.5 15.5a5 5 0 0 1 7 0M6 13a9 9 0 0 1 12 0M3.5 10.5a13 13 0 0 1 17 0"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-diamond" viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20 8.5 9l2-5M12 20l3.5-11-2-5"/></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5.5 4.5 10L12 17.5 7.5 13C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="9" r="2"/><path d="M7.5 13 4 17l4-.5M16.5 13 20 17l-4-.5M10 19c.5 1.5 3.5 1.5 4 0"/></symbol></defs></svg>
 <div class="app">
   <div class="topbar">
     <div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
@@ -146,65 +171,49 @@ input,select,textarea{border-radius:14px}
     <span class="chip" id="planChip">FREE</span>
   </div>
   <div id="gate" class="card empty" style="display:none">
-    🤖 এই অ্যাপ Telegram বট থেকে খুলুন।<br>বটে /start দিয়ে “অ্যাপ খুলুন” বাটনে ট্যাপ করুন।
+    <svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg> এই অ্যাপ Telegram বট থেকে খুলুন।<br>বটে /start দিয়ে “অ্যাপ খুলুন” বাটনে ট্যাপ করুন।
     <div style="height:12px"></div>
-    <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
+    <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>SMS App ডাউনলোড (v3.4)</button>
     <div class="mut app-dl-note" style="margin-top:7px">Android ফোনের জন্য · এক tap-এই নামবে</div>
   </div>
 
   <div id="joinGate" class="card join-gate" style="display:none">
-    <div class="big">📢</div>
+    <div class="big"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></div>
     <h3 style="margin:6px 0">আগে চ্যানেলে জয়েন করুন</h3>
     <div class="mut" id="joinText">চ্যানেলে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না।</div>
     <div style="height:13px"></div>
-    <a id="joinLink" class="btn" href="#" target="_blank" rel="noopener" style="text-decoration:none">📢 চ্যানেলে জয়েন করুন</a>
+    <a id="joinLink" class="btn" href="#" target="_blank" rel="noopener" style="text-decoration:none"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg>চ্যানেলে জয়েন করুন</a>
     <div style="height:9px"></div>
-    <button class="btn ghost" onclick="load()">✅ জয়েন করেছি, আবার দেখুন</button>
+    <button class="btn ghost" onclick="load()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>জয়েন করেছি, আবার দেখুন</button>
   </div>
 
-  <!-- HOME -->
+  <!-- HOME: banner -> feature -> কাজ কিভাবে করবেন -->
   <section class="view" id="v-home">
     <div class="banner">
       <div class="bin">
-        <span class="btag">⚡ বাংলাদেশে অটো পেমেন্ট</span>
+        <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বাংলাদেশে অটো পেমেন্ট</span>
         <h2>এক বটেই <em>সব কিছু</em></h2>
         <p>বিকাশ · নগদ · রকেট — টাকা পাঠালেই SMS ধরে নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
         <div class="bchips"><span style="background:#e2136e">bKash</span><span style="background:#f6921e">নগদ</span><span style="background:#8c3494">rocket</span><span style="background:#1d6fe0">SMS App</span></div>
       </div>
       <svg class="bart" viewBox="0 0 130 140" aria-hidden="true"><defs><linearGradient id="phg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123"/><stop offset="1" stop-color="#0b3d24"/></linearGradient><linearGradient id="cng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect x="34" y="8" width="62" height="122" rx="14" fill="url(#phg)" stroke="#fff" stroke-width="3"/><rect x="42" y="24" width="46" height="72" rx="8" fill="#eafff1"/><circle cx="65" cy="48" r="15" fill="#079a4b"/><path d="M58 48l5 5 10-11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="49" y="70" width="32" height="6" rx="3" fill="#9fd8b8"/><rect x="53" y="80" width="24" height="6" rx="3" fill="#cdeeda"/><path d="M70 104 56 122h8l-3 12 16-19h-8z" fill="url(#cng)"/><circle cx="22" cy="42" r="14" fill="url(#cng)" stroke="#fff" stroke-width="2.5"/><text x="22" y="48" text-anchor="middle" font-size="15" font-weight="800" fill="#7a5200">৳</text><circle cx="110" cy="86" r="16" fill="url(#cng)" stroke="#fff" stroke-width="2.5"/><text x="110" y="93" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5200">৳</text><circle cx="104" cy="30" r="10" fill="#2b8cff" stroke="#fff" stroke-width="2.5"/><path d="M107 22 99 32h5l-2 8 9-11h-5z" fill="#fff"/></svg>
     </div>
-    <div class="mode-toggle">
-      <button class="on" onclick="go('api')">⚡ অটো ডিপোজিট</button>
-      <button onclick="go('deposit')">💎 ডিপোজিট / প্ল্যান</button>
-    </div>
-    <div class="card hero">
-      <div class="lbl">💰 ওয়ালেট ব্যালেন্স</div>
-      <div class="bal" id="balance">৳0.00</div>
-      <div class="sub" id="planLine">ফ্রি প্ল্যান</div>
-    </div>
-    <div class="grid2">
-      <div class="card stat"><div class="ic" style="background:#e3f6ea">📥</div>
-        <div class="v" id="todayCol">৳0</div><div class="t">আজকের কালেকশন</div></div>
-      <div class="card stat"><div class="ic" style="background:#fdf0d5">👑</div>
-        <div class="v" id="planName">Free</div><div class="t">আপনার প্ল্যান</div></div>
-    </div>
-    <button class="btn" onclick="go('deposit')">➕ ডিপোজিট করুন</button>
-    <div style="height:11px"></div>
+    <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বটের ফিচার</h3>
     <div class="qa">
-      <button onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span style="background:linear-gradient(135deg,#19c95f,#067a3a)">⚡</span>অটো লিংক</button>
-      <button onclick="downloadSmsApp()"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)">📱</span>SMS App</button>
-      <button onclick="go('api')"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)">🔑</span>API / Key</button>
-      <button onclick="go('plan')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)">👑</span>প্ল্যান</button>
+      <button onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span style="background:linear-gradient(135deg,#19c95f,#067a3a)"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>অটো ডিপোজিট</button>
+      <button onclick="downloadSmsApp()"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>SMS App</button>
+      <button onclick="go('api')"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>API / Key</button>
+      <button onclick="go('plan')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান কিনুন</button>
       <button onclick="go('deposit');setMethod('bkash')"><span style="background:#e2136e">বি</span>বিকাশ</button>
       <button onclick="go('deposit');setMethod('nagad')"><span style="background:#f6921e">ন</span>নগদ</button>
       <button onclick="go('deposit');setMethod('rocket')"><span style="background:#8c3494">র</span>রকেট</button>
-      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#5b6b62,#33413a)">⚙️</span>সেটিংস</button>
+      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#5b6b62,#33413a)"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>প্রোফাইল</button>
     </div>
     <div class="card steps-card">
-      <b>🚀 মেম্বার কিভাবে শুরু করবেন</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> কাজ কিভাবে করবেন</b>
       <div style="height:6px"></div>
       <div class="step"><div class="n">১</div><div><b>বটে ঢুকলেই অ্যাকাউন্ট তৈরি</b><br>আলাদা রেজিস্ট্রেশন লাগবে না, ফ্রি প্ল্যান নিজে চালু হয়ে গেছে।</div></div>
-      <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>নিচের নীল বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
+      <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>উপরের SMS App বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
       <div class="step"><div class="n">৩</div><div><b>API পেজ থেকে Secret Key বসান</b><br>API পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান।</div></div>
       <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>বিকাশ/নগদ/রকেট নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
       <div class="step"><div class="n">৫</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে।</div></div>
@@ -212,19 +221,19 @@ input,select,textarea{border-radius:14px}
     <div class="card" id="usageCard"></div>
     <div class="card refer" id="referCard" style="display:none"></div>
     <div class="card appcard">
-      <b>📱 SMS App — অটো যাচাই</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> SMS App — অটো যাচাই</b>
       <div class="mut" style="margin-top:5px">যেই ফোনে বিকাশ/নগদ/রকেটের SMS আসে, সেই ফোনে App বসালেই পেমেন্ট নিজে নিজে যাচাই হয়ে যাবে।</div>
       <div style="height:10px"></div>
-      <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
+      <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>SMS App ডাউনলোড (v3.4)</button>
       <div class="mut app-dl-note" style="margin-top:7px;text-align:center">Android ফোনের জন্য · এক tap-এই নামবে</div>
     </div>
-    <h3 class="sec">🧾 সাম্প্রতিক লেনদেন</h3>
+    <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg> সাম্প্রতিক লেনদেন</h3>
     <div class="card" id="txnList"><div class="empty">লোড হচ্ছে…</div></div>
   </section>
 
   <!-- PLAN -->
   <section class="view" id="v-plan">
-    <h3 class="sec">👑 প্ল্যান বেছে নিন</h3>
+    <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> প্ল্যান বেছে নিন</h3>
     <div class="mut" style="margin:0 2px 10px">লিমিট শেষ হলে যাচাই বন্ধ হয়ে যাবে — তখন আবার প্যাকেজ কিনলেই চালু হবে।</div>
     <div id="planList"></div>
   </section>
@@ -232,7 +241,7 @@ input,select,textarea{border-radius:14px}
   <!-- DEPOSIT -->
   <section class="view" id="v-deposit">
     <div class="card">
-      <b>💳 ডিপোজিট করুন</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg> ডিপোজিট করুন</b>
       <label class="f">মেথড বেছে নিন</label>
       <div class="methods" id="methods"></div>
       <div class="mut" id="payTo" style="margin-top:9px"></div>
@@ -242,98 +251,116 @@ input,select,textarea{border-radius:14px}
       <label class="f">TrxID (পেমেন্টের পর পাওয়া)</label>
       <input id="depTrx" placeholder="যেমন 9HX7K2LMNP" style="text-transform:uppercase">
       <div style="height:13px"></div>
-      <button class="btn" id="depBtn" onclick="doDeposit()">✅ ডিপোজিট সাবমিট করুন</button>
+      <button class="btn" id="depBtn" onclick="doDeposit()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>ডিপোজিট সাবমিট করুন</button>
       <div class="mut" style="margin-top:8px">নম্বরে টাকা পাঠিয়ে TrxID দিলেই যাচাই হয়ে ব্যালেন্স যোগ হবে।</div>
     </div>
-    <h3 class="sec">📋 ডিপোজিট হিস্ট্রি</h3>
+    <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> ডিপোজিট হিস্ট্রি</h3>
     <div class="card" id="depList"><div class="empty">—</div></div>
   </section>
 
   <!-- API -->
   <section class="view" id="v-api">
     <div class="card paylink">
-      <b>⚡ অটো ডিপোজিট লিংক তৈরি করুন</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো ডিপোজিট লিংক তৈরি করুন</b>
       <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে বিকাশ/নগদ/রকেটে টাকা পাঠিয়ে TrxID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
       <label class="f">পরিমাণ (৳)</label>
       <input id="payAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
       <label class="f">মাধ্যম</label>
       <div class="methods" id="payMethods"></div>
       <div style="height:12px"></div>
-      <button class="btn" id="payLinkBtn" onclick="createPayLink()">⚡ লিংক তৈরি করুন</button>
+      <button class="btn" id="payLinkBtn" onclick="createPayLink()"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>লিংক তৈরি করুন</button>
       <div id="payLinkOut" style="display:none">
         <label class="f">আপনার পেমেন্ট লিংক</label>
         <code id="payLinkUrl">—</code>
         <div style="display:flex;gap:8px">
-          <button class="btn small" onclick="copyText(document.getElementById('payLinkUrl').textContent)">📋 লিংক কপি</button>
-          <button class="btn small ghost" onclick="openPayLink()">👀 পেজ দেখুন</button>
+          <button class="btn small" onclick="copyText(document.getElementById('payLinkUrl').textContent)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>লিংক কপি</button>
+          <button class="btn small ghost" onclick="openPayLink()"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>পেজ দেখুন</button>
         </div>
       </div>
     </div>
     <div class="card">
-      <b>🔑 Brand Key</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg> Brand Key</b>
       <code id="brandKey">—</code>
       <div style="display:flex;gap:8px">
-        <button class="btn small ghost" onclick="copyText(state.user.brand_key)">📋 কপি</button>
-        <button class="btn small red" onclick="regenKey()">🔄 নতুন Key</button>
+        <button class="btn small ghost" onclick="copyText(state.user.brand_key)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>কপি</button>
+        <button class="btn small red" onclick="regenKey()"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>নতুন Key</button>
       </div>
-      <div class="mut" style="margin-top:8px">⚠️ এই Key কাউকে দেবেন না। নতুন Key নিলে পুরনোটা বন্ধ হয়ে যাবে।</div>
+      <div class="mut" style="margin-top:8px"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> এই Key কাউকে দেবেন না। নতুন Key নিলে পুরনোটা বন্ধ হয়ে যাবে।</div>
     </div>
     <div class="card">
-      <b>🌐 Payment API</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg> Payment API</b>
       <label class="f">পেমেন্ট তৈরি (POST)</label><code id="epCreate">—</code>
       <label class="f">পেমেন্ট যাচাই (POST)</label><code id="epVerify">—</code>
       <div class="mut">Header-এ <b>BRAND-KEY</b> পাঠান। Create-এ amount + method, Verify-তে payment_id + trx_id। Create-এর উত্তরে <b>pay_url</b> আসবে — ওই লিংক কাস্টমারকে দিলেই সে পেমেন্ট পেজে টাকা পাঠিয়ে TrxID দিয়ে যাচাই করতে পারবে।</div>
       <div style="height:10px"></div>
-      <button class="btn" onclick="window.open((state.public_url||location.origin)+'/pay/demo','_blank')">🎭 পেমেন্ট পেজ ডেমো দেখুন</button>
+      <button class="btn" onclick="window.open((state.public_url||location.origin)+'/pay/demo','_blank')"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>পেমেন্ট পেজ ডেমো দেখুন</button>
     </div>
     <div class="card">
-      <b>📱 SMS App (অটো যাচাই)</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> SMS App (অটো যাচাই)</b>
       <div class="mut" style="margin-top:6px">যেই ফোনে বিকাশ/নগদ/রকেটের SMS আসে, সেই ফোনে এই App বসালে পেমেন্টের TrxID নিজে নিজে সার্ভারে যাবে আর ডিপোজিট/পেমেন্ট অটো যাচাই হয়ে যাবে।</div>
       <div style="height:10px"></div>
-      <button class="btn appdl app-dl-btn" id="smsDownload" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
+      <button class="btn appdl app-dl-btn" id="smsDownload" onclick="downloadSmsApp()"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>SMS App ডাউনলোড (v3.4)</button>
       <div class="mut app-dl-note" id="smsDlNote" style="margin-top:7px;text-align:center"></div>
       <label class="f">১) Server URL (App-এ বসাবেন)</label><code id="smsServer">—</code>
-      <button class="btn small ghost" onclick="copyText(state.public_url || location.origin)">📋 Server URL কপি</button>
+      <button class="btn small ghost" onclick="copyText(state.public_url || location.origin)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Server URL কপি</button>
       <label class="f">২) আপনার নিজের SMS Secret Key (App-এ বসাবেন)</label><code id="smsSecret">—</code>
-      <button class="btn small ghost" onclick="copyText(state.user.sms_secret)">📋 Secret Key কপি</button>
+      <button class="btn small ghost" onclick="copyText(state.user.sms_secret)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Secret Key কপি</button>
       <div class="mut" style="margin-top:9px;line-height:1.75">
         <b>Setup ধাপ:</b><br>
         ১. উপরের বাটনে App ডাউনলোড করে ফোনে install করুন (Android)।<br>
         ২. App খুলে Server URL আর উপরের Secret Key বসান।<br>
         ৩. App-এর প্রোফাইল পেজে নিজের বিকাশ/নগদ/রকেট নম্বর যোগ করুন — নম্বর শুধু App-এই add/edit/delete হবে, এখানে বসাতে হবে না।<br>
         ৪. “SMS permission দিন” চাপ দিয়ে Allow করুন। Allow না হলে App-এর ভিতরে দেওয়া ধাপ অনুসরণ করুন (Settings → Apps → AutoPay SMS → ⋮ → Allow restricted settings), তারপর চালু switch ON করুন।<br>
-        ৫. “সংযোগ পরীক্ষা” চাপ দিন — ✅ আসলেই setup শেষ।<br>
-        ⚠️ Secret Key কাউকে দেবেন না, এটা শুধু আপনার নিজের App-এর জন্য।
+        ৫. “সংযোগ পরীক্ষা” চাপ দিন — সফল লেখা আসলেই setup শেষ।<br>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Secret Key কাউকে দেবেন না, এটা শুধু আপনার নিজের App-এর জন্য।
       </div>
     </div>
   </section>
 
-  <!-- SETTINGS -->
+  <!-- PROFILE + SETTINGS: ব্যালেন্স প্রোফাইলে -->
   <section class="view" id="v-settings">
+    <div class="card profile-card">
+      <div class="profile-head">
+        <div class="avatar"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
+        <div><b id="profileName">ইউজার</b><div class="mut" id="profileLine">লোড হচ্ছে…</div></div>
+        <span class="chip profile-chip" id="profilePlan">FREE</span>
+      </div>
+      <div class="profile-balance">
+        <span><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg> ওয়ালেট ব্যালেন্স</span>
+        <strong id="balance">৳0.00</strong>
+        <small id="planLine">ফ্রি প্ল্যান</small>
+      </div>
+      <div class="grid2">
+        <div class="card stat"><div class="ic" style="background:#e3f6ea"><svg class="icon" aria-hidden="true"><use href="#i-in"/></svg></div>
+          <div class="v" id="todayCol">৳0</div><div class="t">আজকের কালেকশন</div></div>
+        <div class="card stat"><div class="ic" style="background:#fdf0d5"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></div>
+          <div class="v" id="planName">Free</div><div class="t">আপনার প্ল্যান</div></div>
+      </div>
+    </div>
     <div class="card">
-      <b>⚙️ আমার সেটিংস</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg> আমার সেটিংস</b>
       <label class="f">ব্র্যান্ডের নাম</label><input id="setBrand" placeholder="আপনার শপের নাম">
       <div style="height:13px"></div>
-      <button class="btn" onclick="saveSettings()">💾 সেভ করুন</button>
-      <label class="f">📱 আমার পেমেন্ট নম্বর (শুধু দেখা যাবে)</label>
+      <button class="btn" onclick="saveSettings()"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>সেভ করুন</button>
+      <label class="f"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> আমার পেমেন্ট নম্বর (শুধু দেখা যাবে)</label>
       <div id="myNumbers" class="mut" style="line-height:1.8">—</div>
       <div class="mut" style="margin-top:8px">নম্বর add/edit/delete শুধু <b>SMS App</b>-এর ভিতরে হবে (প্রোফাইল পেজে)। App-এ নম্বর বসালেই এখানে আর কাস্টমারের পেমেন্ট পেজে নিজে নিজে চলে আসবে।</div>
     </div>
     <div class="card" id="adminEntry" style="display:none">
-      <b>👑 এডমিন</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন</b>
       <div style="height:9px"></div>
-      <button class="btn ghost" onclick="openAdminPage()">👑 এডমিন প্যানেল খুলুন</button>
+      <button class="btn ghost" onclick="openAdminPage()"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>এডমিন প্যানেল খুলুন</button>
     </div>
   </section>
 
 </div>
 
 <nav class="nav" id="nav">
-  <button data-v="plan" onclick="go('plan')"><span class="nic">👑</span>প্ল্যান</button>
-  <button data-v="deposit" onclick="go('deposit')"><span class="nic">💳</span>ডিপোজিট</button>
-  <button data-v="home" class="on" onclick="go('home')"><span class="nic">🏠</span>হোম</button>
-  <button data-v="api" onclick="go('api')"><span class="nic">🔑</span>API</button>
-  <button data-v="settings" onclick="go('settings')"><span class="nic">⚙️</span>সেটিংস</button>
+  <button data-v="plan" onclick="go('plan')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
+  <button data-v="deposit" onclick="go('deposit')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
+  <button data-v="home" class="on" onclick="go('home')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>হোম</button>
+  <button data-v="api" onclick="go('api')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>API</button>
+  <button data-v="settings" onclick="go('settings')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>প্রোফাইল</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -345,6 +372,8 @@ const demoUser = new URLSearchParams(location.search).get("demo") || "";
 let state = null, cycle = "month", method = "bkash", adminData = null;
 const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f6921e","ন"], rocket:["রকেট","#8c3494","র"]};
 const $ = id => document.getElementById(id);
+const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
 function brandLogo(m){
   if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
   if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
@@ -354,7 +383,7 @@ function brandLogo(m){
 let payMethod="bkash", lastPayUrl="";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tk = n => "৳" + Number(n || 0).toFixed(2);
-function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); }
+function toast(m){ const t=$("toast"); t.textContent=cleanText(m); t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); }
 async function api(path, body={}){
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json",
     "X-Init-Data":initData, ...(demoUser?{"X-Demo-User":demoUser}:{})},
@@ -380,14 +409,17 @@ function render(){
   document.title = s.site_name || "AutoPay BD";
   $("userLine").textContent = (u.name || "ইউজার") + (u.username ? " · @" + u.username : "");
   $("planChip").textContent = u.plan.toUpperCase();
+  $("profilePlan").textContent = u.plan.toUpperCase();
+  $("profileName").textContent = cleanText(u.name || "ইউজার");
+  $("profileLine").textContent = (u.username ? "@" + u.username + " · " : "") + "ID " + u.tg_id;
   $("balance").textContent = tk(u.balance);
   $("todayCol").textContent = tk(state.today_collection);
   const myPlan = (state.plans || []).find(p => p.slug === u.plan);
-  $("planName").textContent = myPlan ? myPlan.name : u.plan;
+  $("planName").textContent = myPlan ? cleanText(myPlan.name) : u.plan;
   $("planLine").textContent = u.plan === "free" ? "ফ্রি প্ল্যান চলছে" :
     u.plan.toUpperCase() + " প্ল্যান · মেয়াদ " + new Date(u.plan_expires*1000).toLocaleDateString("bn-BD");
   $("txnList").innerHTML = state.transactions.length ? state.transactions.map(t =>
-    `<div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${t.amount>=0?"📥":"📤"}</div>
+    `<div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${ic(t.amount>=0?"in":"out")}</div>
      <div class="main"><b>${esc(t.note || t.type)}</b><small>${new Date(t.created*1000).toLocaleString("bn-BD")}${t.trx_id?" · "+esc(t.trx_id):""}</small></div>
      <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div></div>`).join("")
     : '<div class="empty">এখনো কোনো লেনদেন নেই</div>';
@@ -416,32 +448,32 @@ function renderUsage(){
   const unlim = !use.limit;
   const pct = unlim ? 100 : Math.min(100, use.used / use.limit * 100);
   $("usageCard").innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px"><b>🧾 লেনদেন লিমিট</b>
+    <div style="display:flex;align-items:center;gap:8px"><b>${ic('receipt')} লেনদেন লিমিট</b>
       <span class="badge ${use.is_paid?"paid":"free"}" style="margin-left:auto">${use.is_paid?"PAID":"FREE"}</span></div>
     <div class="bar ${use.exhausted?"full":""}"><i style="width:${pct}%"></i></div>
-    <div class="mut">${unlim ? "♾️ আনলিমিটেড লেনদেন · এখন পর্যন্ত " + use.used + "টা যাচাই হয়েছে"
+    <div class="mut">${unlim ? "আনলিমিটেড লেনদেন · এখন পর্যন্ত " + use.used + "টা যাচাই হয়েছে"
       : "ব্যবহার " + use.used + " / " + use.limit + "টা · বাকি " + use.left + "টা"}
       ${use.expires ? " · মেয়াদ " + new Date(use.expires*1000).toLocaleDateString("bn-BD") : ""}</div>
-    ${use.exhausted ? '<div style="height:9px"></div><button class="btn red" onclick="go(\'plan\')">⛔ লিমিট শেষ — আগে প্ল্যান কিনুন</button>' : ""}`;
+    ${use.exhausted ? '<div style="height:9px"></div><button class="btn red" onclick="go(\'plan\')">' + ic('ban') + 'লিমিট শেষ — আগে প্ল্যান কিনুন</button>' : ""}`;
 }
 function renderRefer(){
   const r = state.refer || {};
   if (!r.on || !r.link){ $("referCard").style.display = "none"; return; }
   $("referCard").style.display = "block";
   $("referCard").innerHTML = `
-    <b>🎁 রেফার করে আয় করুন</b>
+    <b>${ic('gift')} রেফার করে আয় করুন</b>
     <div class="mut" style="margin-top:5px">বন্ধু আপনার লিংকে এসে প্ল্যান কিনলে আপনি <b>${esc(r.percent)}%</b> বোনাস পাবেন, সরাসরি ব্যালেন্সে।</div>
     <code style="background:#7a5200;color:#ffe9a8">${esc(r.link)}</code>
     <div style="display:flex;gap:8px">
-      <button class="btn small" style="background:linear-gradient(135deg,#f5a623,#e8890c)" onclick="copyText(state.refer.link)">📋 লিংক কপি</button>
-      <button class="btn small ghost" onclick="shareRefer()">↗️ শেয়ার করুন</button>
+      <button class="btn small" style="background:linear-gradient(135deg,#f5a623,#e8890c)" onclick="copyText(state.refer.link)">${ic('copy')}লিংক কপি</button>
+      <button class="btn small ghost" onclick="shareRefer()">${ic('send')}শেয়ার করুন</button>
     </div>
-    <div class="mut" style="margin-top:8px">👥 রেফারে এসেছে ${r.count} জন · 🎁 মোট বোনাস ${tk(r.earned)}</div>`;
+    <div class="mut" style="margin-top:8px">${ic('users')} রেফারে এসেছে ${r.count} জন · ${ic('gift')} মোট বোনাস ${tk(r.earned)}</div>`;
 }
 function shareRefer(){
   const link = state.refer.link;
   const url = "https://t.me/share/url?url=" + encodeURIComponent(link) +
-    "&text=" + encodeURIComponent("⚡ AutoPay BD — বিকাশ/নগদ/রকেট অটো পেমেন্ট যাচাই");
+    "&text=" + encodeURIComponent("AutoPay BD — বিকাশ/নগদ/রকেট অটো পেমেন্ট যাচাই");
   if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
 }
 function planPrice(p){ return p && p.is_paid ? Number(p.price_month) || 0 : 0; }
@@ -450,14 +482,14 @@ function renderPlans(){
   $("planList").innerHTML = plans.length ? plans.map(p => `
     <div class="card plan ${state.user.plan===p.slug?"sel":""}">
       ${state.user.plan===p.slug?'<span class="pill tag">চলমান</span>':""}
-      <b>${esc(p.name)}</b> <span class="badge ${p.is_paid?"paid":"free"}">${p.is_paid?"PAID":"FREE"}</span>
+      <b>${esc(cleanText(p.name))}</b> <span class="badge ${p.is_paid?"paid":"free"}">${p.is_paid?"PAID":"FREE"}</span>
       <div class="price">${p.is_paid ? tk(planPrice(p)) : "ফ্রি"}<small class="mut"> / ${p.days ? p.days + " দিন" : "আজীবন"}</small></div>
       <div class="meta">
-        <span>🧾 ${p.txn_limit ? p.txn_limit + "টা লেনদেন" : "♾️ আনলিমিটেড লেনদেন"}</span>
-        <span>📅 ${p.days ? p.days + " দিন" : "আজীবন"}</span>
+        <span>${ic('receipt')} ${p.txn_limit ? p.txn_limit + "টা লেনদেন" : "আনলিমিটেড লেনদেন"}</span>
+        <span>${ic('cal')} ${p.days ? p.days + " দিন" : "আজীবন"}</span>
       </div>
-      ${p.note ? `<div class="mut">📝 ${esc(p.note)}</div>` : ""}
-      <ul>${String(p.features||"").split("\n").filter(Boolean).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+      ${p.note ? `<div class="mut">${ic('note')} ${esc(cleanText(p.note))}</div>` : ""}
+      <ul>${String(p.features||"").split("\n").filter(Boolean).map(f=>`<li>${esc(cleanText(f))}</li>`).join("")}</ul>
       <button class="btn ${state.user.plan===p.slug?"ghost":""}" onclick="buyPlan('${esc(p.slug)}')">
         ${state.user.plan===p.slug ? (p.is_paid ? "আবার কিনুন / মেয়াদ বাড়ান" : "চলমান প্ল্যান") : (p.is_paid ? "প্ল্যান কিনুন" : "ফ্রি চালু করুন")}</button>
     </div>`).join("") : '<div class="card empty">এখন কোনো প্ল্যান নেই</div>';
@@ -465,7 +497,7 @@ function renderPlans(){
 function setCycle(c){ cycle=c; renderPlans(); }
 async function buyPlan(p){
   const r = await api("/api/plan/buy", {plan:p});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+  toast(r.ok ? r.msg : r.error); if (r.ok) load();
 }
 function renderDeposit(){
   const s = state.settings;
@@ -474,14 +506,14 @@ function renderDeposit(){
        ${brandLogo(m)}${MB[m][0]}</button>`).join("");
   if (s[method+"_on"] !== "1") method = Object.keys(MB).find(m => s[m+"_on"]==="1") || "bkash";
   $("payTo").innerHTML = s[method+"_number"]
-    ? `📱 <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`
-    : `⚠️ ${MB[method][0]} নম্বর এখনো সেট করা হয়নি, এডমিনকে জানান।`;
+    ? `${ic('phone')} <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`
+    : `${ic('alert')} ${MB[method][0]} নম্বর এখনো সেট করা হয়নি, এডমিনকে জানান।`;
   $("quickAmts").innerHTML = [50,100,200,500,1000].map(a =>
     `<button onclick="document.getElementById('depAmount').value=${a}">৳${a}</button>`).join("");
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
               rejected:'<span class="pill bad">বাতিল</span>'};
   $("depList").innerHTML = state.deposits.length ? state.deposits.map(d =>
-    `<div class="row"><div class="ic" style="background:${MB[d.method][1]}22">💳</div>
+    `<div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${ic('card')}</div>
      <div class="main"><b>${MB[d.method][0]} · ${esc(d.trx_id)}</b>
      <small>${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
      <div style="text-align:right"><div class="amt">${tk(d.amount)}</div>${st[d.status]||""}</div></div>`).join("")
@@ -489,10 +521,10 @@ function renderDeposit(){
 }
 function setMethod(m){ method=m; renderDeposit(); }
 async function doDeposit(){
-  const btn = $("depBtn"); btn.disabled = true; btn.textContent = "⏳ পাঠানো হচ্ছে…";
+  const btn = $("depBtn"); btn.disabled = true; btn.innerHTML = ic("clock") + "পাঠানো হচ্ছে…";
   const r = await api("/api/deposit/create", {method, amount:$("depAmount").value, trx_id:$("depTrx").value});
-  btn.disabled = false; btn.textContent = "✅ ডিপোজিট সাবমিট করুন";
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  btn.disabled = false; btn.innerHTML = ic("check") + "ডিপোজিট সাবমিট করুন";
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ $("depTrx").value=""; load(); }
 }
 function renderApi(){
@@ -511,8 +543,8 @@ function renderPayMethods(){
 }
 async function createPayLink(){
   const amt = $("payAmount").value;
-  if(!amt || Number(amt)<=0){ toast("⚠️ আগে টাকার পরিমাণ দিন"); return; }
-  const btn=$("payLinkBtn"); btn.disabled=true; btn.textContent="⏳ লিংক তৈরি হচ্ছে…";
+  if(!amt || Number(amt)<=0){ toast("আগে টাকার পরিমাণ দিন"); return; }
+  const btn=$("payLinkBtn"); btn.disabled=true; btn.innerHTML=ic("clock")+"লিংক তৈরি হচ্ছে…";
   try{
     const r = await fetch("/api/payment/create",{method:"POST",
       headers:{"Content-Type":"application/json","BRAND-KEY":state.user.brand_key},
@@ -522,23 +554,23 @@ async function createPayLink(){
       lastPayUrl = d.pay_url.startsWith("/") ? (state.public_url||location.origin)+d.pay_url : d.pay_url;
       $("payLinkUrl").textContent = lastPayUrl;
       $("payLinkOut").style.display="block";
-      toast("✅ লিংক তৈরি হয়েছে, কপি করে কাস্টমারকে দিন");
-    } else toast("⚠️ " + (d.error || "লিংক তৈরি হয়নি"));
-  }catch(e){ toast("⚠️ নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন"); }
-  btn.disabled=false; btn.textContent="⚡ লিংক তৈরি করুন";
+      toast("লিংক তৈরি হয়েছে, কপি করে কাস্টমারকে দিন");
+    } else toast((d.error || "লিংক তৈরি হয়নি"));
+  }catch(e){ toast("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন"); }
+  btn.disabled=false; btn.innerHTML=ic("bolt")+"লিংক তৈরি করুন";
 }
 function openPayLink(){ if(lastPayUrl) window.open(lastPayUrl,"_blank"); }
 function renderAppDownload(){
   const v = (state && state.app && state.app.version_name) || "3.4";
   document.querySelectorAll(".app-dl-btn").forEach(b =>
-    b.textContent = "⬇️ SMS App ডাউনলোড (v" + v + ")");
+    b.innerHTML = ic("download") + "SMS App ডাউনলোড (v" + v + ")");
   document.querySelectorAll(".app-dl-note").forEach(n =>
     n.textContent = "সর্বশেষ version v" + v + " · বাটনে tap করলেই বটের chat-এ App ফাইল আসবে, ওখান থেকে install করুন।");
 }
-function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("📋 কপি হয়েছে"); }
+function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("কপি হয়েছে"); }
 async function downloadSmsApp(){
   // Chrome/browser-এ যাবে না — বট নিজেই chat-এ App ফাইল পাঠিয়ে দেবে
-  toast("📱 App বটের chat-এ পাঠানো হচ্ছে…");
+  toast("App বটের chat-এ পাঠানো হচ্ছে…");
   const r = await api("/api/app/send");
   if (r.ok){ toast(r.msg); return; }
   // বটে পাঠানো না গেলে আগের download লিংকটাই শেষ ভরসা (/download/app.apk)
@@ -546,7 +578,7 @@ async function downloadSmsApp(){
              (state && state.app && state.app.download_url) || "/download/app.apk").trim();
   if (url.startsWith("/")) url = ((state && state.public_url) || location.origin) + url;
   if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
-  toast("⬇️ App download হচ্ছে — শেষ হলে install করুন");
+  toast("App download হচ্ছে — শেষ হলে install করুন");
 }
 function openAdminPage(){
   if (initData) sessionStorage.setItem("initData", initData);
@@ -554,11 +586,11 @@ function openAdminPage(){
 }
 async function regenKey(){
   if (!confirm("নতুন Brand Key নিলে পুরনোটা বন্ধ হয়ে যাবে। ঠিক আছে?")) return;
-  const r = await api("/api/brand/regenerate"); toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+  const r = await api("/api/brand/regenerate"); toast(r.ok ? r.msg : r.error); if (r.ok) load();
 }
 async function saveSettings(){
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value});
-  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+  toast(r.ok ? r.msg : r.error); if (r.ok) load();
 }
 load();
 </script>

@@ -319,7 +319,7 @@ try:
     code, html = get("/")
     assert code == 200, code
     assert html.count("app-dl-btn") >= 3, "হোম/API/site download button নেই"
-    assert "⬇️ SMS App ডাউনলোড (v" in html, "versionসহ button লেখা নেই"
+    assert "SMS App ডাউনলোড (v" in html, "versionসহ button লেখা নেই"
     assert "/download/app.apk" in html, "download link নেই"
     print("✅ Site-এ SMS App download button (হোম + API) ঠিক আছে")
 
@@ -338,6 +338,23 @@ try:
     code, html = get("/")
     assert 'id="v-admin"' not in html and "/admin" in html, "member panel আলাদা হয়নি"
     print("✅ Admin panel আলাদা page (/admin)")
+
+    # Layout: banner -> feature -> কাজ কিভাবে করবেন; ব্যালেন্স প্রোফাইলে; emoji নয়, SVG icon
+    import re as _re
+    _emoji = _re.compile(r"[\U0001F000-\U0001FAFF\u2190-\u2BFF\uFE0F]")
+    code, home = get("/")
+    assert home.index('class="banner"') < home.index("বটের ফিচার") < home.index("কাজ কিভাবে করবেন"), "home layout order ঠিক নেই"
+    _home_sec = home[home.index('id="v-home"'):home.index('id="v-plan"')]
+    assert 'id="balance"' not in _home_sec, "ব্যালেন্স হোমে রয়ে গেছে"
+    _prof_sec = home[home.index('id="v-settings"'):]
+    assert 'id="balance"' in _prof_sec and "প্রোফাইল" in home, "ব্যালেন্স প্রোফাইলে নেই"
+    assert not _emoji.search(home.replace("→", "").replace("⋮", "")), "member panel-এ emoji আছে"
+    assert 'id="i-bolt"' in home and "<use href=\"#i-" in home, "SVG icon নেই"
+    code, adm = get("/admin")
+    assert not _emoji.search(adm.replace("→", "")), "admin panel-এ emoji আছে"
+    code, pay = get("/pay/demo")
+    assert not _emoji.search(pay), "payment page-এ emoji আছে"
+    print("✅ Layout banner>feature>ধাপ, ব্যালেন্স প্রোফাইলে, emoji ছাড়া SVG icon")
 
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")

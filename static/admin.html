@@ -114,58 +114,83 @@ body{background:radial-gradient(420px 220px at 90% -40px,rgba(18,194,94,.26),tra
 .qa button:active{transform:scale(.96)}
 input,select,textarea{border-radius:14px}
 .sheet{border-radius:24px 24px 0 0}
+
+/* SVG icon system (no emoji anywhere in the design) */
+.icon{width:1.08em;height:1.08em;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.qa button span .icon{width:21px;height:21px}
+.nav button .nic .icon{width:19px;height:19px}
+.nav button[data-v="home"] .nic .icon{width:22px;height:22px}
+.side-btn .nic .icon{width:18px;height:18px}
+.stat .ic .icon,.row .ic .icon{width:18px;height:18px}
+.btn .icon{margin-right:5px}.btn.icon-only .icon{margin:0}
+h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
+.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#067a3a)}
+.profile-card{background:linear-gradient(135deg,#079a4b,#12b76a);color:#fff;border:0;position:relative;overflow:hidden}
+.profile-card:after{content:"৳";position:absolute;right:10px;top:-24px;font-size:100px;font-weight:800;color:rgba(255,255,255,.13)}
+.profile-head{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+.avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
+.avatar .icon{width:26px;height:26px}
+.profile-head b{font-size:16px;display:block;line-height:1.2}
+.profile-head .mut{color:rgba(255,255,255,.88)}
+.profile-chip{margin-left:auto;position:relative;z-index:1}
+.profile-balance{position:relative;z-index:1;margin:14px 0 12px}
+.profile-balance span{font-size:12px;opacity:.92}
+.profile-balance strong{display:block;font-size:31px;line-height:1.15}
+.profile-balance small{font-size:11.5px;opacity:.92}
+.profile-card .stat{margin:0;color:var(--ink)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" fill="currentColor" stroke="none"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6z"/><path d="M5 21h14"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2 2"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 20h14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol><symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.12 2.12 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5M16 5.2a3.5 3.5 0 0 1 0 5.6M17.5 15.3c1.7.7 2.7 2.2 3 4.7"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16V6"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18M3 18h18"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10c-4 0-5-1.5-5-3s1-2.5 2.5-2.5C11 4.5 12 7 12 10zm0 0c4 0 5-1.5 5-3s-1-2.5-2.5-2.5C13 4.5 12 7 12 10z"/></symbol><symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v5l11 5V5z"/><path d="M7 15v4a2 2 0 0 0 4 0M18 9a4 4 0 0 1 0 7M20.5 6.5a8 8 0 0 1 0 12"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4.5"/></symbol><symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="10" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1"/><circle cx="9.5" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="14" r=".9" fill="currentColor" stroke="none"/><path d="M9.5 17h5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h4M12.5 12h4"/></symbol><symbol id="i-signal" viewBox="0 0 24 24"><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M8.5 15.5a5 5 0 0 1 7 0M6 13a9 9 0 0 1 12 0M3.5 10.5a13 13 0 0 1 17 0"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-diamond" viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20 8.5 9l2-5M12 20l3.5-11-2-5"/></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5.5 4.5 10L12 17.5 7.5 13C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="9" r="2"/><path d="M7.5 13 4 17l4-.5M16.5 13 20 17l-4-.5M10 19c.5 1.5 3.5 1.5 4 0"/></symbol></defs></svg>
 <main class="main">
 <div class="app">
   <div class="head">
-    <button class="burger" onclick="toggleSide(true)" aria-label="মেনু">☰</button>
+    <button class="burger" onclick="toggleSide(true)" aria-label="মেনু"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <div>
-      <div class="t">👑 এডমিন প্যানেল</div>
+      <div class="t"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন প্যানেল</div>
       <div class="s" id="headSub">AutoPay BD · full control</div>
     </div>
   </div>
   <div id="gate" class="card empty" style="display:none">
-    ⛔ এই প্যানেল শুধু এডমিনের জন্য।<br>বটে <b>/admin</b> দিয়ে খুলুন।
+    <svg class="icon" aria-hidden="true"><use href="#i-ban"/></svg> এই প্যানেল শুধু এডমিনের জন্য।<br>বটে <b>/admin</b> দিয়ে খুলুন।
   </div>
 
   <!-- DASHBOARD -->
   <section class="view" id="v-dash">
     <div class="banner">
       <div class="bin">
-        <span class="btag">👑 এডমিন কন্ট্রোল</span>
+        <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন কন্ট্রোল</span>
         <h2>AutoPay <em>BD</em> প্যানেল</h2>
         <p>ইউজার · প্ল্যান · ডিপোজিট · পেমেন্ট — সব control এক জায়গায়, পাশের মেনু থেকে।</p>
       </div>
-      <svg class="bart" viewBox="0 0 130 140" aria-hidden="true"><defs><linearGradient id="aphg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123"/><stop offset="1" stop-color="#0b3d24"/></linearGradient><linearGradient id="acng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect x="34" y="8" width="62" height="122" rx="14" fill="url(#aphg)" stroke="#fff" stroke-width="3"/><rect x="42" y="24" width="46" height="72" rx="8" fill="#eafff1"/><text x="65" y="58" text-anchor="middle" font-size="26">👑</text><rect x="49" y="70" width="32" height="6" rx="3" fill="#9fd8b8"/><rect x="53" y="80" width="24" height="6" rx="3" fill="#cdeeda"/><path d="M70 104 56 122h8l-3 12 16-19h-8z" fill="url(#acng)"/><circle cx="22" cy="42" r="14" fill="url(#acng)" stroke="#fff" stroke-width="2.5"/><text x="22" y="48" text-anchor="middle" font-size="15" font-weight="800" fill="#7a5200">৳</text><circle cx="110" cy="86" r="16" fill="url(#acng)" stroke="#fff" stroke-width="2.5"/><text x="110" y="93" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5200">৳</text></svg>
+      <svg class="bart" viewBox="0 0 130 140" aria-hidden="true"><defs><linearGradient id="aphg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123"/><stop offset="1" stop-color="#0b3d24"/></linearGradient><linearGradient id="acng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect x="34" y="8" width="62" height="122" rx="14" fill="url(#aphg)" stroke="#fff" stroke-width="3"/><rect x="42" y="24" width="46" height="72" rx="8" fill="#eafff1"/><path d="M47 62l7-11 11 8 11-8 7 11-2.5 9h-31z" fill="url(#acng)"/><rect x="50" y="73" width="30" height="4" rx="2" fill="url(#acng)"/><rect x="49" y="70" width="32" height="6" rx="3" fill="#9fd8b8"/><rect x="53" y="80" width="24" height="6" rx="3" fill="#cdeeda"/><path d="M70 104 56 122h8l-3 12 16-19h-8z" fill="url(#acng)"/><circle cx="22" cy="42" r="14" fill="url(#acng)" stroke="#fff" stroke-width="2.5"/><text x="22" y="48" text-anchor="middle" font-size="15" font-weight="800" fill="#7a5200">৳</text><circle cx="110" cy="86" r="16" fill="url(#acng)" stroke="#fff" stroke-width="2.5"/><text x="110" y="93" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5200">৳</text></svg>
     </div>
     <div class="qa">
-      <button onclick="go('users')"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)">👥</span>ইউজার</button>
-      <button onclick="go('plans')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)">👑</span>প্ল্যান</button>
-      <button onclick="go('deposits')"><span style="background:linear-gradient(135deg,#19c95f,#067a3a)">💳</span>ডিপোজিট</button>
-      <button onclick="go('payments')"><span style="background:#e2136e">🧾</span>পেমেন্ট</button>
-      <button onclick="go('txns')"><span style="background:#8c3494">📒</span>লেনদেন</button>
-      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#5b6b62,#33413a)">⚙️</span>সেটিংস</button>
-      <button onclick="dbBackup()"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)">⬇️</span>Backup</button>
-      <button onclick="location.href='/'"><span style="background:linear-gradient(135deg,#19c95f,#057a3a)">🏠</span>মেম্বার</button>
+      <button onclick="go('users')"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>ইউজার</button>
+      <button onclick="go('plans')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
+      <button onclick="go('deposits')"><span style="background:linear-gradient(135deg,#19c95f,#067a3a)"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
+      <button onclick="go('payments')"><span style="background:#e2136e"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span>পেমেন্ট</button>
+      <button onclick="go('txns')"><span style="background:#8c3494"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>লেনদেন</button>
+      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#5b6b62,#33413a)"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটিংস</button>
+      <button onclick="dbBackup()"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>Backup</button>
+      <button onclick="location.href='/'"><span style="background:linear-gradient(135deg,#19c95f,#057a3a)"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার</button>
     </div>
     <div id="dbBanner"></div>
-    <div class="card"><b>🗄️ Database backup</b>
+    <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg> Database backup</b>
       <div class="mut" style="margin:5px 0 9px">Volume যোগ করার আগে backup নামিয়ে রাখুন, volume যোগের পর restore করলেই Secret Keyসহ সব data ফিরে আসবে। Backup ফাইল কাউকে দেবেন না।</div>
       <div class="grid2">
-        <button class="btn blue" onclick="dbBackup()">⬇️ Backup নামান</button>
-        <button class="btn amber" onclick="document.getElementById('dbFile').click()">⬆️ Backup restore</button>
+        <button class="btn blue" onclick="dbBackup()"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Backup নামান</button>
+        <button class="btn amber" onclick="document.getElementById('dbFile').click()"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Backup restore</button>
       </div>
       <input type="file" id="dbFile" accept=".db" style="display:none" onchange="dbRestore(this)">
     </div>
     <div class="grid2" id="stats"></div>
-    <div class="card"><b>📊 গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
+    <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
     <div class="grid2">
-      <button class="btn blue" onclick="go('users')">👥 ইউজার control</button>
-      <button class="btn amber" onclick="go('plans')">👑 প্ল্যান control</button>
-      <button class="btn" onclick="go('deposits')">💳 ডিপোজিট</button>
-      <button class="btn ghost" onclick="location.href='/'">🏠 মেম্বার প্যানেল</button>
+      <button class="btn blue" onclick="go('users')"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>ইউজার control</button>
+      <button class="btn amber" onclick="go('plans')"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>প্ল্যান control</button>
+      <button class="btn" onclick="go('deposits')"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg>ডিপোজিট</button>
+      <button class="btn ghost" onclick="location.href='/'"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>মেম্বার প্যানেল</button>
     </div>
   </section>
 
@@ -179,37 +204,37 @@ input,select,textarea{border-radius:14px}
 
   <!-- PLANS -->
   <section class="view" id="v-plans">
-    <button class="btn" onclick="planForm()">➕ নতুন প্ল্যান তৈরি করুন</button>
+    <button class="btn" onclick="planForm()"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>নতুন প্ল্যান তৈরি করুন</button>
     <div style="height:11px"></div>
     <div id="planList"><div class="card empty">লোড হচ্ছে…</div></div>
   </section>
 
   <!-- DEPOSITS -->
   <section class="view" id="v-deposits">
-    <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
+    <div class="mut" style="margin:0 2px 8px"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
     <div class="card" id="depList"><div class="empty">লোড হচ্ছে…</div></div>
   </section>
 
   <!-- PAYMENTS -->
   <section class="view" id="v-payments">
-    <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
+    <div class="mut" style="margin:0 2px 8px"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
     <div class="card" id="payList"><div class="empty">লোড হচ্ছে…</div></div>
   </section>
 
   <!-- TXNS -->
   <section class="view" id="v-txns">
-    <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
+    <div class="mut" style="margin:0 2px 8px"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
     <div class="card" id="txnList"><div class="empty">লোড হচ্ছে…</div></div>
   </section>
 
   <!-- SETTINGS -->
   <section class="view" id="v-settings">
     <div class="card" id="settingsCard"><div class="empty">লোড হচ্ছে…</div></div>
-    <div class="card"><b>📢 ব্রডকাস্ট মেসেজ</b>
+    <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg> ব্রডকাস্ট মেসেজ</b>
       <label class="f">সব ইউজারকে পাঠানো হবে</label>
       <textarea id="bcText" rows="3" placeholder="মেসেজ লিখুন…"></textarea>
       <div style="height:10px"></div>
-      <button class="btn" onclick="broadcast()">📢 পাঠান</button>
+      <button class="btn" onclick="broadcast()"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>পাঠান</button>
     </div>
   </section>
 </div>
@@ -219,17 +244,17 @@ input,select,textarea{border-radius:14px}
 <aside class="sidebar" id="nav">
   <div class="side-brand"><div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
     <div><b>AutoPay BD</b><small>এডমিন প্যানেল</small></div>
-    <button class="side-x" onclick="toggleSide(false)" aria-label="বন্ধ করুন">✕</button></div>
+    <button class="side-x" onclick="toggleSide(false)" aria-label="বন্ধ করুন"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="side-label">মেনু</div>
-  <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic">📊</span>ড্যাশবোর্ড</button>
-  <button class="side-btn" data-v="users" onclick="go('users')"><span class="nic">👥</span>ইউজার</button>
-  <button class="side-btn" data-v="plans" onclick="go('plans')"><span class="nic">👑</span>প্ল্যান</button>
-  <button class="side-btn" data-v="deposits" onclick="go('deposits')"><span class="nic">💳</span>ডিপোজিট</button>
-  <button class="side-btn" data-v="payments" onclick="go('payments')"><span class="nic">🧾</span>পেমেন্ট</button>
-  <button class="side-btn" data-v="txns" onclick="go('txns')"><span class="nic">📒</span>লেনদেন</button>
-  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic">⚙️</span>সেটিংস</button>
+  <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>ড্যাশবোর্ড</button>
+  <button class="side-btn" data-v="users" onclick="go('users')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>ইউজার</button>
+  <button class="side-btn" data-v="plans" onclick="go('plans')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
+  <button class="side-btn" data-v="deposits" onclick="go('deposits')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
+  <button class="side-btn" data-v="payments" onclick="go('payments')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span>পেমেন্ট</button>
+  <button class="side-btn" data-v="txns" onclick="go('txns')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>লেনদেন</button>
+  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটিংস</button>
   <div class="side-foot">
-    <button class="side-btn" onclick="location.href='/'"><span class="nic">🏠</span>মেম্বার প্যানেল</button>
+    <button class="side-btn" onclick="location.href='/'"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার প্যানেল</button>
   </div>
 </aside>
 
@@ -247,10 +272,12 @@ if (initData) sessionStorage.setItem("initData", initData);
 const demoUser = new URLSearchParams(location.search).get("demo") || "";
 const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"]};
 const $ = id => document.getElementById(id);
+const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tk = n => "৳" + Number(n || 0).toFixed(2);
 let dash = null, plansCache = [];
-function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2800); }
+function toast(m){ const t=$("toast"); t.textContent=cleanText(m); t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2800); }
 async function api(path, body={}){
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json",
     "X-Init-Data":initData, ...(demoUser?{"X-Demo-User":demoUser}:{})},
@@ -282,22 +309,22 @@ function renderDash(){
   const s = dash.stats;
   const dbi = dash.db || {};
   $("dbBanner").innerHTML = dbi.on_volume
-    ? '<div class="card" style="background:#e3f6ea;border-color:#bfe6cd">✅ <b>Data নিরাপদ:</b> database volume-এ আছে (' +
+    ? '<div class="card" style="background:#e3f6ea;border-color:#bfe6cd">' + ic('checkc') + ' <b>Data নিরাপদ:</b> database volume-এ আছে (' +
       esc(dbi.path || "") + ') — bot update/redeploy-এ user, balance, Secret Key কিছুই মুছবে না, app-এ আবার Secret Key সেট করতে হবে না।</div>'
-    : '<div class="card" style="background:#fde3e4;border-color:#f5c2c4">⚠️ <b>সতর্ক:</b> database volume-এ নেই (' +
+    : '<div class="card" style="background:#fde3e4;border-color:#f5c2c4">' + ic('alert') + ' <b>সতর্ক:</b> database volume-এ নেই (' +
       esc(dbi.path || "") + ') — bot update/redeploy হলে data মুছে যেতে পারে আর app-এ আবার Secret Key সেট করতে হতে পারে।<br>' +
       'Railway → এই service → <b>Volumes → Add Volume</b>, mount path <b>/data</b> দিন, তারপর Variables-এ <b>DB_PATH=/data/data.db</b> বসিয়ে redeploy করুন। একবার করলেই এরপর থেকে সব data থেকে যাবে।</div>';
   $("headSub").textContent = (dash.settings.site_name || "AutoPay BD") + " · full control";
   const card = (ic,bg,v,t) => `<div class="card stat"><div class="ic" style="background:${bg}">${ic}</div>
     <div class="v">${v}</div><div class="t">${t}</div></div>`;
   $("stats").innerHTML =
-    card("👥","#e3f6ea",s.users,"মোট ইউজার") + card("👑","#fdf0d5",s.paid_plans,"পেইড প্ল্যান ইউজার") +
-    card("💰","#e8f0fe",tk(s.total_balance),"ইউজারদের মোট ব্যালেন্স") +
-    card("⏳","#fde3e4",s.pending_deposits,"পেন্ডিং ডিপোজিট") +
-    card("📥","#e3f6ea",tk(s.today_deposit),"আজকের ডিপোজিট") +
-    card("🧾","#f3e8fd",tk(s.today_collection),"আজকের কালেকশন") +
-    card("🏦","#e8f0fe",tk(s.total_deposit),"মোট ডিপোজিট") +
-    card("💎","#fdf0d5",tk(s.total_collection),"মোট কালেকশন");
+    card(ic("users"),"#e3f6ea",s.users,"মোট ইউজার") + card(ic("crown"),"#fdf0d5",s.paid_plans,"পেইড প্ল্যান ইউজার") +
+    card(ic("wallet"),"#e8f0fe",tk(s.total_balance),"ইউজারদের মোট ব্যালেন্স") +
+    card(ic("clock"),"#fde3e4",s.pending_deposits,"পেন্ডিং ডিপোজিট") +
+    card(ic("in"),"#e3f6ea",tk(s.today_deposit),"আজকের ডিপোজিট") +
+    card(ic("receipt"),"#f3e8fd",tk(s.today_collection),"আজকের কালেকশন") +
+    card(ic("bank"),"#e8f0fe",tk(s.total_deposit),"মোট ডিপোজিট") +
+    card(ic("diamond"),"#fdf0d5",tk(s.total_collection),"মোট কালেকশন");
   const max = Math.max(...s.week, 1);
   $("weekBars").innerHTML = s.week.map(v =>
     `<div style="height:${Math.max(6, v/max*100)}%"><span>${Math.round(v)}</span></div>`).join("");
@@ -308,10 +335,10 @@ async function refreshDash(){ const r = await api("/api/admin/dashboard");
 /* ---------------- users: full control ---------------- */
 async function loadUsers(){
   const r = await api("/api/admin/users", {q:$("userQ").value});
-  if (!r.ok) return toast("⚠️ " + r.error);
+  if (!r.ok) return toast(r.error);
   $("userList").innerHTML = r.users.length ? r.users.map(u => `
     <div class="row" onclick="userDetail('${u.tg_id}')" style="cursor:pointer">
-      <div class="ic" style="background:#e3f6ea">👤</div>
+      <div class="ic" style="background:#e3f6ea">${ic('user')}</div>
       <div class="main"><b>${esc(u.name || "—")} ${u.banned?'<span class="pill bad">ব্যান</span>':""}</b>
       <small>ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · ${esc(u.plan)}</small></div>
       <div style="text-align:right"><div class="amt">${tk(u.balance)}</div>
@@ -320,44 +347,44 @@ async function loadUsers(){
 }
 async function userDetail(id){
   const r = await api("/api/admin/user/detail", {tg_id:id});
-  if (!r.ok) return toast("⚠️ " + r.error);
+  if (!r.ok) return toast(r.error);
   const u = r.user; plansCache = r.plans;
   const nums = u.numbers || {};
   $("userSheet").innerHTML = `
-    <button class="xbtn" onclick="closeModal('userModal')" aria-label="বন্ধ করুন">✕</button>
-    <h3>👤 ${esc(u.name || "ইউজার")} ${u.banned?'<span class="pill bad">ব্যান</span>':""} ${u.is_admin?'<span class="pill">এডমিন</span>':""}</h3>
+    <button class="xbtn" onclick="closeModal('userModal')" aria-label="বন্ধ করুন"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h3>${ic('user')} ${esc(cleanText(u.name || "ইউজার"))} ${u.banned?'<span class="pill bad">ব্যান</span>':""} ${u.is_admin?'<span class="pill">এডমিন</span>':""}</h3>
     <div class="mut">ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · যোগ ${new Date(u.created*1000).toLocaleDateString("bn-BD")}</div>
     <div class="grid2" style="margin-top:11px">
       <div class="card stat"><div class="v">${tk(u.balance)}</div><div class="t">ব্যালেন্স</div></div>
       <div class="card stat"><div class="v">${esc(u.plan_active)}</div>
         <div class="t">প্ল্যান${u.plan_expires?" · মেয়াদ "+new Date(u.plan_expires*1000).toLocaleDateString("bn-BD"):""}</div></div>
     </div>
-    <b>💰 ব্যালেন্স control</b>
+    <b>${ic('wallet')} ব্যালেন্স control</b>
     <div class="grid3" style="margin:8px 0">
-      <button class="btn small" onclick="userBalance('${u.tg_id}',1)">➕ যোগ</button>
-      <button class="btn small amber" onclick="userBalance('${u.tg_id}',-1)">➖ কাটা</button>
-      <button class="btn small blue" onclick="userBalanceSet('${u.tg_id}',${u.balance})">✏️ বসানো</button>
+      <button class="btn small" onclick="userBalance('${u.tg_id}',1)">${ic('plus')}যোগ</button>
+      <button class="btn small amber" onclick="userBalance('${u.tg_id}',-1)">${ic('minus')}কাটা</button>
+      <button class="btn small blue" onclick="userBalanceSet('${u.tg_id}',${u.balance})">${ic('edit')}বসানো</button>
     </div>
-    <b>👑 প্ল্যান দিন (ফ্রিতে)</b>
+    <b>${ic('crown')} প্ল্যান দিন (ফ্রিতে)</b>
     <div style="display:flex;gap:8px;margin:8px 0">
       <select id="upPlan" style="flex:2">${plansCache.map(p =>
-        `<option value="${esc(p.slug)}" ${u.plan===p.slug?"selected":""}>${esc(p.name)}</option>`).join("")}</select>
+        `<option value="${esc(p.slug)}" ${u.plan===p.slug?"selected":""}>${esc(cleanText(p.name))}</option>`).join("")}</select>
       <input id="upDays" type="number" value="30" style="flex:1" title="দিন">
       <button class="btn small" onclick="userPlan('${u.tg_id}')">দিন</button>
     </div>
     <label class="f">নাম</label><input id="upName" value="${esc(u.name || "")}">
     <label class="f">ব্র্যান্ডের নাম</label><input id="upBrand" value="${esc(u.brand_name || "")}">
     <div style="height:9px"></div>
-    <button class="btn ghost" onclick="userUpdate('${u.tg_id}')">💾 নাম/ব্র্যান্ড সেভ</button>
-    <label class="f">🔑 Brand Key</label><code>${esc(u.brand_key)}</code>
-    <button class="btn small red" onclick="userBrandRegen('${u.tg_id}')">🔄 নতুন Brand Key (পুরনো বন্ধ)</button>
-    <label class="f">📱 পেমেন্ট নম্বর (App থেকে)</label>
+    <button class="btn ghost" onclick="userUpdate('${u.tg_id}')">${ic('save')}নাম/ব্র্যান্ড সেভ</button>
+    <label class="f">${ic('key')} Brand Key</label><code>${esc(u.brand_key)}</code>
+    <button class="btn small red" onclick="userBrandRegen('${u.tg_id}')">${ic('refresh')}নতুন Brand Key (পুরনো বন্ধ)</button>
+    <label class="f">${ic('phone')} পেমেন্ট নম্বর (App থেকে)</label>
     <div class="mut" style="line-height:1.8">${["bkash","nagad","rocket"].map(m =>
       `<b>${MB[m][0]}:</b> ${(nums[m]||[]).length ? nums[m].map(esc).join(", ") : "—"}`).join("<br>")}</div>
     <div style="height:13px"></div>
     <div class="grid2">
-      <button class="btn ${u.banned?"":"amber"}" onclick="userBan('${u.tg_id}')">${u.banned?"✅ আনব্যান করুন":"🚫 ব্যান করুন"}</button>
-      <button class="btn red" onclick="userDelete('${u.tg_id}')">🗑️ ইউজার ডিলিট</button>
+      <button class="btn ${u.banned?"":"amber"}" onclick="userBan('${u.tg_id}')">${u.banned?ic("check")+"আনব্যান করুন":ic("ban")+"ব্যান করুন"}</button>
+      <button class="btn red" onclick="userDelete('${u.tg_id}')">${ic('trash')}ইউজার ডিলিট</button>
     </div>
     <div style="height:9px"></div>
     <button class="btn ghost" onclick="closeModal('userModal')">বন্ধ করুন</button>`;
@@ -372,61 +399,61 @@ async function userBalance(id, sign){
   const a = prompt(sign > 0 ? "কত টাকা যোগ করবেন?" : "কত টাকা কাটবেন?");
   if (!a) return;
   const r = await api("/api/admin/user/balance", {tg_id:id, amount: sign * Math.abs(Number(a))});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ loadUsers(); refreshDash(); userDetail(id); }
 }
 async function userBalanceSet(id, cur){
   const a = prompt("নতুন ব্যালেন্স কত বসাবেন? (এখন " + tk(cur) + ")", cur);
   if (a === null || a === "") return;
   const r = await api("/api/admin/user/update", {tg_id:id, balance:a});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ loadUsers(); refreshDash(); userDetail(id); }
 }
 async function userPlan(id){
   const r = await api("/api/admin/user/plan",
     {tg_id:id, plan:$("upPlan").value, days:$("upDays").value});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ loadUsers(); userDetail(id); }
 }
 async function userUpdate(id){
   const r = await api("/api/admin/user/update",
     {tg_id:id, name:$("upName").value, brand_name:$("upBrand").value});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) loadUsers();
 }
 async function userBrandRegen(id){
   if (!confirm("নতুন Brand Key দিলে ইউজারের পুরনো Key বন্ধ হয়ে যাবে। ঠিক আছে?")) return;
   const r = await api("/api/admin/user/brand_regen", {tg_id:id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) userDetail(id);
 }
 async function userBan(id){
   const r = await api("/api/admin/user/ban", {tg_id:id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ loadUsers(); userDetail(id); }
 }
 async function userDelete(id){
-  if (!confirm("⚠️ ID " + id + " ইউজার ডিলিট করবেন?\nতার ব্যালেন্সসহ সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে, ফেরত আসবে না।")) return;
+  if (!confirm("ID " + id + " ইউজার ডিলিট করবেন?\nতার ব্যালেন্সসহ সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে, ফেরত আসবে না।")) return;
   const r = await api("/api/admin/user/delete", {tg_id:id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ closeModal("userModal"); loadUsers(); refreshDash(); }
 }
 
 /* ---------------- plans: তৈরি/এডিট/ডিলিট ---------------- */
 async function loadPlans(){
   const r = await api("/api/admin/plans");
-  if (!r.ok) return toast("⚠️ " + r.error);
+  if (!r.ok) return toast(r.error);
   plansCache = r.plans;
   $("planList").innerHTML = r.plans.length ? r.plans.map(p => `
     <div class="card">
       <div class="row" style="border:0;padding:0">
-        <div class="main"><b>${esc(p.name)} <span class="badge ${p.is_paid?"paid":"free"}">${p.is_paid?"PAID":"FREE"}</span> ${p.active?'<span class="pill">চালু</span>':'<span class="pill bad">বন্ধ</span>'}</b>
-        <small>${p.is_paid?tk(p.price_month):"ফ্রি"} · ${p.days?p.days+" দিন":"আজীবন"} · 🧾 ${p.txn_limit?p.txn_limit+"টা লেনদেন":"♾️ আনলিমিটেড"} · ${p.users} জন ইউজার${p.note?" · 📝 "+esc(p.note):""}</small></div>
+        <div class="main"><b>${esc(cleanText(p.name))} <span class="badge ${p.is_paid?"paid":"free"}">${p.is_paid?"PAID":"FREE"}</span> ${p.active?'<span class="pill">চালু</span>':'<span class="pill bad">বন্ধ</span>'}</b>
+        <small>${p.is_paid?tk(p.price_month):"ফ্রি"} · ${p.days?p.days+" দিন":"আজীবন"} · ${ic('receipt')} ${p.txn_limit?p.txn_limit+"টা লেনদেন":"আনলিমিটেড"} · ${p.users} জন ইউজার${p.note?" · "+esc(cleanText(p.note)):""}</small></div>
       </div>
-      <div class="mut" style="margin:7px 0;line-height:1.7">${esc(p.features || "").split("\n").filter(Boolean).map(f=>"✅ "+esc(f)).join("<br>")}</div>
+      <div class="mut" style="margin:7px 0;line-height:1.7">${esc(p.features || "").split("\n").filter(Boolean).map(f=>ic("check")+" "+esc(cleanText(f))).join("<br>")}</div>
       <div style="display:flex;gap:8px">
-        <button class="btn small blue" onclick="planForm(${p.id})">✏️ এডিট</button>
-        ${p.slug!=="free" ? `<button class="btn small red" onclick="planDelete(${p.id})">🗑️ ডিলিট</button>` : ""}
+        <button class="btn small blue" onclick="planForm(${p.id})">${ic('edit')}এডিট</button>
+        ${p.slug!=="free" ? `<button class="btn small red" onclick="planDelete(${p.id})">${ic('trash')}ডিলিট</button>` : ""}
       </div>
     </div>`).join("") : '<div class="card empty">প্ল্যান নেই</div>';
 }
@@ -441,27 +468,27 @@ function planForm(id){
   const p = plansCache.find(x => x.id === id) || {};
   pfPaid = id ? (p.is_paid ? 1 : 0) : 1;
   $("planSheet").innerHTML = `
-    <button class="xbtn" onclick="closeModal('planModal')" aria-label="বন্ধ করুন">✕</button>
-    <h3>${id ? "✏️ প্ল্যান এডিট" : "➕ নতুন প্ল্যান"}</h3>
+    <button class="xbtn" onclick="closeModal('planModal')" aria-label="বন্ধ করুন"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h3>${id ? ic("edit") + " প্ল্যান এডিট" : ic("plus") + " নতুন প্ল্যান"}</h3>
     <label class="f">প্ল্যানের নাম</label>
-    <input id="pfName" value="${esc(p.name || "")}" placeholder="যেমন ⭐ গোল্ড">
+    <input id="pfName" value="${esc(cleanText(p.name || ""))}" placeholder="যেমন গোল্ড">
     <label class="f">প্ল্যানের ধরন</label>
     <div class="seg">
-      <button id="pfFree" onclick="setPfPaid(0)">🆓 FREE</button>
-      <button id="pfPaidBtn" class="paid" onclick="setPfPaid(1)">💰 PAID</button>
+      <button id="pfFree" onclick="setPfPaid(0)">${ic('tag')}FREE</button>
+      <button id="pfPaidBtn" class="paid" onclick="setPfPaid(1)">${ic('wallet')}PAID</button>
     </div>
     <div id="pfPriceWrap">
       <label class="f">দাম ৳</label>
       <input id="pfMonth" type="number" value="${p.price_month ?? ""}" placeholder="299">
     </div>
     <div class="grid2">
-      <div><label class="f">🧾 কয়টা লেনদেন (0 = আনলিমিটেড)</label>
+      <div><label class="f">${ic('receipt')} কয়টা লেনদেন (0 = আনলিমিটেড)</label>
         <input id="pfLimit" type="number" value="${p.txn_limit ?? 100}" placeholder="100"></div>
-      <div><label class="f">📅 কত দিন (0 = আজীবন)</label>
+      <div><label class="f">${ic('cal')} কত দিন (0 = আজীবন)</label>
         <input id="pfDays" type="number" value="${p.days ?? 30}" placeholder="30"></div>
     </div>
-    <label class="f">📝 নোট</label>
-    <input id="pfNote" value="${esc(p.note || "")}" placeholder="যেমন: লিমিট শেষ হলে আবার কিনতে হবে">
+    <label class="f">${ic('note')} নোট</label>
+    <input id="pfNote" value="${esc(cleanText(p.note || ""))}" placeholder="যেমন: লিমিট শেষ হলে আবার কিনতে হবে">
     <label class="f">সুবিধা (প্রতি লাইনে একটা)</label>
     <textarea id="pfFeat" rows="4" placeholder="আনলিমিটেড পেমেন্ট&#10;SMS অটো যাচাই">${esc(p.features || "")}</textarea>
     <div class="row"><div class="main"><b>প্ল্যান চালু</b>
@@ -469,7 +496,7 @@ function planForm(id){
       <label class="switch"><input type="checkbox" id="pfActive" ${p.active===0?"":"checked"}><i></i></label></div>
     <div class="mut">লিমিট শেষ হলে মেম্বারের যাচাই বন্ধ হয়ে যাবে, বলবে আগে প্ল্যান কিনুন — আবার প্যাকেজ কিনলেই লিমিট নতুন করে শুরু হবে।</div>
     <div style="height:11px"></div>
-    <button class="btn" onclick="planSave(${id || "null"})">💾 সেভ করুন</button>
+    <button class="btn" onclick="planSave(${id || "null"})">${ic('save')}সেভ করুন</button>
     <div style="height:9px"></div>
     <button class="btn ghost" onclick="closeModal('planModal')">বন্ধ করুন</button>`;
   $("planModal").classList.add("open");
@@ -481,13 +508,13 @@ async function planSave(id){
     price_year: pfPaid ? $("pfMonth").value : 0,
     txn_limit:$("pfLimit").value, days:$("pfDays").value, note:$("pfNote").value,
     features:$("pfFeat").value, active:$("pfActive").checked ? "1" : "0"});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ closeModal("planModal"); loadPlans(); }
 }
 async function planDelete(id){
   if (!confirm("এই প্ল্যান ডিলিট করবেন?\nওই প্ল্যানের ইউজাররা ফ্রি প্ল্যানে চলে যাবে, ব্যালেন্স বদলাবে না।")) return;
   const r = await api("/api/admin/plan/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) loadPlans();
 }
 
@@ -498,25 +525,25 @@ async function loadDeps(){
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
               rejected:'<span class="pill bad">বাতিল</span>'};
   $("depList").innerHTML = r.deposits.length ? r.deposits.map(d => `
-    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">💳</div>
+    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${ic('card')}</div>
       <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
       <small>${MB[d.method][0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
       ${d.status==="pending"
-        ? `<button class="btn small" onclick="decideDep(${d.id},'approve')">✅</button>
-           <button class="btn small red" onclick="decideDep(${d.id},'reject')">❌</button>`
+        ? `<button class="btn small icon-only" onclick="decideDep(${d.id},'approve')" aria-label="অনুমোদন" title="অনুমোদন">${ic('check')}</button>
+           <button class="btn small red icon-only" onclick="decideDep(${d.id},'reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>`
         : st[d.status]}
-      <button class="btn small red" onclick="deleteDep(${d.id})">🗑️</button>
+      <button class="btn small red icon-only" onclick="deleteDep(${d.id})" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">ডিপোজিট নেই</div>';
 }
 async function decideDep(id, action){
   const r = await api("/api/admin/deposit/decide", {id, action});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ loadDeps(); refreshDash(); }
 }
 async function deleteDep(id){
   if (!confirm("এই ডিপোজিট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
   const r = await api("/api/admin/deposit/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok){ loadDeps(); refreshDash(); }
 }
 async function loadPays(){
@@ -524,34 +551,34 @@ async function loadPays(){
   if (!r.ok) return;
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', paid:'<span class="pill">পেইড</span>'};
   $("payList").innerHTML = r.payments.length ? r.payments.map(p => `
-    <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">🧾</div>
+    <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">${ic('receipt')}</div>
       <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
       <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
       ${st[p.status] || ""}
-      <button class="btn small red" onclick="deletePay('${esc(p.id)}')">🗑️</button>
+      <button class="btn small red icon-only" onclick="deletePay('${esc(p.id)}')" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">পেমেন্ট নেই</div>';
 }
 async function deletePay(id){
   if (!confirm("এই পেমেন্ট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
   const r = await api("/api/admin/payment/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) loadPays();
 }
 async function loadTxns(){
   const r = await api("/api/admin/transactions");
   if (!r.ok) return;
   $("txnList").innerHTML = r.transactions.length ? r.transactions.map(t => `
-    <div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${t.amount>=0?"📥":"📤"}</div>
+    <div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${ic(t.amount>=0?"in":"out")}</div>
       <div class="main"><b>${esc(t.name || t.tg_id)} · ${esc(t.note || t.type)}</b>
       <small>${new Date(t.created*1000).toLocaleString("bn-BD")}${t.trx_id?" · "+esc(t.trx_id):""}</small></div>
       <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div>
-      <button class="btn small red" onclick="deleteTxn(${t.id})">🗑️</button>
+      <button class="btn small red icon-only" onclick="deleteTxn(${t.id})" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">লেনদেন নেই</div>';
 }
 async function deleteTxn(id){
   if (!confirm("এই লেনদেন ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
   const r = await api("/api/admin/transaction/delete", {id});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) loadTxns();
 }
 
@@ -562,29 +589,29 @@ function renderSettings(){
     <label class="switch"><input type="checkbox" id="as_${k}" ${st[k]==="1"?"checked":""}><i></i></label></div>`;
   const inp = (k,label,type="text",ph="") => `<label class="f">${label}</label>
     <input id="as_${k}" type="${type}" value="${esc(st[k] ?? "")}" placeholder="${ph}">`;
-  $("settingsCard").innerHTML = "<b>⚙️ সাইট সেটিংস</b>" +
+  $("settingsCard").innerHTML = "<b>" + ic("gear") + " সাইট সেটিংস</b>" +
     inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা") +
     inp("bkash_number","বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number","নগদ নম্বর") +
     inp("rocket_number","রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
-    inp("sms_app_url","📱 SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখলেই App mini bot/chat থেকে যাবে") +
-    '<h3 class="sec">📡 লাইভ চ্যানেল</h3>' +
+    inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখলেই App mini bot/chat থেকে যাবে") +
+    '<h3 class="sec">' + ic('signal') + ' লাইভ চ্যানেল</h3>' +
     inp("live_channel","লাইভ চ্যানেল (@username বা -100… ID)","text","@mychannel") +
     '<div class="mut" style="margin-top:5px">কে প্ল্যান কিনলো, ডিপোজিট করলো, নতুন মেম্বার এলো — সব খবর এই চ্যানেলে যাবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে।</div>' +
-    sw("live_channel_on","📡 লাইভ চ্যানেলে খবর পাঠান") +
-    '<h3 class="sec">📢 ফোর্স জয়েন চ্যানেল</h3>' +
+    sw("live_channel_on","লাইভ চ্যানেলে খবর পাঠান") +
+    '<h3 class="sec">' + ic('mega') + ' ফোর্স জয়েন চ্যানেল</h3>' +
     inp("force_channel","জয়েন চ্যানেল (@username বা -100… ID)","text","@mychannel") +
     inp("force_channel_link","জয়েন লিংক (private চ্যানেল হলে)","text","https://t.me/+…") +
     '<div class="mut" style="margin-top:5px">চালু থাকলে বটে ঢুকলেই আগে চ্যানেলে জয়েন করতে বলবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে, নাহলে জয়েন যাচাই হবে না।</div>' +
-    sw("force_join_on","📢 ফোর্স জয়েন চালু") +
-    '<h3 class="sec">🎁 রেফার সিস্টেম</h3>' +
+    sw("force_join_on","ফোর্স জয়েন চালু") +
+    '<h3 class="sec">' + ic('gift') + ' রেফার সিস্টেম</h3>' +
     inp("referral_percent","রেফার বোনাস % (প্ল্যান কেনার উপর)","number","10") +
     inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot") +
-    sw("referral_on","🎁 রেফার চালু") +
-    '<div class="mut" style="margin-top:5px">লিংক দেওয়া বাধ্যতামূলক না — খালি রাখলেই সেভ হবে, App বটের chat-এ ফাইল হিসেবে যাবে। প্ল্যানের দাম এখন 👑 প্ল্যান tab থেকে বদলাবেন।</div>' +
-    sw("autopay_on","⚡ অটোপে চালু") + sw("registration_on","📝 নতুন রেজিস্ট্রেশন") +
-    sw("maintenance","🚧 মেইনটেন্যান্স মোড") +
+    sw("referral_on","রেফার চালু") +
+    '<div class="mut" style="margin-top:5px">লিংক দেওয়া বাধ্যতামূলক না — খালি রাখলেই সেভ হবে, App বটের chat-এ ফাইল হিসেবে যাবে। প্ল্যানের দাম এখন প্ল্যান tab থেকে বদলাবেন।</div>' +
+    sw("autopay_on","অটোপে চালু") + sw("registration_on","নতুন রেজিস্ট্রেশন") +
+    sw("maintenance","মেইনটেন্যান্স মোড") +
     sw("bkash_on","বিকাশ চালু") + sw("nagad_on","নগদ চালু") + sw("rocket_on","রকেট চালু") +
-    '<div style="height:11px"></div><button class="btn" onclick="saveSettings()">💾 সেভ করুন</button>';
+    '<div style="height:11px"></div><button class="btn" onclick="saveSettings()">' + ic('save') + 'সেভ করুন</button>';
 }
 async function saveSettings(){
   const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number",
@@ -596,34 +623,34 @@ async function saveSettings(){
   keys.forEach(k => settings[k] = $("as_"+k).value);
   sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
   const r = await api("/api/admin/settings/save", {settings});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) load();
 }
 async function dbBackup(){
   const r = await api("/api/admin/db/backup");
-  if (!r.ok) return toast("⚠️ " + r.error);
+  if (!r.ok) return toast(r.error);
   const bytes = Uint8Array.from(atob(r.data_b64), ch => ch.charCodeAt(0));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
   a.download = r.filename || "autopay-backup.db";
   a.click();
-  toast("⬇️ Backup নামানো হয়েছে, ফাইলটা যত্নে রাখুন");
+  toast("Backup নামানো হয়েছে, ফাইলটা যত্নে রাখুন");
 }
 async function dbRestore(input){
   const file = input.files && input.files[0];
   if (!file) return;
-  if (!confirm("⚠️ এই backup দিয়ে এখনকার database বদলে যাবে। ঠিক আছে?")) { input.value=""; return; }
+  if (!confirm("এই backup দিয়ে এখনকার database বদলে যাবে। ঠিক আছে?")) { input.value=""; return; }
   const buf = new Uint8Array(await file.arrayBuffer());
   let bin = "";
   buf.forEach(b => bin += String.fromCharCode(b));
   const r = await api("/api/admin/db/restore", {data_b64: btoa(bin)});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   input.value = "";
   if (r.ok) load();
 }
 async function broadcast(){
   const r = await api("/api/admin/broadcast", {text:$("bcText").value});
-  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  toast(r.ok ? r.msg : r.error);
   if (r.ok) $("bcText").value = "";
 }
 load();

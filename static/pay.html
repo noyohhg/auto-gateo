@@ -52,6 +52,7 @@
   .hint{font-size:12px;color:#7b8a80;margin-top:8px;text-align:center;line-height:1.6}
   .foot{text-align:center;font-size:11.5px;color:#8aa294;margin-top:16px;line-height:1.7}
   .success{display:none;text-align:center;padding:26px 16px}
+  .tick .icon{width:46px;height:46px;stroke-width:2.6}
   .tick{width:86px;height:86px;margin:0 auto 14px;border-radius:50%;
         background:linear-gradient(135deg,#0a8a4a,#22c55e);color:#fff;font-size:46px;font-weight:800;
         display:flex;align-items:center;justify-content:center;
@@ -60,6 +61,8 @@
   .success h2{margin:0 0 6px;font-size:22px;color:#0a8a4a}
   .success p{margin:3px 0;font-size:14px;color:#35503f;line-height:1.7}
   .loading{text-align:center;padding:44px 0;color:#5f7a6a;font-weight:600}
+  .spin{width:34px;height:34px;border:4px solid #d7efe0;border-top-color:#0a8a4a;border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
 
   /* ===== SMM-panel style design v2 ===== */
   body{background:radial-gradient(420px 230px at 88% -40px,rgba(18,194,94,.3),transparent 65%),radial-gradient(320px 200px at -60px 220px,rgba(255,210,62,.25),transparent 65%),linear-gradient(180deg,#e9f8ee,#f4fbf6 50%,#eef6f1)}
@@ -77,22 +80,47 @@
   .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
   .trust div{background:#fff;border:1px solid #e1f0e6;border-radius:17px;padding:10px 3px;text-align:center;font-size:10.5px;font-weight:800;color:#35503f;box-shadow:0 5px 13px rgba(6,80,40,.07)}
   .trust span{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 5px;border-radius:12px;color:#fff;font-size:17px}
+
+/* SVG icon system (no emoji anywhere in the design) */
+.icon{width:1.08em;height:1.08em;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.qa button span .icon{width:21px;height:21px}
+.nav button .nic .icon{width:19px;height:19px}
+.nav button[data-v="home"] .nic .icon{width:22px;height:22px}
+.side-btn .nic .icon{width:18px;height:18px}
+.stat .ic .icon,.row .ic .icon{width:18px;height:18px}
+.btn .icon{margin-right:5px}.btn.icon-only .icon{margin:0}
+h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
+.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#067a3a)}
+.profile-card{background:linear-gradient(135deg,#079a4b,#12b76a);color:#fff;border:0;position:relative;overflow:hidden}
+.profile-card:after{content:"৳";position:absolute;right:10px;top:-24px;font-size:100px;font-weight:800;color:rgba(255,255,255,.13)}
+.profile-head{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+.avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
+.avatar .icon{width:26px;height:26px}
+.profile-head b{font-size:16px;display:block;line-height:1.2}
+.profile-head .mut{color:rgba(255,255,255,.88)}
+.profile-chip{margin-left:auto;position:relative;z-index:1}
+.profile-balance{position:relative;z-index:1;margin:14px 0 12px}
+.profile-balance span{font-size:12px;opacity:.92}
+.profile-balance strong{display:block;font-size:31px;line-height:1.15}
+.profile-balance small{font-size:11.5px;opacity:.92}
+.profile-card .stat{margin:0;color:var(--ink)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" fill="currentColor" stroke="none"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6z"/><path d="M5 21h14"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2 2"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 20h14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol><symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.12 2.12 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5M16 5.2a3.5 3.5 0 0 1 0 5.6M17.5 15.3c1.7.7 2.7 2.2 3 4.7"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16V6"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18M3 18h18"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10c-4 0-5-1.5-5-3s1-2.5 2.5-2.5C11 4.5 12 7 12 10zm0 0c4 0 5-1.5 5-3s-1-2.5-2.5-2.5C13 4.5 12 7 12 10z"/></symbol><symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v5l11 5V5z"/><path d="M7 15v4a2 2 0 0 0 4 0M18 9a4 4 0 0 1 0 7M20.5 6.5a8 8 0 0 1 0 12"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4.5"/></symbol><symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="10" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1"/><circle cx="9.5" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="14" r=".9" fill="currentColor" stroke="none"/><path d="M9.5 17h5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h4M12.5 12h4"/></symbol><symbol id="i-signal" viewBox="0 0 24 24"><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M8.5 15.5a5 5 0 0 1 7 0M6 13a9 9 0 0 1 12 0M3.5 10.5a13 13 0 0 1 17 0"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-diamond" viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20 8.5 9l2-5M12 20l3.5-11-2-5"/></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5.5 4.5 10L12 17.5 7.5 13C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="9" r="2"/><path d="M7.5 13 4 17l4-.5M16.5 13 20 17l-4-.5M10 19c.5 1.5 3.5 1.5 4 0"/></symbol></defs></svg>
 <div class="wrap">
-  <div id="loading" class="loading">⏳ পেমেন্ট পেজ আসছে…</div>
+  <div id="loading" class="loading"><div class="spin"></div>পেমেন্ট পেজ আসছে…</div>
 
   <div id="main" style="display:none">
     <div class="hero">
-      <span class="btag">⚡ অটো পেমেন্ট · সঙ্গে সঙ্গে যাচাই</span>
+      <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো পেমেন্ট · সঙ্গে সঙ্গে যাচাই</span>
       <div style="width:56px;height:56px;margin:0 auto 8px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
     <div class="brand" id="brand">AutoPay BD</div>
       <div class="amt" id="amount">৳0</div>
       <div class="sub">নিচের যেকোনো মাধ্যমে পেমেন্ট করুন</div>
     </div>
 
-    <div class="demo" id="demoBox">🎭 এটা ডেমো পেজ — আসল টাকা পাঠাবেন না!<br>
+    <div class="demo" id="demoBox"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg> এটা ডেমো পেজ — আসল টাকা পাঠাবেন না!<br>
       যেকোনো TrxID (যেমন DEMO123) দিলেই সফল দেখাবে।</div>
 
     <div class="card">
@@ -100,7 +128,7 @@
       <div class="methods" id="methods"></div>
       <div class="numbox">
         <div class="num"><small id="numLabel">নম্বর</small><span id="payNumber">—</span></div>
-        <button class="copy" id="copyBtn" onclick="copyNumber()">📋 কপি</button>
+        <button class="copy" id="copyBtn" onclick="copyNumber()"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>কপি</button>
       </div>
     </div>
 
@@ -116,28 +144,28 @@
       <h3>৩) TrxID দিয়ে যাচাই করুন</h3>
       <label class="f" for="trx">TrxID</label>
       <input id="trx" placeholder="যেমন: 9HX7K2LMNP" autocomplete="off">
-      <button class="pay" id="verifyBtn" onclick="verify()">✅ পেমেন্ট যাচাই করুন</button>
+      <button class="pay" id="verifyBtn" onclick="verify()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>পেমেন্ট যাচাই করুন</button>
       <div class="msg" id="msg"></div>
       <div class="hint">SMS আসতে একটু দেরি হলে ১ মিনিট পর আবার যাচাই চাপ দিন।</div>
     </div>
 
     <div class="trust">
-      <div><span style="background:linear-gradient(135deg,#19c95f,#067a3a)">🔒</span>নিরাপদ পেমেন্ট</div>
-      <div><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)">⚡</span>সঙ্গে সঙ্গে যাচাই</div>
-      <div><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)">✅</span>অটো ব্যালেন্স</div>
+      <div><span style="background:linear-gradient(135deg,#19c95f,#067a3a)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>নিরাপদ পেমেন্ট</div>
+      <div><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>সঙ্গে সঙ্গে যাচাই</div>
+      <div><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-checkc"/></svg></span>অটো ব্যালেন্স</div>
     </div>
-    <div class="foot">🔒 নিরাপদ পেমেন্ট · <span id="payId"></span></div>
+    <div class="foot"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> নিরাপদ পেমেন্ট · <span id="payId"></span></div>
     <div style="text-align:center;margin-top:10px">
-      <a id="cancelLink" href="#" style="display:none;color:#5f7a6a;font-size:13.5px;font-weight:700;text-decoration:none">← বাতিল করে বটে ফিরে যান</a>
+      <a id="cancelLink" href="#" style="display:none;color:#5f7a6a;font-size:13.5px;font-weight:700;text-decoration:none">বাতিল করে বটে ফিরে যান</a>
     </div>
   </div>
 
   <div class="card success" id="success">
-    <div class="tick">✓</div>
+    <div class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
     <h2>পেমেন্ট সফল!</h2>
     <p id="successText"></p>
     <p class="hint" id="successDemo"></p>
-    <a id="backBtn" href="#" class="pay" style="display:none;text-decoration:none;text-align:center">🤖 বটে ফিরে যান</a>
+    <a id="backBtn" href="#" class="pay" style="display:none;text-decoration:none;text-align:center"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg>বটে ফিরে যান</a>
     <p class="hint" id="backHint"></p>
   </div>
 </div>
@@ -154,11 +182,13 @@ const pid = location.pathname.split("/").filter(Boolean).pop() || "demo";
 let info = null, selected = "";
 
 const $ = id => document.getElementById(id);
+const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const taka = n => "৳" + Number(n || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
 
 function showMsg(text, kind){
-  const m = $("msg"); m.textContent = text; m.className = "msg " + kind;
+  const m = $("msg"); m.textContent = cleanText(text); m.className = "msg " + kind;
 }
 let _backTimer = null, _successShown = false;
 function showSuccess(trx){
@@ -168,8 +198,8 @@ function showSuccess(trx){
   $("loading").style.display = "none";
   $("success").style.display = "block";
   $("successText").innerHTML = taka(info.amount) + " পেমেন্ট পাওয়া গেছে।<br>" +
-    (trx ? "TrxID: <b>" + esc(trx) + "</b><br>" : "") + "ধন্যবাদ! 🎉";
-  $("successDemo").textContent = info.demo ? "🎭 এটা ডেমো ছিল — আসল টাকা কাটেনি।" : "";
+    (trx ? "TrxID: <b>" + esc(trx) + "</b><br>" : "") + "ধন্যবাদ!";
+  $("successDemo").textContent = info.demo ? "এটা ডেমো ছিল — আসল টাকা কাটেনি।" : "";
   // autopay-return: বট/panel-এর লিংক থাকলে button + নিজে নিজে ফেরত যাবে,
   // যাতে ব্যালেন্সে টাকা যোগ হওয়াটা সঙ্গে সঙ্গে দেখা যায়
   const back = (!info.demo && info.success_url && /^https:\/\//.test(info.success_url))
@@ -204,25 +234,25 @@ async function copyNumber(){
     t.value = num; document.body.appendChild(t); t.select();
     document.execCommand("copy"); t.remove();
   }
-  $("copyBtn").textContent = "✅ কপি হয়েছে";
-  setTimeout(() => $("copyBtn").textContent = "📋 কপি", 1600);
+  $("copyBtn").innerHTML = ic("check") + "কপি হয়েছে";
+  setTimeout(() => $("copyBtn").innerHTML = ic("copy") + "কপি", 1600);
 }
 async function verify(){
   const trx = $("trx").value.trim().toUpperCase();
-  if (trx.length < 6) return showMsg("⚠️ সঠিক TrxID দিন (SMS-এ যেটা এসেছে)।", "err");
+  if (trx.length < 6) return showMsg("সঠিক TrxID দিন (SMS-এ যেটা এসেছে)।", "err");
   const btn = $("verifyBtn");
-  btn.disabled = true; btn.textContent = "⏳ যাচাই হচ্ছে…";
+  btn.disabled = true; btn.innerHTML = ic("clock") + "যাচাই হচ্ছে…";
   try {
     const r = await fetch("/api/pay/" + encodeURIComponent(pid) + "/verify", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({trx_id: trx, method: selected})});
     const d = await r.json();
     if (d.status === "paid") return showSuccess(d.trx_id || trx);
-    showMsg("⏳ " + (d.msg || d.error || "এখনো মেলেনি, একটু পর আবার চেষ্টা করুন।"), "wait");
+    showMsg(d.msg || d.error || "এখনো মেলেনি, একটু পর আবার চেষ্টা করুন।", "wait");
   } catch(e) {
-    showMsg("⚠️ নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।", "err");
+    showMsg("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।", "err");
   }
-  btn.disabled = false; btn.textContent = "✅ পেমেন্ট যাচাই করুন";
+  btn.disabled = false; btn.innerHTML = ic("check") + "পেমেন্ট যাচাই করুন";
 }
 async function load(){
   try {
@@ -230,7 +260,7 @@ async function load(){
     info = await r.json();
     if (!info.ok) throw new Error(info.error || "পাওয়া যায়নি");
   } catch(e) {
-    $("loading").innerHTML = "❌ এই পেমেন্ট লিংকটা পাওয়া যায়নি।<br>লিংকটা ঠিক আছে কিনা দেখুন।";
+    $("loading").innerHTML = ic("ban") + " এই পেমেন্ট লিংকটা পাওয়া যায়নি।<br>লিংকটা ঠিক আছে কিনা দেখুন।";
     return;
   }
   $("loading").style.display = "none";

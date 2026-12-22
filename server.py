@@ -174,12 +174,12 @@ def init_db():
     # প্ল্যান: এডমিন নিজে তৈরি/ডিলিট করতে পারবে; প্রথমবার আগের ৩টা বসে যাবে
     if not c.execute("SELECT 1 FROM plans LIMIT 1").fetchone():
         seed = [
-            ("free", "🆓 ফ্রি", 0, 0,
+            ("free", "ফ্রি", 0, 0,
              "Payment API\nTrxID যাচাই\n১০০টা লেনদেন", 1),
-            ("pro", "⭐ প্রো", float(setting(c, "plan_pro_month", "299") or 299),
+            ("pro", "প্রো", float(setting(c, "plan_pro_month", "299") or 299),
              float(setting(c, "plan_pro_year", "2990") or 2990),
              "সব ফ্রি সুবিধা\nআনলিমিটেড পেমেন্ট\nSMS অটো যাচাই\nঅগ্রাধিকার সাপোর্ট", 2),
-            ("premium", "👑 প্রিমিয়াম", float(setting(c, "plan_premium_month", "599") or 599),
+            ("premium", "প্রিমিয়াম", float(setting(c, "plan_premium_month", "599") or 599),
              float(setting(c, "plan_premium_year", "5990") or 5990),
              "সব প্রো সুবিধা\nকাস্টম ব্র্যান্ডিং\nWebhook\nVIP সাপোর্ট", 3),
         ]
@@ -190,6 +190,15 @@ def init_db():
                       (slug, name, pm, py, feat, sort, now(),
                        1 if pm > 0 else 0, 100 if slug == "free" else 0, 30,
                        "শুরু করার জন্য" if slug == "free" else ""))
+    # ডিজাইনে emoji নয়: পুরনো প্ল্যানের নাম/সুবিধা/নোট থেকে emoji সরিয়ে দাও
+    _emoji_re = re.compile(r"[\U0001F000-\U0001FAFF\u2190-\u2BFF\uFE0F]")
+    for r in c.execute("SELECT id,name,features,note FROM plans").fetchall():
+        cleaned = tuple(re.sub(r"[ \t]{2,}", " ",
+                               _emoji_re.sub("", r[k] or "")).strip()
+                        for k in ("name", "features", "note"))
+        if cleaned != (r["name"], r["features"], r["note"]):
+            c.execute("UPDATE plans SET name=?,features=?,note=? WHERE id=?",
+                      (*cleaned, r["id"]))
     # পুরনো database-এর জন্য migration: প্রতি মেম্বারের আলাদা SMS secret
     ucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
     if "sms_secret" not in ucols:
@@ -287,8 +296,8 @@ def get_or_create_user(c, tg, ref_code=""):
                    secrets.token_hex(20), now(), secrets.token_hex(4).upper(), referred_by))
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
-        live_notify(c, f"🆕 নতুন মেম্বার যোগ দিয়েছেন\n👤 {user_label(row)}"
-                       + ("\n🎁 রেফার দিয়ে এসেছেন" if referred_by else ""))
+        live_notify(c, f"নতুন মেম্বার যোগ দিয়েছেন\n{user_label(row)}"
+                       + ("\nরেফার দিয়ে এসেছেন" if referred_by else ""))
     if not row["ref_code"]:
         c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
                   (secrets.token_hex(4).upper(), tg_id))
@@ -354,7 +363,7 @@ def plan_usage(c, u):
             "key": key}
 
 
-LIMIT_MSG = ("⛔ আপনার প্ল্যানের লেনদেন লিমিট শেষ হয়ে গেছে। "
+LIMIT_MSG = ("আপনার প্ল্যানের লেনদেন লিমিট শেষ হয়ে গেছে। "
              "আগে প্ল্যান কিনুন, তারপর আবার যাচাই হবে।")
 
 
@@ -386,7 +395,7 @@ def channel_link(c, which="force"):
 
 
 def live_notify(c, text):
-    """📡 লাইভ চ্যানেলে খবর: কে কিনলো, ডিপোজিট, নতুন মেম্বার। ব্যর্থ হলে চুপ।"""
+    """লাইভ চ্যানেলে খবর: কে কিনলো, ডিপোজিট, নতুন মেম্বার। ব্যর্থ হলে চুপ।"""
     try:
         if setting(c, "live_channel_on") != "1":
             return
@@ -551,7 +560,7 @@ def send_app_to_chat(chat_id):
     chat থেকেই install করা যাবে। একবার upload হলে file_id cache থাকে।"""
     c = db()
     try:
-        caption = (f"📱 AutoPay SMS App (v{APP_VERSION_NAME})\n\n"
+        caption = (f"AutoPay SMS App (v{APP_VERSION_NAME})\n\n"
                    "এই ফাইলে tap করে install করুন।\n"
                    "Install-এর সময় অনুমতি চাইলে Allow করুন।\n"
                    "তারপর App খুলে mini app-এর API পেজ থেকে Server URL + "
@@ -615,17 +624,17 @@ def handle_update(upd):
                 c.close()
             if st["required"]:
                 tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
-                       "text": "⚠️ এখনো জয়েন হয়নি, আগে চ্যানেলে জয়েন করুন", "show_alert": True})
+                       "text": "এখনো জয়েন হয়নি, আগে চ্যানেলে জয়েন করুন", "show_alert": True})
             else:
                 tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
-                       "text": "✅ জয়েন হয়েছে!"})
+                       "text": "জয়েন হয়েছে!"})
                 kb = {"inline_keyboard": [
-                    [{"text": "🚀 অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
-                    [{"text": "📱 SMS App নিন", "callback_data": "send_app"}],
-                    [{"text": "🎁 রেফার লিংক", "callback_data": "my_refer"}],
+                    [{"text": "অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
+                    [{"text": "SMS App নিন", "callback_data": "send_app"}],
+                    [{"text": "রেফার লিংক", "callback_data": "my_refer"}],
                 ]} if PUBLIC_URL else None
                 tg_api("sendMessage", {"chat_id": chat,
-                       "text": f"✅ ধন্যবাদ!\n⚡ {site}-তে স্বাগতম।\n━━━━━━━━━━━━\n🚀 অ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
+                       "text": f"ধন্যবাদ!\n{site}-তে স্বাগতম।\n\nঅ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
                        **({"reply_markup": kb} if kb else {})})
             return
         if cb.get("data") == "my_refer" and chat:
@@ -639,15 +648,15 @@ def handle_update(upd):
                 c.close()
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
             tg_api("sendMessage", {"chat_id": chat, "text":
-                   "🎁 আপনার রেফার লিংক\n━━━━━━━━━━━━\n" + (link or "লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
+                   "আপনার রেফার লিংক\n\n" + (link or "লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
                    + f"\n\nবন্ধু এই লিংকে এসে প্ল্যান কিনলে আপনি {pct}% বোনাস পাবেন।"})
             return
         if cb.get("data") == "send_app" and chat:
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
-                                           "text": "📱 App পাঠানো হচ্ছে…"})
+                                           "text": "App পাঠানো হচ্ছে…"})
             if not send_app_to_chat(chat):
                 tg_api("sendMessage", {"chat_id": chat,
-                                       "text": "⚠️ App পাঠানো যায়নি, পরে আবার চেষ্টা করুন।"})
+                                       "text": "App পাঠানো যায়নি, পরে আবার চেষ্টা করুন।"})
         return
     msg = upd.get("message") or {}
     chat = (msg.get("chat") or {}).get("id")
@@ -667,45 +676,45 @@ def handle_update(upd):
             if st["required"]:
                 rows = []
                 if st["link"]:
-                    rows.append([{"text": "📢 চ্যানেলে জয়েন করুন", "url": st["link"]}])
-                rows.append([{"text": "✅ জয়েন করেছি", "callback_data": "check_join"}])
+                    rows.append([{"text": "চ্যানেলে জয়েন করুন", "url": st["link"]}])
+                rows.append([{"text": "জয়েন করেছি", "callback_data": "check_join"}])
                 tg_api("sendMessage", {"chat_id": chat,
-                       "text": f"⚡ {site}\n━━━━━━━━━━━━\n📢 আগে আমাদের চ্যানেলে জয়েন করুন, "
+                       "text": f"{site}\n\nআগে আমাদের চ্যানেলে জয়েন করুন, "
                                "তারপর বট ব্যবহার করতে পারবেন।",
                        "reply_markup": {"inline_keyboard": rows}})
                 return
             kb = {"inline_keyboard": [
-                [{"text": "🚀 অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
-                [{"text": "📱 SMS App নিন", "callback_data": "send_app"}],
-                [{"text": "🎁 রেফার লিংক", "callback_data": "my_refer"}],
+                [{"text": "অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
+                [{"text": "SMS App নিন", "callback_data": "send_app"}],
+                [{"text": "রেফার লিংক", "callback_data": "my_refer"}],
             ]} if PUBLIC_URL else None
             tg_api("sendMessage", {"chat_id": chat,
-                                   "text": f"⚡ {site}\n━━━━━━━━━━━━\n{welcome}\n\n"
-                                   "🚀 মেম্বার কিভাবে শুরু করবেন:\n"
+                                   "text": f"{site}\n\n{welcome}\n\n"
+                                   "মেম্বার কিভাবে শুরু করবেন:\n"
                                    "১) অ্যাপ খুলুন — অ্যাকাউন্ট নিজে তৈরি, ফ্রি প্ল্যান চালু\n"
-                                   "২) 📱 SMS App নিন বাটনে App নামিয়ে install করুন\n"
+                                   "২)  SMS App নিন বাটনে App নামিয়ে install করুন\n"
                                    "৩) অ্যাপের API পেজ থেকে Secret Key App-এ বসান\n"
                                    "৪) App-এ বিকাশ/নগদ/রকেট নম্বর যোগ করুন\n"
-                                   "৫) ⚡ অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন",
+                                   "৫)  অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন",
                                    **({"reply_markup": kb} if kb else {})})
         elif cmd == "/admin":
             if is_admin(frm.get("id")):
                 kb = {"inline_keyboard": [[
-                    {"text": "👑 এডমিন প্যানেল খুলুন",
+                    {"text": "এডমিন প্যানেল খুলুন",
                      "web_app": {"url": PUBLIC_URL + "/admin"}}]]} if PUBLIC_URL else None
-                tg_api("sendMessage", {"chat_id": chat, "text": "👑 এডমিন প্যানেল\n━━━━━━━━━━━━\nসব কন্ট্রোল এক জায়গায় — ইউজার, প্ল্যান, ডিপোজিট, সেটিংস।",
+                tg_api("sendMessage", {"chat_id": chat, "text": "এডমিন প্যানেল\n\nসব কন্ট্রোল এক জায়গায় — ইউজার, প্ল্যান, ডিপোজিট, সেটিংস।",
                                        **({"reply_markup": kb} if kb else {})})
             else:
                 tg_api("sendMessage", {"chat_id": chat,
-                                       "text": "⛔ এই কমান্ড শুধু এডমিনের জন্য।"})
+                                       "text": "এই কমান্ড শুধু এডমিনের জন্য।"})
         elif cmd == "/app":
             if not send_app_to_chat(chat):
                 tg_api("sendMessage", {"chat_id": chat,
-                                       "text": "⚠️ App পাঠানো যায়নি, পরে আবার চেষ্টা করুন।"})
+                                       "text": "App পাঠানো যায়নি, পরে আবার চেষ্টা করুন।"})
         elif cmd == "/balance":
             u = get_or_create_user(c, frm)
             bal = money(u["balance"]) if u else 0
-            tg_api("sendMessage", {"chat_id": chat, "text": f"💰 আপনার ব্যালেন্স\n━━━━━━━━━━━━\n৳{bal:.2f}"})
+            tg_api("sendMessage", {"chat_id": chat, "text": f"আপনার ব্যালেন্স\n\n৳{bal:.2f}"})
     finally:
         c.close()
 
@@ -798,11 +807,11 @@ border-radius:50%;margin:14px auto;animation:s 1s linear infinite}
 a.btn{display:block;background:#0a9d4d;color:#fff;text-decoration:none;
 padding:13px;border-radius:12px;font-weight:700;margin-top:14px}
 p{color:#567;font-size:14px;line-height:1.6}</style></head><body>
-<div class="card"><div class="logo">⚡</div><b>__TITLE__</b>
+<div class="card"><div class="logo"><svg viewBox="0 0 24 24" width="32" height="32" style="vertical-align:middle" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" fill="#fff"/></svg></div><b>__TITLE__</b>
 <div id="wait"><div class="spin"></div><p>একটু অপেক্ষা করুন…</p></div>
 <div id="no" style="display:none"><p>এই page শুধু Telegram বটের ভিতর থেকে
 খুলবে। বটে গিয়ে মেনু বাটন চাপুন।</p>
-<a class="btn" href="/download/app.apk">⬇️ SMS App ডাউনলোড</a></div></div>
+<a class="btn" href="/download/app.apk">SMS App ডাউনলোড</a></div></div>
 <script>(function(){
 var page="__PAGE__";
 function fail(){document.getElementById('wait').style.display='none';
@@ -1164,7 +1173,7 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
             if self.join_blocked(c, u):
-                return self.send_json({"ok": False, "error": "📢 আগে চ্যানেলে জয়েন করুন"})
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
             if setting(c, "maintenance") == "1" and not is_admin(u["tg_id"]):
                 return self.send_json({"ok": False, "error": "মেইনটেন্যান্স চলছে, পরে চেষ্টা করুন"})
             method = str(body.get("method", "")).lower()
@@ -1185,11 +1194,11 @@ class Handler(BaseHTTPRequestHandler):
             dep = c.execute("SELECT * FROM deposits WHERE id=?", (cur.lastrowid,)).fetchone()
             auto = try_auto_approve(c, dep)
             c.commit()
-            live_notify(c, f"{'✅' if auto else '⏳'} ডিপোজিট {'যোগ হয়েছে' if auto else 'এসেছে'}"
-                           f"\n👤 {user_label(u)}\n💰 ৳{amount:.2f} · {METHOD_BN[method]}")
+            live_notify(c, f"ডিপোজিট {'যোগ হয়েছে' if auto else 'এসেছে'}"
+                           f"\n{user_label(u)}\n৳{amount:.2f} · {METHOD_BN[method]}")
             self.send_json({"ok": True, "auto_approved": auto,
-                            "msg": "✅ ডিপোজিট যোগ হয়েছে!" if auto else
-                                   "⏳ ডিপোজিট পাঠানো হয়েছে, যাচাই হলে ব্যালেন্স যোগ হবে।"})
+                            "msg": "ডিপোজিট যোগ হয়েছে!" if auto else
+                                   "ডিপোজিট পাঠানো হয়েছে, যাচাই হলে ব্যালেন্স যোগ হবে।"})
         finally:
             c.close()
 
@@ -1200,7 +1209,7 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
             if self.join_blocked(c, u):
-                return self.send_json({"ok": False, "error": "📢 আগে চ্যানেলে জয়েন করুন"})
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
             slug = str(body.get("plan", "")).lower()
             cycle = "year" if body.get("cycle") == "year" else "month"
             plan = plan_row(c, slug)
@@ -1219,7 +1228,7 @@ class Handler(BaseHTTPRequestHandler):
             if not is_paid and use["slug"] == slug and use["exhausted"]:
                 c.rollback()
                 return self.send_json({"ok": False, "error":
-                    "⛔ ফ্রি প্ল্যানের লিমিট শেষ — আগে পেইড প্ল্যান কিনুন।"})
+                    "ফ্রি প্ল্যানের লিমিট শেষ — আগে পেইড প্ল্যান কিনুন।"})
             if money(fresh["balance"]) < price:
                 c.rollback()
                 return self.send_json({"ok": False,
@@ -1235,7 +1244,7 @@ class Handler(BaseHTTPRequestHandler):
             if price:
                 c.execute("INSERT INTO transactions(tg_id,type,amount,note,created) VALUES(?,?,?,?,?)",
                           (u["tg_id"], "plan", -price, f"{plan['name']} প্ল্যান", now()))
-            # 🎁 রেফার বোনাস: যার লিংকে এসেছে সে % পাবে
+            #  রেফার বোনাস: যার লিংকে এসেছে সে % পাবে
             bonus, referrer = 0, ""
             if price and fresh["referred_by"] and setting(c, "referral_on", "1") == "1":
                 pct = money(setting(c, "referral_percent", "10"))
@@ -1250,11 +1259,11 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             if bonus:
                 tg_api("sendMessage", {"chat_id": referrer, "text":
-                       f"🎁 রেফার বোনাস ৳{bonus:.2f} আপনার ব্যালেন্সে যোগ হয়েছে!"})
-            live_notify(c, f"👑 প্ল্যান কেনা হয়েছে\n👤 {user_label(fresh)}"
-                           f"\n📦 {plan['name']} · ৳{price:.2f}"
+                       f"রেফার বোনাস ৳{bonus:.2f} আপনার ব্যালেন্সে যোগ হয়েছে!"})
+            live_notify(c, f"প্ল্যান কেনা হয়েছে\n{user_label(fresh)}"
+                           f"\n{plan['name']} · ৳{price:.2f}"
                            + (f" · {days} দিন" if days else " · আজীবন"))
-            self.send_json({"ok": True, "msg": f"✅ {plan['name']} প্ল্যান চালু হয়েছে!"})
+            self.send_json({"ok": True, "msg": f"{plan['name']} প্ল্যান চালু হয়েছে!"})
         finally:
             c.close()
 
@@ -1268,14 +1277,14 @@ class Handler(BaseHTTPRequestHandler):
             last = _app_send_cooldown.get(u["tg_id"], 0)
             if now() - last < 10:
                 return self.send_json({"ok": True,
-                                       "msg": "📱 App আগেই পাঠানো হয়েছে, বটের chat দেখুন"})
+                                       "msg": "App আগেই পাঠানো হয়েছে, বটের chat দেখুন"})
             _app_send_cooldown[u["tg_id"]] = now()
             tg_id = u["tg_id"]
         finally:
             c.close()
         if send_app_to_chat(tg_id):
             self.send_json({"ok": True,
-                            "msg": "📱 App বটের chat-এ পাঠিয়ে দিয়েছি — mini app বন্ধ করে chat থেকে install করুন"})
+                            "msg": "App বটের chat-এ পাঠিয়ে দিয়েছি — mini app বন্ধ করে chat থেকে install করুন"})
         else:
             self.send_json({"ok": False,
                             "error": "App পাঠানো যায়নি, বটে /app লিখে চেষ্টা করুন"})
@@ -1291,7 +1300,7 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("UPDATE users SET brand_name=? WHERE tg_id=?",
                       (str(body.get("brand_name", ""))[:60], u["tg_id"]))
             c.commit()
-            self.send_json({"ok": True, "msg": "✅ সেভ হয়েছে"})
+            self.send_json({"ok": True, "msg": "সেভ হয়েছে"})
         finally:
             c.close()
 
@@ -1304,7 +1313,7 @@ class Handler(BaseHTTPRequestHandler):
             key = secrets.token_hex(20)
             c.execute("UPDATE users SET brand_key=? WHERE tg_id=?", (key, u["tg_id"]))
             c.commit()
-            self.send_json({"ok": True, "brand_key": key, "msg": "✅ নতুন Brand Key তৈরি, পুরনোটা বন্ধ"})
+            self.send_json({"ok": True, "brand_key": key, "msg": "নতুন Brand Key তৈরি, পুরনোটা বন্ধ"})
         finally:
             c.close()
 
@@ -1388,8 +1397,8 @@ class Handler(BaseHTTPRequestHandler):
                                "পেমেন্ট কালেকশন", trx)
                         count_txn(c, u["tg_id"])
                     c.commit()
-                    live_notify(c, f"🧾 পেমেন্ট যাচাই হয়েছে\n👤 {user_label(u)}"
-                                   f"\n💰 ৳{money(pay['amount']):.2f}")
+                    live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(u)}"
+                                   f"\n৳{money(pay['amount']):.2f}")
                     return self.send_json({"ok": True, "status": "paid",
                                            "amount": money(pay["amount"]), "trx_id": trx,
                                            "metadata": meta})
@@ -1468,8 +1477,8 @@ class Handler(BaseHTTPRequestHandler):
                            "পেমেন্ট কালেকশন", trx)
                     count_txn(c, pay["tg_id"])
                 c.commit()
-                live_notify(c, f"🧾 পেমেন্ট যাচাই হয়েছে\n👤 {user_label(owner)}"
-                               f"\n💰 ৳{money(pay['amount']):.2f}")
+                live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner)}"
+                               f"\n৳{money(pay['amount']):.2f}")
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]), "trx_id": trx})
             c.rollback()
@@ -1521,7 +1530,7 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             total = sum(len(v) for v in numbers.values())
             self.send_json({"ok": True, "numbers": numbers,
-                            "msg": f"✅ {total}টা নম্বর সেভ হয়েছে"})
+                            "msg": f"{total}টা নম্বর সেভ হয়েছে"})
         finally:
             c.close()
 
@@ -1533,7 +1542,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.sms_owner(c, secret) is None:
                 return self.send_json({"ok": False, "error": "Secret Key ঠিক নেই"}, 401)
             info = self.app_version_info(c)
-            self.send_json({"ok": True, "msg": "✅ সংযোগ ঠিক আছে",
+            self.send_json({"ok": True, "msg": "সংযোগ ঠিক আছে",
                             "app_version_code": info["version_code"],
                             "app_version_name": info["version_name"],
                             "app_download_url": info["download_url"]})
@@ -1568,7 +1577,7 @@ class Handler(BaseHTTPRequestHandler):
                                   (owner,)).fetchone() if owner else None
             limit_done = bool(owner_row and plan_usage(c, owner_row)["exhausted"])
             if not matched and owner and not limit_done and setting(c, "autopay_on", "1") == "1":
-                # ⚡ SMS এলেই সঙ্গে সঙ্গে payment-ও verify: মালিকের ঠিক একটা
+                #  SMS এলেই সঙ্গে সঙ্গে payment-ও verify: মালিকের ঠিক একটা
                 # pending payment-এর amount মিললে ওটাই paid + balance যোগ।
                 # একাধিক মিললে ভুল এড়াতে কাস্টমারের TrxID দেওয়ার অপেক্ষা।
                 pays = c.execute(
@@ -1587,14 +1596,14 @@ class Handler(BaseHTTPRequestHandler):
                         matched.append("payment")
             c.commit()
             if "payment" in matched:
-                live_notify(c, f"🧾 পেমেন্ট যাচাই হয়েছে\n👤 {user_label(owner_row)}"
-                               f"\n💰 ৳{amount:.2f}")
+                live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner_row)}"
+                               f"\n৳{amount:.2f}")
             if "deposit" in matched and dep:
-                live_notify(c, f"✅ ডিপোজিট যোগ হয়েছে\n💰 ৳{amount:.2f}")
+                live_notify(c, f"ডিপোজিট যোগ হয়েছে\n৳{amount:.2f}")
             verified = bool(matched)
             self.send_json({"ok": True, "verified": verified, "matched": matched,
                             "limit": limit_done,
-                            "msg": "✅ Verify হয়েছে" if verified else
+                            "msg": "Verify হয়েছে" if verified else
                                    (LIMIT_MSG if limit_done else
                                     "Server-এ জমা হয়েছে, এখনো কোনো deposit-এর সঙ্গে মেলেনি")})
         finally:
@@ -1604,7 +1613,7 @@ class Handler(BaseHTTPRequestHandler):
     def require_admin(self, c, body):
         u = self.auth_user(c, body)
         if not u or not is_admin(u["tg_id"]):
-            self.send_json({"ok": False, "error": "⛔ শুধু এডমিনের জন্য"}, 403)
+            self.send_json({"ok": False, "error": "শুধু এডমিনের জন্য"}, 403)
             return None
         return u
 
@@ -1677,8 +1686,8 @@ class Handler(BaseHTTPRequestHandler):
             credit(c, tg_id, amount, "admin", "এডমিন ব্যালেন্স বদল")
             c.commit()
             tg_api("sendMessage", {"chat_id": tg_id,
-                                   "text": f"💰 এডমিন আপনার ব্যালেন্সে ৳{amount:.2f} বদল করেছেন।"})
-            self.send_json({"ok": True, "msg": "✅ ব্যালেন্স বদল হয়েছে"})
+                                   "text": f"এডমিন আপনার ব্যালেন্সে ৳{amount:.2f} বদল করেছেন।"})
+            self.send_json({"ok": True, "msg": "ব্যালেন্স বদল হয়েছে"})
         finally:
             c.close()
 
@@ -1693,7 +1702,7 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("UPDATE users SET banned=CASE banned WHEN 1 THEN 0 ELSE 1 END WHERE tg_id=?",
                       (tg_id,))
             c.commit()
-            self.send_json({"ok": True, "msg": "✅ হয়ে গেছে"})
+            self.send_json({"ok": True, "msg": "হয়ে গেছে"})
         finally:
             c.close()
 
@@ -1713,7 +1722,7 @@ class Handler(BaseHTTPRequestHandler):
                 c.execute(f"DELETE FROM {tbl} WHERE tg_id=?", (tg_id,))
             c.execute("DELETE FROM users WHERE tg_id=?", (tg_id,))
             c.commit()
-            self.send_json({"ok": True, "msg": "🗑️ ইউজার ডিলিট হয়েছে"})
+            self.send_json({"ok": True, "msg": "ইউজার ডিলিট হয়েছে"})
         finally:
             c.close()
 
@@ -1765,7 +1774,7 @@ class Handler(BaseHTTPRequestHandler):
                               "VALUES(?,?,?,?,?)",
                               (tg_id, "admin", diff, "এডমিন ব্যালেন্স বসিয়েছেন", now()))
             c.commit()
-            self.send_json({"ok": True, "msg": "✅ ইউজার আপডেট হয়েছে"})
+            self.send_json({"ok": True, "msg": "ইউজার আপডেট হয়েছে"})
         finally:
             c.close()
 
@@ -1793,8 +1802,8 @@ class Handler(BaseHTTPRequestHandler):
                       (slug, expires, f"{slug}:{expires}", tg_id))
             c.commit()
             tg_api("sendMessage", {"chat_id": tg_id,
-                                   "text": f"👑 এডমিন আপনাকে {plan['name']} প্ল্যান দিয়েছেন।"})
-            self.send_json({"ok": True, "msg": f"✅ {plan['name']} প্ল্যান দেওয়া হয়েছে"})
+                                   "text": f"এডমিন আপনাকে {plan['name']} প্ল্যান দিয়েছেন।"})
+            self.send_json({"ok": True, "msg": f"{plan['name']} প্ল্যান দেওয়া হয়েছে"})
         finally:
             c.close()
 
@@ -1809,7 +1818,7 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("UPDATE users SET brand_key=? WHERE tg_id=?",
                       (secrets.token_hex(20), tg_id))
             c.commit()
-            self.send_json({"ok": True, "msg": "✅ নতুন Brand Key তৈরি, পুরনোটা বন্ধ"})
+            self.send_json({"ok": True, "msg": "নতুন Brand Key তৈরি, পুরনোটা বন্ধ"})
         finally:
             c.close()
 
@@ -1870,7 +1879,7 @@ class Handler(BaseHTTPRequestHandler):
                 if cur.rowcount != 1:
                     c.rollback()
                     return self.send_json({"ok": False, "error": "প্ল্যান পাওয়া যায়নি"})
-                msg = "✅ প্ল্যান আপডেট হয়েছে"
+                msg = "প্ল্যান আপডেট হয়েছে"
             else:
                 slug = re.sub(r"[^a-z0-9_-]", "", str(body.get("slug", "")).lower())[:30]
                 if not slug:
@@ -1886,7 +1895,7 @@ class Handler(BaseHTTPRequestHandler):
                           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                           (slug, name, pm, py, features, sort, active, now(),
                            is_paid, txn_limit, days, note))
-                msg = "✅ নতুন প্ল্যান তৈরি হয়েছে"
+                msg = "নতুন প্ল্যান তৈরি হয়েছে"
             c.commit()
             self.send_json({"ok": True, "msg": msg})
         finally:
@@ -1910,7 +1919,7 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("DELETE FROM plans WHERE id=?", (plan["id"],))
             c.commit()
             self.send_json({"ok": True,
-                            "msg": "🗑️ প্ল্যান ডিলিট হয়েছে, ওই প্ল্যানের ইউজাররা ফ্রিতে গেছে"})
+                            "msg": "প্ল্যান ডিলিট হয়েছে, ওই প্ল্যানের ইউজাররা ফ্রিতে গেছে"})
         finally:
             c.close()
 
@@ -1937,15 +1946,15 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("BEGIN IMMEDIATE")
             if body.get("action") == "approve":
                 ok = approve_deposit(c, dep)
-                msg = "✅ অনুমোদন হয়েছে, ব্যালেন্স যোগ হয়েছে" if ok else "আগেই যোগ হয়েছে"
-                note = f"✅ আপনার ৳{money(dep['amount']):.2f} ডিপোজিট অনুমোদন হয়েছে।"
+                msg = "অনুমোদন হয়েছে, ব্যালেন্স যোগ হয়েছে" if ok else "আগেই যোগ হয়েছে"
+                note = f"আপনার ৳{money(dep['amount']):.2f} ডিপোজিট অনুমোদন হয়েছে।"
             else:
                 c.execute("UPDATE deposits SET status='rejected' WHERE id=? AND status='pending'",
                           (dep["id"],))
-                msg, note = "❌ বাতিল হয়েছে", f"❌ আপনার ৳{money(dep['amount']):.2f} ডিপোজিট বাতিল হয়েছে।"
+                msg, note = "বাতিল হয়েছে", f"আপনার ৳{money(dep['amount']):.2f} ডিপোজিট বাতিল হয়েছে।"
             c.commit()
             if body.get("action") == "approve":
-                live_notify(c, f"✅ ডিপোজিট অনুমোদন হয়েছে\n💰 ৳{money(dep['amount']):.2f}")
+                live_notify(c, f"ডিপোজিট অনুমোদন হয়েছে\n৳{money(dep['amount']):.2f}")
             tg_api("sendMessage", {"chat_id": dep["tg_id"], "text": note})
             self.send_json({"ok": True, "msg": msg})
         finally:
@@ -1961,7 +1970,7 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             if cur.rowcount != 1:
                 return self.send_json({"ok": False, "error": "ডিপোজিট পাওয়া যায়নি"})
-            self.send_json({"ok": True, "msg": "🗑️ ডিপোজিট ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
+            self.send_json({"ok": True, "msg": "ডিপোজিট ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
         finally:
             c.close()
 
@@ -1986,7 +1995,7 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             if cur.rowcount != 1:
                 return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"})
-            self.send_json({"ok": True, "msg": "🗑️ পেমেন্ট ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
+            self.send_json({"ok": True, "msg": "পেমেন্ট ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
         finally:
             c.close()
 
@@ -2011,7 +2020,7 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             if cur.rowcount != 1:
                 return self.send_json({"ok": False, "error": "লেনদেন পাওয়া যায়নি"})
-            self.send_json({"ok": True, "msg": "🗑️ লেনদেন ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
+            self.send_json({"ok": True, "msg": "লেনদেন ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
         finally:
             c.close()
 
@@ -2045,7 +2054,7 @@ class Handler(BaseHTTPRequestHandler):
                                                    "error": "SMS App লিংক খালি রাখুন, অথবা https:// দিয়ে শুরু লিংক দিন"})
                     set_setting(c, k, v[:500] if k == "sms_app_url" else v[:300])
             c.commit()
-            self.send_json({"ok": True, "msg": "✅ সেটিংস সেভ হয়েছে"})
+            self.send_json({"ok": True, "msg": "সেটিংস সেভ হয়েছে"})
         finally:
             c.close()
 
@@ -2101,7 +2110,7 @@ class Handler(BaseHTTPRequestHandler):
                 os.remove(DB_PATH + suffix)
         init_db()
         self.send_json({"ok": True,
-                        "msg": "✅ Backup restore হয়েছে — আগের সব data ফিরে এসেছে"})
+                        "msg": "Backup restore হয়েছে — আগের সব data ফিরে এসেছে"})
 
     def admin_broadcast(self, body):
         c = db()
@@ -2121,7 +2130,7 @@ class Handler(BaseHTTPRequestHandler):
                 tg_api("sendMessage", {"chat_id": tid, "text": text})
                 time.sleep(0.05)
         threading.Thread(target=send_all, daemon=True).start()
-        self.send_json({"ok": True, "msg": f"📢 {len(ids)} জনকে পাঠানো হচ্ছে"})
+        self.send_json({"ok": True, "msg": f"{len(ids)} জনকে পাঠানো হচ্ছে"})
 
 
 def main():
