@@ -3,3 +3,8 @@ data.db-*
 .env
 __pycache__/
 *.pyc
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.apk

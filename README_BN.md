@@ -16,9 +16,16 @@ Telegram mini app অটোপে সাইট + বট, একটাই server-
   - `POST /api/payment/create` — Header `BRAND-KEY`, body `amount`, `method`
   - `POST /api/payment/verify` — Header `BRAND-KEY`, body `payment_id`, `trx_id`
   - এক TrxID একবারই কাজ করবে, double credit হবে না।
-- **SMS endpoint:** `POST /api/sms` — Header `X-SMS-Secret`,
-  body `trx_id`, `amount`, `method`। SMS app থেকে TrxID এলে মিল থাকা
-  ডিপোজিট নিজে নিজে অনুমোদন হয়ে ব্যালেন্স যোগ হবে।
+- **SMS App (Android):** `android/` ফোল্ডারে পুরো app, GitHub Actions
+  দিয়ে APK build হয় (`.github/workflows/build-apk.yml`)। যেই ফোনে
+  বিকাশ/নগদ/রকেটের টাকা-আসা SMS আসে, সেই ফোনে app বসালে TrxID
+  নিজে নিজে সার্ভারে যাবে। প্রতি মেম্বারের **নিজের আলাদা SMS Secret
+  Key** মিনি অ্যাপের API পেজে থাকে — একজনের key দিয়ে আরেকজনের
+  ডিপোজিট/পেমেন্ট যাচাই করা যাবে না।
+- **SMS endpoint:** `POST /api/sms` — Header `X-SMS-Secret`
+  (মেম্বারের নিজের key), body `trx_id`, `amount`, `method`, `sender`,
+  `phone`, `raw`। TrxID মিললে ডিপোজিট নিজে নিজে অনুমোদন হবে।
+  `POST /api/sms/ping` দিয়ে app সংযোগ পরীক্ষা করে।
 
 ## Railway-তে চালানো (ধাপে ধাপে)
 
@@ -47,3 +54,35 @@ python3 test_api.py
 ```
 
 ⚠️ `ALLOW_DEMO=1` শুধু local test-এর জন্য, live-এ কখনো দেবে না।
+
+## 📱 SMS App: APK পাওয়া আর মেম্বার setup
+
+**মালিক (তুমি) — APK বের করে লিংক বসানো:**
+
+1. GitHub repo → **Actions** ট্যাব → **APK বানাও (AutoPay SMS)** →
+   **Run workflow** চাপ দাও (android code push হলেও নিজে নিজে চলবে)।
+2. Build শেষ হলে ওই run-এর নিচে **Artifacts → autopay-sms-app**
+   থেকে ZIP নামাও, ভিতরে `app-debug.apk` আছে।
+3. APK ফাইলটা কোথাও আপলোড করে (যেমন Telegram channel / GitHub
+   Release) ডাউনলোড লিংক নাও।
+4. বটে `/admin` → এডমিন প্যানেল → সেটিংস → **SMS App APK ডাউনলোড
+   লিংক**-এ লিংক বসিয়ে সেভ করো। মেম্বাররা মিনি অ্যাপের API পেজে
+   **SMS App ডাউনলোড** বাটনে পেয়ে যাবে।
+
+**মেম্বার — নিজের ফোনে setup:**
+
+1. মিনি অ্যাপ → **API** পেজ → **SMS App ডাউনলোড** → install করো
+   (Android জিজ্ঞেস করলে "এই উৎস থেকে install অনুমতি" দাও)।
+2. একই API পেজ থেকে **Server URL** আর **নিজের SMS Secret Key**
+   কপি করে app-এ বসাও।
+3. নিজের বিকাশ/নগদ/রকেট নম্বর বসাও (মিনি অ্যাপের সেটিংসেও একই
+   নম্বর রাখো), **সেভ** চাপ দাও, চালু switch **ON** করো।
+4. **SMS permission দিন** → Allow। **ব্যাটারি সাশ্রয় বন্ধ করুন**
+   → Allow (না হলে ফোন app বন্ধ করে দিতে পারে)।
+5. **সংযোগ পরীক্ষা** চাপ দাও — ✅ আসলেই setup শেষ।
+6. এরপর ওই ফোনে টাকা আসার SMS এলেই TrxID সার্ভারে যাবে, ডিপোজিট/
+   পেমেন্ট অটো যাচাই হবে। ফোনে ইন্টারনেট থাকতে হবে; না থাকলে
+   app queue-তে রেখে পরে আবার পাঠাবে।
+
+⚠️ Secret Key কাউকে দিও না। App শুধু বিকাশ/নগদ/রকেটের টাকা-আসা
+SMS পড়ে, অন্য SMS পড়ে না, টাকা পাঠানোর SMS-ও ধরে না।

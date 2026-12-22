@@ -84,9 +84,32 @@ def init_db():
         "plan_pro_month": "299", "plan_pro_year": "2990",
         "plan_premium_month": "599", "plan_premium_year": "5990",
         "welcome_text": "স্বাগতম! নিচের বাটনে ট্যাপ করে অ্যাপ খুলুন।",
+        "sms_app_url": "",
     }
     for k, v in defaults.items():
         c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", (k, v))
+    # পুরনো database-এর জন্য migration: প্রতি মেম্বারের আলাদা SMS secret
+    ucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+    if "sms_secret" not in ucols:
+        c.execute("ALTER TABLE users ADD COLUMN sms_secret TEXT DEFAULT ''")
+    scols = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)")}
+    if "tg_id" not in scols:
+        c.execute("ALTER TABLE sms_trx ADD COLUMN tg_id TEXT DEFAULT ''")
+    # একই TrxID আলাদা মেম্বারের নামে আলাদা row থাকবে, যাতে কেউ অন্যের
+    # TrxID আগে পাঠিয়ে আটকে দিতে না পারে: primary key (trx_id, tg_id)
+    pk = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)") if r[5]}
+    if pk != {"trx_id", "tg_id"}:
+        c.executescript("""
+        CREATE TABLE sms_trx_new(
+          trx_id TEXT, method TEXT DEFAULT '', amount REAL DEFAULT 0,
+          sender TEXT DEFAULT '', raw TEXT DEFAULT '', used INTEGER DEFAULT 0,
+          created INTEGER, tg_id TEXT DEFAULT '',
+          PRIMARY KEY(trx_id, tg_id));
+        INSERT OR IGNORE INTO sms_trx_new
+          SELECT trx_id,method,amount,sender,raw,used,created,tg_id FROM sms_trx;
+        DROP TABLE sms_trx;
+        ALTER TABLE sms_trx_new RENAME TO sms_trx;
+        """)
     c.commit()
     c.close()
 
@@ -138,8 +161,15 @@ def get_or_create_user(c, tg):
         if setting(c, "registration_on", "1") != "1" and tg_id not in ADMIN_IDS:
             return None
         name = (tg.get("first_name", "") + " " + tg.get("last_name", "")).strip()
-        c.execute("INSERT INTO users(tg_id,name,username,brand_key,created) VALUES(?,?,?,?,?)",
-                  (tg_id, name, tg.get("username", ""), secrets.token_hex(20), now()))
+        c.execute("INSERT INTO users(tg_id,name,username,brand_key,sms_secret,created) "
+                  "VALUES(?,?,?,?,?,?)",
+                  (tg_id, name, tg.get("username", ""), secrets.token_hex(20),
+                   secrets.token_hex(20), now()))
+        c.commit()
+        row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    if not row["sms_secret"]:
+        c.execute("UPDATE users SET sms_secret=? WHERE tg_id=?",
+                  (secrets.token_hex(20), tg_id))
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
     return row
@@ -173,21 +203,26 @@ def approve_deposit(c, dep):
     return True
 
 
-def match_sms(c, trx_id, amount):
-    """SMS-এ আসা TrxID মিললে used করে True। এক TrxID একবারই কাজ করবে।"""
-    row = c.execute("SELECT * FROM sms_trx WHERE trx_id=?", (trx_id,)).fetchone()
-    if not row or row["used"]:
+def match_sms(c, trx_id, amount, tg_id=""):
+    """SMS-এ আসা TrxID মিললে used করে True। এক TrxID একবারই কাজ করবে।
+    মেম্বারের নিজের SMS secret দিয়ে আসা TrxID শুধু ওই মেম্বারেরই কাজে লাগবে;
+    মালিকের global secret দিয়ে আসাটা (tg_id ফাঁকা) সবার জন্য।"""
+    row = c.execute(
+        "SELECT * FROM sms_trx WHERE trx_id=? AND used=0 AND (tg_id='' OR tg_id=?) "
+        "ORDER BY (tg_id='') ASC LIMIT 1", (trx_id, str(tg_id))).fetchone()
+    if not row:
         return False
     if money(row["amount"]) != money(amount):
         return False
+    # এই TrxID-র সব row used — একই TrxID দিয়ে দ্বিতীয়বার credit হবে না
     cur = c.execute("UPDATE sms_trx SET used=1 WHERE trx_id=? AND used=0", (trx_id,))
-    return cur.rowcount == 1
+    return cur.rowcount >= 1
 
 
 def try_auto_approve(c, dep):
     if setting(c, "autopay_on", "1") != "1":
         return False
-    if match_sms(c, dep["trx_id"], dep["amount"]):
+    if match_sms(c, dep["trx_id"], dep["amount"], dep["tg_id"]):
         return approve_deposit(c, dep)
     return False
 
@@ -337,6 +372,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/payment/create": self.payment_create,
             "/api/payment/verify": lambda b: self.payment_verify(b),
             "/api/sms": self.api_sms,
+            "/api/sms/ping": self.api_sms_ping,
             "/api/admin/dashboard": self.admin_dashboard,
             "/api/admin/users": self.admin_users,
             "/api/admin/user/balance": self.admin_user_balance,
@@ -359,7 +395,8 @@ class Handler(BaseHTTPRequestHandler):
     def public_settings(self, c):
         keys = ["site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
                 "bkash_on", "nagad_on", "rocket_on", "autopay_on", "maintenance",
-                "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year"]
+                "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
+                "sms_app_url"]
         return {k: setting(c, k) for k in keys}
 
     def api_me(self, body):
@@ -380,6 +417,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "username": u["username"], "balance": money(u["balance"]),
                                      "plan": plan_active(u), "plan_expires": u["plan_expires"],
                                      "brand_key": u["brand_key"], "brand_name": u["brand_name"],
+                                     "sms_secret": u["sms_secret"],
                                      "bkash": u["bkash"], "nagad": u["nagad"],
                                      "rocket": u["rocket"], "is_admin": is_admin(u["tg_id"])},
                             "today_collection": money(today),
@@ -524,7 +562,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "trx_id": pay["trx_id"]})
             if trx:
                 c.execute("BEGIN IMMEDIATE")
-                if match_sms(c, trx, pay["amount"]):
+                if match_sms(c, trx, pay["amount"], u["tg_id"]):
                     cur = c.execute("UPDATE payments SET status='paid', trx_id=?, paid_at=? "
                                     "WHERE id=? AND status='pending'", (trx, now(), pid))
                     if cur.rowcount == 1:
@@ -539,26 +577,52 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             c.close()
 
+    def sms_owner(self, c, secret):
+        """Secret যাচাই: মালিকের global হলে '' (সবার জন্য), মেম্বারের নিজের
+        হলে তার tg_id, ভুল হলে None।"""
+        secret = str(secret or "")
+        if not secret:
+            return None
+        if SMS_SECRET and hmac.compare_digest(secret, SMS_SECRET):
+            return ""
+        row = c.execute("SELECT tg_id FROM users WHERE sms_secret=? AND banned=0",
+                        (secret,)).fetchone()
+        return row["tg_id"] if row else None
+
+    def api_sms_ping(self, body):
+        """SMS app-এর 'সংযোগ পরীক্ষা' — secret ঠিক কিনা শুধু তাই বলে।"""
+        c = db()
+        try:
+            secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
+            if self.sms_owner(c, secret) is None:
+                return self.send_json({"ok": False, "error": "Secret Key ঠিক নেই"}, 401)
+            self.send_json({"ok": True, "msg": "✅ সংযোগ ঠিক আছে"})
+        finally:
+            c.close()
+
     def api_sms(self, body):
-        """SMS app থেকে TrxID আসবে। Header: X-SMS-Secret।"""
-        secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
-        if not SMS_SECRET or not hmac.compare_digest(str(secret), SMS_SECRET):
-            return self.send_json({"ok": False, "error": "Invalid secret"}, 401)
+        """SMS app থেকে TrxID আসবে। Header: X-SMS-Secret (মেম্বারের নিজের)।"""
         trx = str(body.get("trx_id", "")).strip().upper()
         amount = money(body.get("amount"))
         if len(trx) < 6 or amount <= 0:
             return self.send_json({"ok": False, "error": "trx_id/amount ঠিক নেই"})
         c = db()
         try:
+            secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
+            owner = self.sms_owner(c, secret)
+            if owner is None:
+                return self.send_json({"ok": False, "error": "Invalid secret"}, 401)
             c.execute("BEGIN IMMEDIATE")
-            c.execute("INSERT OR IGNORE INTO sms_trx(trx_id,method,amount,sender,raw,created) "
-                      "VALUES(?,?,?,?,?,?)",
+            c.execute("INSERT OR IGNORE INTO sms_trx(trx_id,method,amount,sender,raw,created,tg_id) "
+                      "VALUES(?,?,?,?,?,?,?)",
                       (trx, str(body.get("method", "")).lower(), amount,
-                       str(body.get("sender", ""))[:30], str(body.get("raw", ""))[:500], now()))
+                       str(body.get("sender") or body.get("phone", ""))[:30],
+                       str(body.get("raw", ""))[:500], now(), owner))
             matched = []
             dep = c.execute("SELECT * FROM deposits WHERE trx_id=? AND status='pending'",
                             (trx,)).fetchone()
-            if dep and try_auto_approve(c, dep):
+            if dep and (not owner or str(dep["tg_id"]) == str(owner)) \
+                    and try_auto_approve(c, dep):
                 matched.append("deposit")
             c.commit()
             self.send_json({"ok": True, "matched": matched})
@@ -690,10 +754,15 @@ class Handler(BaseHTTPRequestHandler):
             allowed = {"site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
                        "bkash_on", "nagad_on", "rocket_on", "autopay_on", "registration_on",
                        "maintenance", "plan_pro_month", "plan_pro_year",
-                       "plan_premium_month", "plan_premium_year", "welcome_text"}
+                       "plan_premium_month", "plan_premium_year", "welcome_text",
+                       "sms_app_url"}
             for k, v in (body.get("settings") or {}).items():
                 if k in allowed:
-                    set_setting(c, k, str(v)[:300])
+                    v = str(v).strip()
+                    if k == "sms_app_url" and v and not v.startswith(("https://", "http://")):
+                        return self.send_json({"ok": False,
+                                               "error": "SMS App লিংক https:// দিয়ে শুরু হতে হবে"})
+                    set_setting(c, k, v[:500] if k == "sms_app_url" else v[:300])
             c.commit()
             self.send_json({"ok": True, "msg": "✅ সেটিংস সেভ হয়েছে"})
         finally:

@@ -124,6 +124,42 @@ try:
     assert me["user"]["balance"] == 351, me["user"]
     print("✅ এডমিন অনুমোদন একবারই credit")
 
+
+    # প্রতি মেম্বারের নিজের SMS secret: ping + অন্যের secret দিয়ে credit হবে না
+    _, me = call("/api/me", headers=demo(222))
+    my_sms = me["user"]["sms_secret"]
+    assert my_sms, me["user"]
+    code, r = call("/api/sms/ping", {}, {"X-SMS-Secret": my_sms})
+    assert code == 200 and r["ok"], (code, r)
+    code, r = call("/api/sms/ping", {}, {"X-SMS-Secret": "wrong"})
+    assert code == 401, (code, r)
+    _, other = call("/api/me", headers=demo(333))
+    code, r = call("/api/payment/create", {"amount": 10, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    pid2 = r["payment_id"]
+    call("/api/sms", {"trx_id": "TRXOWN0001", "amount": 10, "method": "bkash"},
+         {"X-SMS-Secret": other["user"]["sms_secret"]})
+    code, r = call("/api/payment/verify", {"payment_id": pid2, "trx_id": "TRXOWN0001"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "pending", r  # অন্যের SMS দিয়ে paid হবে না
+    call("/api/sms", {"trx_id": "TRXOWN0001", "amount": 10, "method": "bkash"},
+         {"X-SMS-Secret": my_sms})
+    code, r = call("/api/payment/verify", {"payment_id": pid2, "trx_id": "TRXOWN0001"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "paid", r
+    print("✅ নিজের SMS secret + ping + অন্যের secret বন্ধ")
+
+    # এডমিন SMS App APK লিংক বসাতে পারবে, মেম্বার API পেজে পাবে
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"sms_app_url": "https://example.com/app.apk"}}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["settings"]["sms_app_url"] == "https://example.com/app.apk", me["settings"]
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"sms_app_url": "javascript:alert(1)"}}, demo(111))
+    assert not r["ok"], r
+    print("✅ SMS App ডাউনলোড লিংক setting")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()
