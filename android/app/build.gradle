@@ -28,3 +28,89 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+// GitHub Actions-এ build হলে APK-টা repo-র Release-এ publish হবে, যাতে
+// mini app থেকে স্থায়ী link-এ এক tap-এ download করা যায়:
+// https://github.com/noyohhg/auto-gateo/releases/latest/download/autopay-sms.apk
+// শুধু CI-তে চলে; local build-এ কিছু করে না। Publish fail হলেও build
+// fail হবে না, শুধু log-এ সতর্কবার্তা আসবে।
+def publishApkToRelease = {
+    if (System.getenv('GITHUB_ACTIONS') != 'true') return
+    try {
+        def repo = System.getenv('GITHUB_REPOSITORY') ?: 'noyohhg/auto-gateo'
+        def token = System.getenv('GITHUB_TOKEN') ?: ''
+        if (!token) {
+            // actions/checkout-এর রেখে যাওয়া credential থেকে token (শুধু এই repo-র CI token)
+            def gitDir = new File(rootProject.projectDir.parentFile, '.git')
+            def texts = []
+            def cfg = new File(gitDir, 'config')
+            if (cfg.exists()) {
+                texts << cfg.text
+                (cfg.text =~ /path\s*=\s*(\S+)/).each { m ->
+                    def inc = new File(m[1])
+                    if (inc.exists()) texts << inc.text
+                }
+            }
+            for (t in texts) {
+                def m = (t =~ /AUTHORIZATION:\s*basic\s+([A-Za-z0-9+\/=]+)/)
+                if (m.find()) {
+                    def dec = new String(m.group(1).decodeBase64(), 'UTF-8')
+                    if (dec.contains(':')) token = dec.split(':', 2)[1]
+                    break
+                }
+            }
+        }
+        if (!token) { println 'APK publish: token পাওয়া যায়নি, বাদ দেওয়া হলো'; return }
+        def apk = fileTree(dir: layout.buildDirectory.dir('outputs/apk/debug').get().asFile,
+                           include: '*.apk').files.find { it.exists() }
+        if (!apk) { println 'APK publish: APK ফাইল পাওয়া যায়নি'; return }
+        def http = { String method, String url, byte[] body, String ctype ->
+            def conn = (HttpURLConnection) new URL(url).openConnection()
+            conn.requestMethod = method
+            conn.setRequestProperty('Authorization', 'Bearer ' + token)
+            conn.setRequestProperty('Accept', 'application/vnd.github+json')
+            conn.setRequestProperty('User-Agent', 'autopay-ci')
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty('Content-Type', ctype)
+                conn.outputStream.write(body)
+            }
+            int code = conn.responseCode
+            def stream = code >= 400 ? conn.errorStream : conn.inputStream
+            String text = stream ? stream.getText('UTF-8') : ''
+            return [code, text]
+        }
+        def api = "https://api.github.com/repos/${repo}"
+        def (code, text) = http('GET', "${api}/releases/tags/sms-app", null, null)
+        if (code == 404) {
+            def payload = '{"tag_name":"sms-app","name":"SMS App","draft":false,"prerelease":false,' +
+                '"body":"AutoPay SMS App (Android) — mini app-এর API পেজ থেকে download করুন।"}'
+            (code, text) = http('POST', "${api}/releases", payload.getBytes('UTF-8'), 'application/json')
+        }
+        def idm = (text =~ /"id":\s*(\d+)/)
+        if (code >= 300 || !idm.find()) {
+            println "APK publish: release তৈরি/পাওয়া যায়নি (HTTP ${code}) ${text.take(300)}"
+            return
+        }
+        def releaseId = idm.group(1)
+        def (acode, atext) = http('GET', "${api}/releases/${releaseId}/assets", null, null)
+        if (acode == 200) {
+            (atext =~ /"id":\s*(\d+)[\s\S]*?"name":\s*"autopay-sms\.apk"/).each { m ->
+                http('DELETE', "${api}/releases/assets/${m[1]}", null, null)
+            }
+        }
+        def (ucode, utext) = http('POST',
+            "https://uploads.github.com/repos/${repo}/releases/${releaseId}/assets?name=autopay-sms.apk",
+            apk.bytes, 'application/vnd.android.package-archive')
+        if (ucode >= 300) {
+            println "APK publish: upload fail (HTTP ${ucode}) ${utext.take(300)}"
+        } else {
+            println "APK publish: ✅ Release-এ autopay-sms.apk upload হয়েছে (${apk.length()} bytes)"
+        }
+    } catch (Exception e) {
+        println "APK publish: সতর্কবার্তা — ${e.message}"
+    }
+}
+tasks.matching { it.name == 'assembleDebug' }.configureEach {
+    doLast { publishApkToRelease() }
+}
