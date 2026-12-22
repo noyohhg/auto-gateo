@@ -32,7 +32,34 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 ADMIN_IDS = {x.strip() for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
 SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
-DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(__file__), "data.db"))
+def _resolve_db_path():
+    """Database সবসময় Railway Volume-এ থাকবে, যাতে bot update/redeploy-এ
+    user, balance, Brand Key, SMS Secret Key কিছুই না মুছে।
+    ১) DB_PATH variable থাকলে সেটাই। ২) না থাকলে Railway Volume-এর
+    mount path (RAILWAY_VOLUME_MOUNT_PATH) নিজে নিজে ধরে নেবে।
+    ৩) /data folder থাকলে (volume mount) সেটা। ৪) শেষে local ফাইল।"""
+    env = os.environ.get("DB_PATH", "").strip()
+    if env:
+        return env
+    vol = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
+    if vol:
+        return os.path.join(vol, "data.db")
+    if os.path.isdir("/data"):
+        return "/data/data.db"
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.db")
+
+
+DB_PATH = _resolve_db_path()
+VOLUME_MOUNT = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
+
+
+def db_on_volume():
+    """DB আসলেই volume-এ আছে কিনা — না থাকলে redeploy-এ data মুছতে পারে।"""
+    if VOLUME_MOUNT:
+        return os.path.abspath(DB_PATH).startswith(
+            os.path.abspath(VOLUME_MOUNT) + os.sep)
+    # volume env না থাকলে /data-তে থাকলেই ধরে নেওয়া হয় volume mount করা
+    return os.path.abspath(DB_PATH).startswith("/data/")
 PORT = int(os.environ.get("PORT", "8080"))
 ALLOW_DEMO = os.environ.get("ALLOW_DEMO", "") == "1"
 SMS_SECRET = os.environ.get("SMS_SECRET", "").strip() or (
@@ -68,6 +95,17 @@ def db():
 
 
 def init_db():
+    # পুরনো local database থাকলে আর নতুন জায়গায় (volume) না থাকলে
+    # copy করে নেবে — Secret Keyসহ সব data থেকে যাবে, আবার সেট লাগবে না।
+    try:
+        legacy = os.path.join(BASE, "data.db")
+        if os.path.abspath(DB_PATH) != os.path.abspath(legacy) \
+                and not os.path.isfile(DB_PATH) and os.path.isfile(legacy):
+            os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
+            with open(legacy, "rb") as src, open(DB_PATH, "wb") as dst:
+                dst.write(src.read())
+    except Exception:
+        pass
     c = db()
     c.executescript("""
     CREATE TABLE IF NOT EXISTS users(
@@ -788,7 +826,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_app_version()
         if path == "/health":
             return self.send_json({"ok": True, "bot": bool(BOT_TOKEN),
-                                   "admins": len(ADMIN_IDS)})
+                                   "admins": len(ADMIN_IDS),
+                                   "db_on_volume": db_on_volume(),
+                                   "db_path": DB_PATH})
         if path == "/api/payment/verify":
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))
             return self.payment_verify(q)
@@ -1417,7 +1457,9 @@ class Handler(BaseHTTPRequestHandler):
                        "bot_username")})
             # এডমিন ফর্মে আসল মানটাই দেখাবে (খালি = mini bot থেকে download)
             s["sms_app_url"] = setting(c, "sms_app_url")
-            self.send_json({"ok": True, "stats": stats, "settings": s})
+            self.send_json({"ok": True, "stats": stats, "settings": s,
+                            "db": {"path": DB_PATH, "on_volume": db_on_volume(),
+                                   "volume_mount": VOLUME_MOUNT}})
         finally:
             c.close()
 

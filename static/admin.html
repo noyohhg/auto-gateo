@@ -104,6 +104,7 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11
 
   <!-- DASHBOARD -->
   <section class="view" id="v-dash">
+    <div id="dbBanner"></div>
     <div class="grid2" id="stats"></div>
     <div class="card"><b>📊 গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
     <div class="grid2">
@@ -224,6 +225,13 @@ async function load(){
 }
 function renderDash(){
   const s = dash.stats;
+  const dbi = dash.db || {};
+  $("dbBanner").innerHTML = dbi.on_volume
+    ? '<div class="card" style="background:#e3f6ea;border-color:#bfe6cd">✅ <b>Data নিরাপদ:</b> database volume-এ আছে (' +
+      esc(dbi.path || "") + ') — bot update/redeploy-এ user, balance, Secret Key কিছুই মুছবে না, app-এ আবার Secret Key সেট করতে হবে না।</div>'
+    : '<div class="card" style="background:#fde3e4;border-color:#f5c2c4">⚠️ <b>সতর্ক:</b> database volume-এ নেই (' +
+      esc(dbi.path || "") + ') — bot update/redeploy হলে data মুছে যেতে পারে আর app-এ আবার Secret Key সেট করতে হতে পারে।<br>' +
+      'Railway → এই service → <b>Volumes → Add Volume</b>, mount path <b>/data</b> দিন, তারপর Variables-এ <b>DB_PATH=/data/data.db</b> বসিয়ে redeploy করুন। একবার করলেই এরপর থেকে সব data থেকে যাবে।</div>';
   $("headSub").textContent = (dash.settings.site_name || "AutoPay BD") + " · full control";
   const card = (ic,bg,v,t) => `<div class="card stat"><div class="ic" style="background:${bg}">${ic}</div>
     <div class="v">${v}</div><div class="t">${t}</div></div>`;
