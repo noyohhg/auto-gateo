@@ -19,6 +19,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -93,6 +94,9 @@ def init_db():
     ucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
     if "sms_secret" not in ucols:
         c.execute("ALTER TABLE users ADD COLUMN sms_secret TEXT DEFAULT ''")
+    if "numbers_json" not in ucols:
+        # App থেকে add করা সব নম্বর (প্রতি method-এ একাধিক)
+        c.execute("ALTER TABLE users ADD COLUMN numbers_json TEXT DEFAULT ''")
     scols = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)")}
     if "tg_id" not in scols:
         c.execute("ALTER TABLE sms_trx ADD COLUMN tg_id TEXT DEFAULT ''")
@@ -187,6 +191,33 @@ def plan_active(u):
 
 
 # ---------------------------------------------------------------- money
+
+def clean_number(v):
+    """নম্বর পরিষ্কার করে: +8801... -> 01..., শুধু সংখ্যা রাখে।"""
+    d = re.sub(r"\D", "", str(v or ""))
+    if d.startswith("880") and len(d) > 11:
+        d = d[2:]
+    return d if 11 <= len(d) <= 12 and d.startswith("01") else ""
+
+
+def parse_numbers(raw, u=None):
+    """numbers_json থেকে {method: [নম্বর...]}; না থাকলে পুরনো একক নম্বর থেকে।"""
+    out = {m: [] for m in METHODS}
+    try:
+        data = json.loads(raw or "{}")
+        for m in METHODS:
+            for v in data.get(m, [])[:10]:
+                n = clean_number(v)
+                if n and n not in out[m]:
+                    out[m].append(n)
+    except Exception:
+        pass
+    if u is not None:
+        for m in METHODS:
+            if not out[m] and clean_number(u[m]):
+                out[m] = [clean_number(u[m])]
+    return out
+
 def credit(c, tg_id, amount, typ, note, trx_id=""):
     """Caller-এর transaction-এর ভিতরে balance যোগ + history।"""
     c.execute("UPDATE users SET balance=ROUND(balance+?,2) WHERE tg_id=?", (money(amount), tg_id))
@@ -432,6 +463,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/payment/verify": lambda b: self.payment_verify(b),
             "/api/sms": self.api_sms,
             "/api/sms/ping": self.api_sms_ping,
+            "/api/sms/numbers": self.api_sms_numbers,
             "/api/admin/dashboard": self.admin_dashboard,
             "/api/admin/users": self.admin_users,
             "/api/admin/user/balance": self.admin_user_balance,
@@ -491,7 +523,9 @@ class Handler(BaseHTTPRequestHandler):
                                      "brand_key": u["brand_key"], "brand_name": u["brand_name"],
                                      "sms_secret": u["sms_secret"],
                                      "bkash": u["bkash"], "nagad": u["nagad"],
-                                     "rocket": u["rocket"], "is_admin": is_admin(u["tg_id"])},
+                                     "rocket": u["rocket"],
+                                     "numbers": parse_numbers(u["numbers_json"], u),
+                                     "is_admin": is_admin(u["tg_id"])},
                             "today_collection": money(today),
                             "transactions": txns, "deposits": deps,
                             "public_url": PUBLIC_URL})
@@ -565,9 +599,10 @@ class Handler(BaseHTTPRequestHandler):
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
-            c.execute("UPDATE users SET brand_name=?, bkash=?, nagad=?, rocket=? WHERE tg_id=?",
-                      (str(body.get("brand_name", ""))[:60], str(body.get("bkash", ""))[:20],
-                       str(body.get("nagad", ""))[:20], str(body.get("rocket", ""))[:20], u["tg_id"]))
+            # নম্বর শুধু SMS App থেকে add/edit/delete হয়, member panel থেকে নয় —
+            # তাই এখানে শুধু brand name সেভ হয়, নম্বর ছোঁয়া হয় না।
+            c.execute("UPDATE users SET brand_name=? WHERE tg_id=?",
+                      (str(body.get("brand_name", ""))[:60], u["tg_id"]))
             c.commit()
             self.send_json({"ok": True, "msg": "✅ সেভ হয়েছে"})
         finally:
@@ -729,6 +764,40 @@ class Handler(BaseHTTPRequestHandler):
         row = c.execute("SELECT tg_id FROM users WHERE sms_secret=? AND banned=0",
                         (secret,)).fetchone()
         return row["tg_id"] if row else None
+
+
+    def api_sms_numbers(self, body):
+        """SMS App থেকে নম্বর add/edit/delete-এর পর পুরো list sync হয়।
+        Header: X-SMS-Secret (মেম্বারের নিজের)। প্রতি method-এর প্রথম
+        নম্বরটাই কাস্টমার payment page-এ দেখবে।"""
+        c = db()
+        try:
+            secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
+            owner = self.sms_owner(c, secret)
+            if owner is None:
+                return self.send_json({"ok": False, "error": "Secret Key ঠিক নেই"}, 401)
+            numbers = parse_numbers(json.dumps(
+                {m: body.get(m, []) for m in METHODS}, ensure_ascii=False))
+            if owner == "":
+                # মালিকের global secret: site-এর deposit নম্বর
+                for m in METHODS:
+                    c.execute("INSERT INTO settings(k,v) VALUES(?,?) "
+                              "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+                              (m + "_number", numbers[m][0] if numbers[m] else ""))
+            else:
+                c.execute(
+                    "UPDATE users SET bkash=?, nagad=?, rocket=?, numbers_json=? "
+                    "WHERE tg_id=?",
+                    (numbers["bkash"][0] if numbers["bkash"] else "",
+                     numbers["nagad"][0] if numbers["nagad"] else "",
+                     numbers["rocket"][0] if numbers["rocket"] else "",
+                     json.dumps(numbers, ensure_ascii=False), owner))
+            c.commit()
+            total = sum(len(v) for v in numbers.values())
+            self.send_json({"ok": True, "numbers": numbers,
+                            "msg": f"✅ {total}টা নম্বর সেভ হয়েছে"})
+        finally:
+            c.close()
 
     def api_sms_ping(self, body):
         """SMS app-এর 'সংযোগ পরীক্ষা' — secret ঠিক কিনা শুধু তাই বলে।"""

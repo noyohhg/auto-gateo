@@ -110,6 +110,26 @@ try:
     assert code == 401, (code, r)
     print("✅ Payment API create/verify + double credit বন্ধ")
 
+    # App থেকে নম্বর sync: একাধিক নম্বর, প্রথমটা payment page-এর, ভুল secret বন্ধ
+    _, me = call("/api/me", headers=demo(222))
+    member_secret = me["user"]["sms_secret"]
+    code, r = call("/api/sms/numbers",
+                   {"bkash": ["+8801711111111", "01822222222", "bad"],
+                    "nagad": ["01933333333"], "rocket": []},
+                   {"X-SMS-Secret": member_secret})
+    assert r["ok"] and r["numbers"]["bkash"] == ["01711111111", "01822222222"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["bkash"] == "01711111111", me["user"]
+    assert me["user"]["numbers"]["nagad"] == ["01933333333"], me["user"]
+    code, r = call("/api/sms/numbers", {"bkash": ["01799999999"]},
+                   {"X-SMS-Secret": "wrong"})
+    assert code == 401, (code, r)
+    # member panel settings save নম্বর মুছবে না
+    call("/api/settings/save", {"brand_name": "Test Shop"}, demo(222))
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["bkash"] == "01711111111", me["user"]
+    print("✅ App থেকে নম্বর sync + panel-এ নম্বর অপরিবর্তিত")
+
     # এডমিন ডিপোজিট অনুমোদন একবারই
     code, r = call("/api/deposit/create",
                    {"method": "nagad", "amount": 50, "trx_id": "TRXMANUAL1"}, demo(222))

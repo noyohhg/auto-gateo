@@ -49,8 +49,65 @@ public final class Sender {
                 && !p.getString("secret", "").isEmpty();
     }
 
+    // ------------------------------------------------------------ নম্বর
+    // নম্বর শুধু App-এর ভিতরেই add/edit/delete হয়, প্রতি method-এ একাধিক।
+    // prefs-এ "numbers_json" = {"bkash":[...],"nagad":[...],"rocket":[...]}
+    public static JSONObject numbers(Context ctx) {
+        JSONObject out = new JSONObject();
+        try {
+            JSONObject saved = new JSONObject(
+                    prefs(ctx).getString("numbers_json", "{}"));
+            for (String m : new String[]{"bkash", "nagad", "rocket"}) {
+                JSONArray arr = saved.optJSONArray(m);
+                if (arr == null) {
+                    arr = new JSONArray();
+                    // পুরনো version-এর একক নম্বর থাকলে সেটাই প্রথম নম্বর
+                    String old = prefs(ctx).getString(m, "");
+                    if (!old.isEmpty()) arr.put(old);
+                }
+                out.put(m, arr);
+            }
+        } catch (JSONException e) {
+            try {
+                out.put("bkash", new JSONArray());
+                out.put("nagad", new JSONArray());
+                out.put("rocket", new JSONArray());
+            } catch (JSONException ignored) {
+            }
+        }
+        return out;
+    }
+
+    public static void saveNumbers(Context ctx, JSONObject numbers) {
+        SharedPreferences.Editor e = prefs(ctx).edit()
+                .putString("numbers_json", numbers.toString());
+        // পুরনো একক নম্বরের জায়গাতেও প্রথম নম্বরটা রাখি (phoneFor-এর জন্য)
+        for (String m : new String[]{"bkash", "nagad", "rocket"}) {
+            JSONArray arr = numbers.optJSONArray(m);
+            e.putString(m, arr != null && arr.length() > 0 ? arr.optString(0) : "");
+        }
+        e.apply();
+    }
+
     public static String phoneFor(Context ctx, String method) {
-        return prefs(ctx).getString(method, "");
+        JSONArray arr = numbers(ctx).optJSONArray(method);
+        return arr != null && arr.length() > 0 ? arr.optString(0) : "";
+    }
+
+    /** নম্বরের list server-এ sync করে (background thread-এ ডাকুন)।
+     *  প্রথম নম্বরটাই কাস্টমার payment page-এ দেখবে। */
+    public static String syncNumbers(Context ctx) {
+        if (!isConfigured(ctx)) {
+            return "💾 নম্বর ফোনে সেভ হয়েছে — Server URL + Secret Key বসালে server-এও যাবে";
+        }
+        JSONObject resp = post(ctx, "/api/sms/numbers", numbers(ctx));
+        if (resp == null) {
+            return "💾 নম্বর ফোনে সেভ হয়েছে, server-এ পাঠানো যায়নি — ইন্টারনেট দেখে আবার সেভ করুন";
+        }
+        if (resp.optBoolean("ok")) {
+            return resp.optString("msg", "✅ নম্বর সেভ হয়েছে");
+        }
+        return "⚠️ " + resp.optString("error", "নম্বর সেভ হয়নি");
     }
 
     // ------------------------------------------------------------ queue/history

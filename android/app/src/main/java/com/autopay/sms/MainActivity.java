@@ -2,6 +2,7 @@ package com.autopay.sms;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -72,7 +73,11 @@ public class MainActivity extends Activity {
     private TextView statDeposit, statVerifyTaka, statMissTaka;
     private TextView histSummary, homeEmpty, histEmpty;
     private LinearLayout homeList, histList;
-    private EditText serverEt, secretEt, bkashEt, nagadEt, rocketEt;
+    private EditText serverEt, secretEt;
+    private LinearLayout numbersBox, permCard;
+    private TextView permStatusTv;
+    private final String[] methods = {"bkash", "nagad", "rocket"};
+    private final EditText[] addNumberEts = new EditText[3];
     private EditText manualPasteEt, manualTrxEt, manualAmountEt;
     private Button chipBkash, chipNagad, chipRocket;
     private Switch enabledSw;
@@ -264,6 +269,18 @@ public class MainActivity extends Activity {
         btnRow.addView(smallButton("🔄 বাকি পাঠান", v -> retry()));
         statusCard.addView(btnRow);
         page.addView(statusCard);
+
+        // SMS permission না থাকলে বড় সতর্ক card — এক tap-এ permission
+        permCard = cardBox(18);
+        permCard.setBackground(rounded(RED_BG, 18));
+        TextView permWarn = text("⚠️ SMS permission দেওয়া হয়নি — permission ছাড়া "
+                + "টাকা আসার SMS ধরা যাবে না, অটো verify হবে না।", 13.5f, RED, true);
+        permWarn.setLineSpacing(0, 1.3f);
+        permCard.addView(permWarn);
+        permCard.addView(bigButton("📩 SMS permission দিন", v -> askSmsPermission()));
+        permCard.addView(smallButton("⚙️ ফোনের Settings থেকে দিন",
+                v -> showPermissionSteps()));
+        page.addView(permCard);
 
         page.addView(sectionTitle("পেমেন্টের খবর"));
         page.addView(filterRow());
@@ -509,7 +526,7 @@ public class MainActivity extends Activity {
         pnames.setOrientation(LinearLayout.VERTICAL);
         pnames.setPadding(dp(12), 0, 0, 0);
         pnames.addView(text("AutoPay Pay", 17, INK, true));
-        pnames.addView(text("SMS App v3.0 · " + Build.MODEL, 12, MUTED, false));
+        pnames.addView(text("SMS App v3.2 \u00b7 " + Build.MODEL, 12, MUTED, false));
         prow.addView(pnames);
         prof.addView(prow);
         page.addView(prof);
@@ -528,21 +545,31 @@ public class MainActivity extends Activity {
 
         page.addView(sectionTitle("📱 আমার অটোপে নম্বর"));
         LinearLayout numbers = cardBox(20);
-        numbers.addView(numberLabel("বিকাশ নম্বর", BKASH));
-        bkashEt = field("01XXXXXXXXX", InputType.TYPE_CLASS_PHONE);
-        numbers.addView(bkashEt);
-        numbers.addView(numberLabel("নগদ নম্বর", NAGAD));
-        nagadEt = field("01XXXXXXXXX", InputType.TYPE_CLASS_PHONE);
-        numbers.addView(nagadEt);
-        numbers.addView(numberLabel("রকেট নম্বর", ROCKET));
-        rocketEt = field("01XXXXXXXXX", InputType.TYPE_CLASS_PHONE);
-        numbers.addView(rocketEt);
-        numbers.addView(text("যেই নম্বরে টাকা আসবে, সেই নম্বরের SMS এই ফোনেই আসতে হবে। "
-                + "মিনি অ্যাপের সেটিংসেও একই নম্বর রাখুন।", 12, MUTED, false));
+        numbers.addView(text("নম্বর শুধু এই App-এর ভিতরেই add/edit/delete হবে — "
+                + "মিনি অ্যাপে বসাতে হবে না। বিকাশ/নগদ/রকেটে একাধিক নম্বরও রাখা যাবে। "
+                + "প্রতি method-এর প্রথম নম্বরটা কাস্টমার পেমেন্ট পেজে দেখবে।",
+                12.5f, MUTED, false));
+        numbersBox = new LinearLayout(this);
+        numbersBox.setOrientation(LinearLayout.VERTICAL);
+        numbers.addView(numbersBox);
         page.addView(numbers);
 
+        page.addView(sectionTitle("📩 SMS permission"));
+        LinearLayout perm = cardBox(20);
+        permStatusTv = text("", 13.5f, INK, true);
+        permStatusTv.setLineSpacing(0, 1.3f);
+        perm.addView(permStatusTv);
+        perm.addView(bigButton("📩 SMS permission দিন", v -> askSmsPermission()));
+        perm.addView(smallButton("⚙️ Settings থেকে permission দিন",
+                v -> showPermissionSteps()));
+        perm.addView(text("Allow চাপার জায়গা না এলে / ধূসর হয়ে থাকলে: ফোনের "
+                + "Settings → Apps → AutoPay SMS → উপরের ডানদিকের ⋮ → "
+                + "“Allow restricted settings” → তারপর Permissions → SMS → Allow করুন। "
+                + "Xiaomi/Redmi ফোনে আরও: Settings → Apps → AutoPay SMS → Autostart ON করুন।",
+                12.5f, MUTED, false));
+        page.addView(perm);
+
         page.addView(bigButton("💾 সেভ করুন", v -> save()));
-        page.addView(smallButton("📩 SMS permission দিন", v -> askSmsPermission()));
         page.addView(smallButton("🔋 ব্যাটারি সাশ্রয় বন্ধ করুন", v -> askBattery()));
         page.addView(smallButton("✅ সংযোগ পরীক্ষা করুন", v -> ping()));
 
@@ -550,9 +577,11 @@ public class MainActivity extends Activity {
         LinearLayout guide = cardBox(20);
         TextView g = text("১. Telegram বটের মিনি অ্যাপ → API পেজ থেকে Server URL আর "
                 + "আপনার SMS Secret Key কপি করে উপরে বসান।\n"
-                + "২. নিজের বিকাশ/নগদ/রকেট নম্বর বসান, “সেভ করুন” চাপ দিন।\n"
+                + "২. এই পেজে নিজের বিকাশ/নগদ/রকেট নম্বর যোগ করুন (একাধিকও পারবেন, "
+                + "✏️ দিয়ে বদল, 🗑️ দিয়ে delete)। নম্বর মিনি অ্যাপে বসাতে হবে না।\n"
                 + "৩. হোমের অটো পাঠানো switch ON করুন।\n"
-                + "৪. “SMS permission দিন” → Allow করুন।\n"
+                + "৪. “SMS permission দিন” → Allow করুন। Allow না এলে উপরের "
+                + "restricted settings ধাপ অনুসরণ করুন।\n"
                 + "৫. “ব্যাটারি সাশ্রয় বন্ধ করুন” → Allow করুন, না হলে ফোন "
                 + "App বন্ধ করে দিতে পারে।\n"
                 + "৬. “সংযোগ পরীক্ষা” — ✅ আসলেই setup শেষ, উপরে “✓ সংযুক্ত” দেখাবে।\n"
@@ -572,15 +601,188 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    // ============================================================ নম্বর manager
+    /** বিকাশ/নগদ/রকেট — প্রতিটার সব নম্বর, add/edit/deleteসহ। */
+    private void refreshNumbers() {
+        if (numbersBox == null) {
+            return;
+        }
+        numbersBox.removeAllViews();
+        JSONObject all = Sender.numbers(this);
+        int[] colors = {BKASH, NAGAD, ROCKET};
+        for (int mi = 0; mi < methods.length; mi++) {
+            final String method = methods[mi];
+            numbersBox.addView(numberLabel(
+                    SmsParser.methodBn(method) + " নম্বর", colors[mi]));
+            JSONArray arr = all.optJSONArray(method);
+            if (arr == null || arr.length() == 0) {
+                numbersBox.addView(text("এখনো নম্বর যোগ করা হয়নি", 12.5f, MUTED, false));
+            } else {
+                for (int i = 0; i < arr.length(); i++) {
+                    final int idx = i;
+                    final String num = arr.optString(i);
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(dp(12), dp(6), dp(6), dp(6));
+                    row.setBackground(rounded(CHIP_BG, 12));
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT);
+                    rlp.setMargins(0, dp(3), 0, dp(3));
+                    row.setLayoutParams(rlp);
+                    TextView nt = text(num + (idx == 0 ? "  ⭐ প্রথম" : ""),
+                            14.5f, INK, true);
+                    nt.setLayoutParams(new LinearLayout.LayoutParams(0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                    row.addView(nt);
+                    row.addView(iconButton("✏️", v -> editNumber(method, idx, num)));
+                    row.addView(iconButton("🗑️", v -> deleteNumber(method, idx, num)));
+                    numbersBox.addView(row);
+                }
+            }
+            LinearLayout addRow = new LinearLayout(this);
+            addRow.setOrientation(LinearLayout.HORIZONTAL);
+            addRow.setGravity(Gravity.CENTER_VERTICAL);
+            EditText et = field("নতুন " + SmsParser.methodBn(method) + " নম্বর 01XXXXXXXXX",
+                    InputType.TYPE_CLASS_PHONE);
+            et.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            addNumberEts[mi] = et;
+            addRow.addView(et);
+            Button addBtn = new Button(this);
+            addBtn.setText("➕ যোগ");
+            addBtn.setTextSize(13f);
+            addBtn.setTextColor(Color.WHITE);
+            addBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            addBtn.setAllCaps(false);
+            addBtn.setBackground(rounded(colors[mi], 12));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(46));
+            blp.setMargins(dp(8), 0, 0, 0);
+            addBtn.setLayoutParams(blp);
+            addBtn.setOnClickListener(v -> addNumber(method, et));
+            addRow.addView(addBtn);
+            numbersBox.addView(addRow);
+        }
+    }
+
+    private Button iconButton(String s, View.OnClickListener click) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setTextSize(15f);
+        b.setAllCaps(false);
+        b.setBackground(rounded(Color.WHITE, 10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(40));
+        lp.setMargins(dp(4), 0, 0, 0);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(click);
+        return b;
+    }
+
+    /** নম্বর পরিষ্কার করে: +8801... -> 01...; ভুল হলে ""। */
+    private String cleanNumber(String raw) {
+        String d = raw == null ? "" : raw.replaceAll("\\D", "");
+        if (d.startsWith("880") && d.length() > 11) {
+            d = d.substring(2);
+        }
+        return d.length() >= 11 && d.length() <= 12 && d.startsWith("01") ? d : "";
+    }
+
+    private void addNumber(String method, EditText et) {
+        String num = cleanNumber(et.getText().toString());
+        if (num.isEmpty()) {
+            toast("⚠️ ঠিক নম্বর বসান (01 দিয়ে শুরু, ১১ সংখ্যা)");
+            return;
+        }
+        JSONObject all = Sender.numbers(this);
+        JSONArray arr = all.optJSONArray(method);
+        for (int i = 0; i < arr.length(); i++) {
+            if (num.equals(arr.optString(i))) {
+                toast("⚠️ এই নম্বর আগেই যোগ করা আছে");
+                return;
+            }
+        }
+        arr.put(num);
+        saveNumbersAndSync(all);
+        et.setText("");
+    }
+
+    private void editNumber(String method, int idx, String oldNum) {
+        EditText et = field("01XXXXXXXXX", InputType.TYPE_CLASS_PHONE);
+        et.setText(oldNum);
+        et.setSelection(oldNum.length());
+        new AlertDialog.Builder(this)
+                .setTitle("✏️ " + SmsParser.methodBn(method) + " নম্বর বদলান")
+                .setView(et)
+                .setPositiveButton("💾 সেভ", (d, w) -> {
+                    String num = cleanNumber(et.getText().toString());
+                    if (num.isEmpty()) {
+                        toast("⚠️ ঠিক নম্বর বসান (01 দিয়ে শুরু, ১১ সংখ্যা)");
+                        return;
+                    }
+                    JSONObject all = Sender.numbers(this);
+                    JSONArray arr = all.optJSONArray(method);
+                    JSONArray out = new JSONArray();
+                    for (int i = 0; i < arr.length(); i++) {
+                        out.put(i == idx ? num : arr.optString(i));
+                    }
+                    try {
+                        all.put(method, out);
+                    } catch (Exception ignored) {
+                    }
+                    saveNumbersAndSync(all);
+                })
+                .setNegativeButton("বাতিল", null)
+                .show();
+    }
+
+    private void deleteNumber(String method, int idx, String num) {
+        new AlertDialog.Builder(this)
+                .setTitle("🗑️ নম্বর delete করবেন?")
+                .setMessage(SmsParser.methodBn(method) + " নম্বর " + num
+                        + " মুছে যাবে। কাস্টমার আর এই নম্বর দেখবে না।")
+                .setPositiveButton("🗑️ Delete", (d, w) -> {
+                    JSONObject all = Sender.numbers(this);
+                    JSONArray arr = all.optJSONArray(method);
+                    JSONArray out = new JSONArray();
+                    for (int i = 0; i < arr.length(); i++) {
+                        if (i != idx) {
+                            out.put(arr.optString(i));
+                        }
+                    }
+                    try {
+                        all.put(method, out);
+                    } catch (Exception ignored) {
+                    }
+                    saveNumbersAndSync(all);
+                })
+                .setNegativeButton("বাতিল", null)
+                .show();
+    }
+
+    private void saveNumbersAndSync(JSONObject all) {
+        // আগে ফোনে সেভ (server/secret পরে বসালেও নম্বর থাকবে), তারপর sync
+        saveQuiet();
+        Sender.saveNumbers(this, all);
+        refreshNumbers();
+        toast("⏳ নম্বর সেভ হচ্ছে…");
+        new Thread(() -> {
+            String msg = Sender.syncNumbers(getApplicationContext());
+            runOnUiThread(() -> {
+                toast(msg);
+                refreshAll();
+            });
+        }).start();
+    }
+
     // ============================================================ কাজ
     private void loadPrefs() {
         SharedPreferences p = Sender.prefs(this);
         serverEt.setText(p.getString("server", ""));
         secretEt.setText(p.getString("secret", ""));
-        bkashEt.setText(p.getString("bkash", ""));
-        nagadEt.setText(p.getString("nagad", ""));
-        rocketEt.setText(p.getString("rocket", ""));
         enabledSw.setChecked(p.getBoolean("enabled", false));
+        refreshNumbers();
         setManualMethod("bkash");
         setFilter("all");
     }
@@ -596,23 +798,19 @@ public class MainActivity extends Activity {
             toast("⚠️ Secret Key বসান (মিনি অ্যাপের API পেজে আছে)");
             return;
         }
-        String bkash = bkashEt.getText().toString().trim();
-        String nagad = nagadEt.getText().toString().trim();
-        String rocket = rocketEt.getText().toString().trim();
-        if (bkash.isEmpty() && nagad.isEmpty() && rocket.isEmpty()) {
-            toast("⚠️ অন্তত একটা নিজের নম্বর বসান");
-            return;
-        }
         Sender.prefs(this).edit()
                 .putString("server", server)
                 .putString("secret", secret)
-                .putString("bkash", bkash)
-                .putString("nagad", nagad)
-                .putString("rocket", rocket)
                 .putBoolean("enabled", enabledSw.isChecked())
                 .apply();
-        toast("✅ সেভ হয়েছে");
-        refreshAll();
+        toast("⏳ সেভ হচ্ছে…");
+        new Thread(() -> {
+            String msg = Sender.syncNumbers(getApplicationContext());
+            runOnUiThread(() -> {
+                toast(msg);
+                refreshAll();
+            });
+        }).start();
     }
 
     private void saveQuiet() {
@@ -622,9 +820,6 @@ public class MainActivity extends Activity {
             Sender.prefs(this).edit()
                     .putString("server", server)
                     .putString("secret", secret)
-                    .putString("bkash", bkashEt.getText().toString().trim())
-                    .putString("nagad", nagadEt.getText().toString().trim())
-                    .putString("rocket", rocketEt.getText().toString().trim())
                     .apply();
         }
     }
@@ -637,19 +832,70 @@ public class MainActivity extends Activity {
     private void askSmsPermission() {
         if (hasSmsPermission()) {
             toast("✅ SMS permission আগেই দেওয়া আছে");
+            refreshAll();
             return;
         }
-        requestPermissions(new String[]{Manifest.permission.RECEIVE_SMS}, REQ_SMS);
+        boolean askedBefore = Sender.prefs(this).getBoolean("perm_asked", false);
+        boolean canAskAgain = !askedBefore
+                || shouldShowRequestPermissionRationale(Manifest.permission.RECEIVE_SMS);
+        if (Build.VERSION.SDK_INT >= 23 && canAskAgain) {
+            Sender.prefs(this).edit().putBoolean("perm_asked", true).apply();
+            requestPermissions(new String[]{
+                    Manifest.permission.RECEIVE_SMS,
+                    Manifest.permission.READ_SMS}, REQ_SMS);
+        } else {
+            // আর dialog আসবে না (restricted settings / আগেই বন্ধ করা) —
+            // ধাপ দেখিয়ে সরাসরি Settings-এ নিয়ে যাই
+            showPermissionSteps();
+        }
+    }
+
+    /** Android 13+ restricted settings-সহ permission দেওয়ার পুরো ধাপ। */
+    private void showPermissionSteps() {
+        if (hasSmsPermission()) {
+            toast("✅ SMS permission আগেই দেওয়া আছে");
+            refreshAll();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("📩 SMS permission দিন")
+                .setMessage("ধাপগুলো করুন:\n\n"
+                        + "১. নিচের “Settings খুলুন” চাপ দিন।\n"
+                        + "২. Permissions → SMS → Allow করুন।\n\n"
+                        + "SMS অপশন ধূসর/বন্ধ থাকলে (Android 13+ restricted settings):\n"
+                        + "৩. Settings পেজের উপরের ডানদিকের ⋮ চাপ দিন।\n"
+                        + "৪. “Allow restricted settings” চাপ দিয়ে ফোনের PIN/প্যাটার্ন দিন।\n"
+                        + "৫. তারপর Permissions → SMS → Allow করুন।\n\n"
+                        + "Xiaomi/Redmi হলে আরও: Autostart ON করুন, "
+                        + "Battery saver-এ “No restrictions” দিন।\n\n"
+                        + "হয়ে গেলে App-এ ফিরে আসুন — উপরে “✓ সংযুক্ত” দেখাবে।")
+                .setPositiveButton("⚙️ Settings খুলুন", (d, w) -> openAppSettings())
+                .setNegativeButton("পরে করবো", null)
+                .show();
+    }
+
+    private void openAppSettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            toast("ফোনের Settings → Apps → AutoPay SMS খুলুন");
+        }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
         if (code == REQ_SMS) {
-            toast(hasSmsPermission()
-                    ? "✅ SMS permission পাওয়া গেছে"
-                    : "⚠️ Permission না দিলে SMS পড়া যাবে না");
-            refreshAll();
+            if (hasSmsPermission()) {
+                toast("✅ SMS permission পাওয়া গেছে");
+                refreshAll();
+            } else {
+                // dialog-এ Allow হয়নি — restricted settings ধাপ দেখাই
+                showPermissionSteps();
+                refreshAll();
+            }
         }
     }
 
@@ -702,6 +948,15 @@ public class MainActivity extends Activity {
         int pending = Sender.pendingCount(this);
         boolean live = on && perm && conf;
 
+        if (permCard != null) {
+            permCard.setVisibility(perm ? View.GONE : View.VISIBLE);
+        }
+        if (permStatusTv != null) {
+            permStatusTv.setText(perm
+                    ? "✅ SMS permission দেওয়া আছে — টাকা আসার SMS ধরা যাবে"
+                    : "❌ SMS permission দেওয়া হয়নি — নিচের বাটনে চাপ দিয়ে Allow করুন");
+            permStatusTv.setTextColor(perm ? GREEN : RED);
+        }
         connectPill.setText(live ? "✓ সংযুক্ত" : "○ সংযুক্ত নয়");
         connectPill.setTextColor(live ? Color.WHITE : MUTED);
         connectPill.setBackground(rounded(live ? BLUE : Color.WHITE, 22));

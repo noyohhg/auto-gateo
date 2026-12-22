@@ -167,8 +167,8 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
         <b>Setup ধাপ:</b><br>
         ১. উপরের বাটনে App ডাউনলোড করে ফোনে install করুন (Android)।<br>
         ২. App খুলে Server URL আর উপরের Secret Key বসান।<br>
-        ৩. নিজের বিকাশ/নগদ/রকেট নম্বর বসান (সেটিংস পেজেও একই নম্বর রাখুন)।<br>
-        ৪. “SMS permission দিন” চাপ দিয়ে Allow করুন, তারপর চালু switch ON করুন।<br>
+        ৩. App-এর প্রোফাইল পেজে নিজের বিকাশ/নগদ/রকেট নম্বর যোগ করুন — নম্বর শুধু App-এই add/edit/delete হবে, এখানে বসাতে হবে না।<br>
+        ৪. “SMS permission দিন” চাপ দিয়ে Allow করুন। Allow না হলে App-এর ভিতরে দেওয়া ধাপ অনুসরণ করুন (Settings → Apps → AutoPay SMS → ⋮ → Allow restricted settings), তারপর চালু switch ON করুন।<br>
         ৫. “সংযোগ পরীক্ষা” চাপ দিন — ✅ আসলেই setup শেষ।<br>
         ⚠️ Secret Key কাউকে দেবেন না, এটা শুধু আপনার নিজের App-এর জন্য।
       </div>
@@ -180,12 +180,11 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
     <div class="card">
       <b>⚙️ আমার সেটিংস</b>
       <label class="f">ব্র্যান্ডের নাম</label><input id="setBrand" placeholder="আপনার শপের নাম">
-      <label class="f">বিকাশ নম্বর</label><input id="setBkash" inputmode="tel" placeholder="01XXXXXXXXX">
-      <label class="f">নগদ নম্বর</label><input id="setNagad" inputmode="tel" placeholder="01XXXXXXXXX">
-      <label class="f">রকেট নম্বর</label><input id="setRocket" inputmode="tel" placeholder="01XXXXXXXXX">
       <div style="height:13px"></div>
       <button class="btn" onclick="saveSettings()">💾 সেভ করুন</button>
-      <div class="mut" style="margin-top:8px">এই নম্বরগুলোতেই আপনার কাস্টমার পেমেন্ট পাঠাবে।</div>
+      <label class="f">📱 আমার পেমেন্ট নম্বর (শুধু দেখা যাবে)</label>
+      <div id="myNumbers" class="mut" style="line-height:1.8">—</div>
+      <div class="mut" style="margin-top:8px">নম্বর add/edit/delete শুধু <b>SMS App</b>-এর ভিতরে হবে (প্রোফাইল পেজে)। App-এ নম্বর বসালেই এখানে আর কাস্টমারের পেমেন্ট পেজে নিজে নিজে চলে আসবে।</div>
     </div>
     <div class="card" id="adminEntry" style="display:none">
       <b>👑 এডমিন</b>
@@ -289,8 +288,10 @@ function render(){
      <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div></div>`).join("")
     : '<div class="empty">এখনো কোনো লেনদেন নেই</div>';
   renderPlans(); renderDeposit(); renderApi();
-  $("setBrand").value = u.brand_name || ""; $("setBkash").value = u.bkash || "";
-  $("setNagad").value = u.nagad || ""; $("setRocket").value = u.rocket || "";
+  $("setBrand").value = u.brand_name || "";
+  const nums = u.numbers || {};
+  $("myNumbers").innerHTML = ["bkash","nagad","rocket"].map(m =>
+    `<b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
   $("adminEntry").style.display = u.is_admin ? "block" : "none";
 }
 function planPrice(p){ return p==="free" ? 0 : Number(state.settings[`plan_${p}_${cycle}`] || 0); }
@@ -364,8 +365,7 @@ async function regenKey(){
   const r = await api("/api/brand/regenerate"); toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
 }
 async function saveSettings(){
-  const r = await api("/api/settings/save", {brand_name:$("setBrand").value, bkash:$("setBkash").value,
-    nagad:$("setNagad").value, rocket:$("setRocket").value});
+  const r = await api("/api/settings/save", {brand_name:$("setBrand").value});
   toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
 }
 /* ---------------- admin ---------------- */
