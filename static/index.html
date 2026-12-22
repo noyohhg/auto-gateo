@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AutoPay BD</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%230a9d4d'/%3E%3Cpath d='M27.5 9 15 26.5h7.2L19.8 39 33 21h-7.4z' fill='white'/%3E%3C/svg%3E">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -13,10 +14,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .app{max-width:520px;margin:0 auto;padding:0 13px}
-.topbar{display:flex;align-items:center;gap:9px;padding:13px 2px 10px}
-.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:18px;background:linear-gradient(135deg,#12c25e,#067a3a);box-shadow:0 4px 12px rgba(10,157,77,.35)}
-.brand{font-size:17px;font-weight:700;line-height:1.1}.brand small{display:block;font-size:10.5px;color:var(--muted);font-weight:500}
-.chip{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--green-d);background:var(--soft);border:1px solid var(--line);padding:3px 9px;border-radius:99px;text-transform:uppercase}
+.topbar{display:flex;align-items:center;gap:10px;padding:13px 13px;margin:12px 0 12px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#0db45a,#067a3a 60%,#056b33);box-shadow:0 10px 24px rgba(6,122,58,.3)}
+.logo{width:42px;height:42px;border-radius:13px;overflow:hidden;flex:none;box-shadow:0 5px 14px rgba(0,0,0,.25);background:#fff}
+.brand{font-size:17px;font-weight:700;line-height:1.1}.brand small{display:block;font-size:10.5px;opacity:.9;font-weight:500}
+.chip{margin-left:auto;font-size:10.5px;font-weight:800;color:#056b33;background:#ffd23e;padding:4px 10px;border-radius:99px;text-transform:uppercase}
 .view{display:none;animation:fade .2s ease}.view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px;box-shadow:var(--shadow);margin-bottom:11px}
@@ -76,12 +77,21 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
 #adminTabs button{font-size:11.5px;padding:7px 1px}
 .btn.small.del{padding:7px 9px}
 .mut{color:var(--muted);font-size:12px}
+.bar{height:9px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0 5px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#12c25e,#067a3a);transition:width .4s}
+.bar.full i{background:linear-gradient(90deg,#f5a623,#e5484d)}
+.badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;letter-spacing:.4px}
+.badge.free{background:#e3f6ea;color:var(--green-d)}.badge.paid{background:#ffd23e;color:#7a5200}
+.plan .meta{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+.plan .meta span{font-size:11px;font-weight:700;background:var(--soft);color:var(--green-d);padding:3px 9px;border-radius:99px}
+.refer{background:linear-gradient(135deg,#fff7e0,#fff);border:1.5px solid #ffe1a1}
+.join-gate{text-align:center;padding:22px 15px}.join-gate .big{font-size:42px}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="logo">⚡</div>
+    <div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".55" stop-color="#0a9d4d"/><stop offset="1" stop-color="#056b33"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lga)"/><circle cx="24" cy="24" r="15.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4"/><path d="M27.5 9 15 26.5h7.2L19.8 39 33 21h-7.4z" fill="#fff"/><circle cx="36.5" cy="11.5" r="4.6" fill="#ffd23e"/><text x="36.5" y="15" font-size="8" font-weight="800" text-anchor="middle" fill="#7a5200">৳</text></svg></div>
     <div class="brand"><span id="siteName">AutoPay BD</span><small id="userLine">লোড হচ্ছে…</small></div>
     <span class="chip" id="planChip">FREE</span>
   </div>
@@ -90,6 +100,16 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
     <div style="height:12px"></div>
     <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
     <div class="mut app-dl-note" style="margin-top:7px">Android ফোনের জন্য · এক tap-এই নামবে</div>
+  </div>
+
+  <div id="joinGate" class="card join-gate" style="display:none">
+    <div class="big">📢</div>
+    <h3 style="margin:6px 0">আগে চ্যানেলে জয়েন করুন</h3>
+    <div class="mut" id="joinText">চ্যানেলে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না।</div>
+    <div style="height:13px"></div>
+    <a id="joinLink" class="btn" href="#" target="_blank" rel="noopener" style="text-decoration:none">📢 চ্যানেলে জয়েন করুন</a>
+    <div style="height:9px"></div>
+    <button class="btn ghost" onclick="load()">✅ জয়েন করেছি, আবার দেখুন</button>
   </div>
 
   <!-- HOME -->
@@ -107,6 +127,8 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
     </div>
     <button class="btn" onclick="go('deposit')">➕ ডিপোজিট করুন</button>
     <div style="height:11px"></div>
+    <div class="card" id="usageCard"></div>
+    <div class="card refer" id="referCard" style="display:none"></div>
     <div class="card appcard">
       <b>📱 SMS App — অটো যাচাই</b>
       <div class="mut" style="margin-top:5px">যেই ফোনে বিকাশ/নগদ/রকেটের SMS আসে, সেই ফোনে App বসালেই পেমেন্ট নিজে নিজে যাচাই হয়ে যাবে।</div>
@@ -120,10 +142,8 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
 
   <!-- PLAN -->
   <section class="view" id="v-plan">
-    <div class="toggle">
-      <button id="cyMonth" class="on" onclick="setCycle('month')">মাসিক</button>
-      <button id="cyYear" onclick="setCycle('year')">বার্ষিক</button>
-    </div>
+    <h3 class="sec">👑 প্ল্যান বেছে নিন</h3>
+    <div class="mut" style="margin:0 2px 10px">লিমিট শেষ হলে যাচাই বন্ধ হয়ে যাবে — তখন আবার প্যাকেজ কিনলেই চালু হবে।</div>
     <div id="planList"></div>
   </section>
 
@@ -270,24 +290,74 @@ function render(){
   $("myNumbers").innerHTML = ["bkash","nagad","rocket"].map(m =>
     `<b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
   $("adminEntry").style.display = u.is_admin ? "block" : "none";
+  renderUsage(); renderRefer(); renderJoin();
 }
-function planPrice(p){ return p ? Number(cycle==="year" ? p.price_year : p.price_month) || 0 : 0; }
+function renderJoin(){
+  const j = state.force_join || {};
+  const need = !!j.required;
+  $("joinGate").style.display = need ? "block" : "none";
+  $("nav").style.display = need ? "none" : "flex";
+  if (need){
+    document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+    if (j.link) $("joinLink").href = j.link;
+    $("joinText").textContent = (j.channel ? j.channel + " চ্যানেলে" : "চ্যানেলে") +
+      " জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। জয়েন করে নিচের বাটন চাপুন।";
+  }
+}
+function renderUsage(){
+  const use = state.usage || {};
+  const unlim = !use.limit;
+  const pct = unlim ? 100 : Math.min(100, use.used / use.limit * 100);
+  $("usageCard").innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px"><b>🧾 লেনদেন লিমিট</b>
+      <span class="badge ${use.is_paid?"paid":"free"}" style="margin-left:auto">${use.is_paid?"PAID":"FREE"}</span></div>
+    <div class="bar ${use.exhausted?"full":""}"><i style="width:${pct}%"></i></div>
+    <div class="mut">${unlim ? "♾️ আনলিমিটেড লেনদেন · এখন পর্যন্ত " + use.used + "টা যাচাই হয়েছে"
+      : "ব্যবহার " + use.used + " / " + use.limit + "টা · বাকি " + use.left + "টা"}
+      ${use.expires ? " · মেয়াদ " + new Date(use.expires*1000).toLocaleDateString("bn-BD") : ""}</div>
+    ${use.exhausted ? '<div style="height:9px"></div><button class="btn red" onclick="go(\'plan\')">⛔ লিমিট শেষ — আগে প্ল্যান কিনুন</button>' : ""}`;
+}
+function renderRefer(){
+  const r = state.refer || {};
+  if (!r.on || !r.link){ $("referCard").style.display = "none"; return; }
+  $("referCard").style.display = "block";
+  $("referCard").innerHTML = `
+    <b>🎁 রেফার করে আয় করুন</b>
+    <div class="mut" style="margin-top:5px">বন্ধু আপনার লিংকে এসে প্ল্যান কিনলে আপনি <b>${esc(r.percent)}%</b> বোনাস পাবেন, সরাসরি ব্যালেন্সে।</div>
+    <code style="background:#7a5200;color:#ffe9a8">${esc(r.link)}</code>
+    <div style="display:flex;gap:8px">
+      <button class="btn small" style="background:linear-gradient(135deg,#f5a623,#e8890c)" onclick="copyText(state.refer.link)">📋 লিংক কপি</button>
+      <button class="btn small ghost" onclick="shareRefer()">↗️ শেয়ার করুন</button>
+    </div>
+    <div class="mut" style="margin-top:8px">👥 রেফারে এসেছে ${r.count} জন · 🎁 মোট বোনাস ${tk(r.earned)}</div>`;
+}
+function shareRefer(){
+  const link = state.refer.link;
+  const url = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+    "&text=" + encodeURIComponent("⚡ AutoPay BD — বিকাশ/নগদ/রকেট অটো পেমেন্ট যাচাই");
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+}
+function planPrice(p){ return p && p.is_paid ? Number(p.price_month) || 0 : 0; }
 function renderPlans(){
   const plans = (state.plans && state.plans.length) ? state.plans : [];
   $("planList").innerHTML = plans.length ? plans.map(p => `
     <div class="card plan ${state.user.plan===p.slug?"sel":""}">
       ${state.user.plan===p.slug?'<span class="pill tag">চলমান</span>':""}
-      <b>${esc(p.name)}</b>
-      <div class="price">${tk(planPrice(p))}<small class="mut"> / ${cycle==="month"?"মাস":"বছর"}</small></div>
+      <b>${esc(p.name)}</b> <span class="badge ${p.is_paid?"paid":"free"}">${p.is_paid?"PAID":"FREE"}</span>
+      <div class="price">${p.is_paid ? tk(planPrice(p)) : "ফ্রি"}<small class="mut"> / ${p.days ? p.days + " দিন" : "আজীবন"}</small></div>
+      <div class="meta">
+        <span>🧾 ${p.txn_limit ? p.txn_limit + "টা লেনদেন" : "♾️ আনলিমিটেড লেনদেন"}</span>
+        <span>📅 ${p.days ? p.days + " দিন" : "আজীবন"}</span>
+      </div>
+      ${p.note ? `<div class="mut">📝 ${esc(p.note)}</div>` : ""}
       <ul>${String(p.features||"").split("\n").filter(Boolean).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
       <button class="btn ${state.user.plan===p.slug?"ghost":""}" onclick="buyPlan('${esc(p.slug)}')">
-        ${state.user.plan===p.slug?"মেয়াদ বাড়ান":"প্ল্যান কিনুন"}</button>
+        ${state.user.plan===p.slug ? (p.is_paid ? "আবার কিনুন / মেয়াদ বাড়ান" : "চলমান প্ল্যান") : (p.is_paid ? "প্ল্যান কিনুন" : "ফ্রি চালু করুন")}</button>
     </div>`).join("") : '<div class="card empty">এখন কোনো প্ল্যান নেই</div>';
 }
-function setCycle(c){ cycle=c; $("cyMonth").classList.toggle("on",c==="month");
-  $("cyYear").classList.toggle("on",c==="year"); renderPlans(); }
+function setCycle(c){ cycle=c; renderPlans(); }
 async function buyPlan(p){
-  const r = await api("/api/plan/buy", {plan:p, cycle});
+  const r = await api("/api/plan/buy", {plan:p});
   toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
 }
 function renderDeposit(){

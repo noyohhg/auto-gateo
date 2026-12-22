@@ -16,7 +16,7 @@ button{cursor:pointer;border:0;background:none}
 .app{max-width:640px;margin:0 auto;padding:0 13px 26px}
 .sidebar{position:fixed;left:0;top:0;bottom:0;width:232px;background:linear-gradient(180deg,#0db45a,#056b33);color:#fff;z-index:95;padding:16px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:4px 0 22px rgba(6,80,40,.28);transition:transform .25s ease;overflow-y:auto}
 .side-brand{display:flex;align-items:center;gap:9px;padding:4px 6px 14px;border-bottom:1px solid rgba(255,255,255,.25);margin-bottom:12px}
-.side-brand .logo{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:19px;flex:none}
+.side-brand .logo{width:42px;height:42px;border-radius:13px;overflow:hidden;flex:none;background:#fff;box-shadow:0 5px 14px rgba(0,0,0,.25)}
 .side-brand b{font-size:15px;display:block;line-height:1.2}.side-brand small{font-size:10.5px;opacity:.9}
 .side-label{font-size:10.5px;font-weight:700;letter-spacing:.4px;opacity:.85;padding:2px 8px 7px}
 .side-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:#e6f8ec;font-size:13.5px;font-weight:600;padding:10px 11px;border-radius:12px;margin-bottom:4px;line-height:1.2}
@@ -72,6 +72,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--green)}
 .bars span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);white-space:nowrap}
 .search{display:flex;gap:8px}.search input{flex:1}
 .mut{color:var(--muted);font-size:12px}
+.badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px}
+.badge.free{background:#e3f6ea;color:var(--green-d)}.badge.paid{background:#ffd23e;color:#7a5200}
+.seg{display:flex;background:var(--soft);border-radius:99px;padding:3px;margin:6px 0 2px}
+.seg button{flex:1;padding:9px;border-radius:99px;font-weight:800;font-size:13px;color:var(--muted)}
+.seg button.on{background:var(--green);color:#fff}
+.seg button.on.paid{background:linear-gradient(135deg,#f5a623,#e8890c)}
 .view{display:none;animation:fade .2s ease}.view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
 .modal{position:fixed;inset:0;background:rgba(10,30,18,.55);z-index:100;display:none;align-items:flex-end;justify-content:center}
@@ -156,7 +162,7 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11
 
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
 <aside class="sidebar" id="nav">
-  <div class="side-brand"><div class="logo">⚡</div>
+  <div class="side-brand"><div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".55" stop-color="#0a9d4d"/><stop offset="1" stop-color="#056b33"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgb)"/><circle cx="24" cy="24" r="15.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4"/><path d="M27.5 9 15 26.5h7.2L19.8 39 33 21h-7.4z" fill="#fff"/><circle cx="36.5" cy="11.5" r="4.6" fill="#ffd23e"/><text x="36.5" y="15" font-size="8" font-weight="800" text-anchor="middle" fill="#7a5200">৳</text></svg></div>
     <div><b>AutoPay BD</b><small>এডমিন প্যানেল</small></div></div>
   <div class="side-label">মেনু</div>
   <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic">📊</span>ড্যাশবোর্ড</button>
@@ -346,8 +352,8 @@ async function loadPlans(){
   $("planList").innerHTML = r.plans.length ? r.plans.map(p => `
     <div class="card">
       <div class="row" style="border:0;padding:0">
-        <div class="main"><b>${esc(p.name)} ${p.active?'<span class="pill">চালু</span>':'<span class="pill bad">বন্ধ</span>'}</b>
-        <small>মাসিক ${tk(p.price_month)} · বার্ষিক ${tk(p.price_year)} · ${p.users} জন ইউজার</small></div>
+        <div class="main"><b>${esc(p.name)} <span class="badge ${p.is_paid?"paid":"free"}">${p.is_paid?"PAID":"FREE"}</span> ${p.active?'<span class="pill">চালু</span>':'<span class="pill bad">বন্ধ</span>'}</b>
+        <small>${p.is_paid?tk(p.price_month):"ফ্রি"} · ${p.days?p.days+" দিন":"আজীবন"} · 🧾 ${p.txn_limit?p.txn_limit+"টা লেনদেন":"♾️ আনলিমিটেড"} · ${p.users} জন ইউজার${p.note?" · 📝 "+esc(p.note):""}</small></div>
       </div>
       <div class="mut" style="margin:7px 0;line-height:1.7">${esc(p.features || "").split("\n").filter(Boolean).map(f=>"✅ "+esc(f)).join("<br>")}</div>
       <div style="display:flex;gap:8px">
@@ -356,32 +362,55 @@ async function loadPlans(){
       </div>
     </div>`).join("") : '<div class="card empty">প্ল্যান নেই</div>';
 }
+let pfPaid = 1;
+function setPfPaid(v){
+  pfPaid = v;
+  $("pfFree").classList.toggle("on", v === 0);
+  $("pfPaidBtn").classList.toggle("on", v === 1);
+  $("pfPriceWrap").style.display = v ? "block" : "none";
+}
 function planForm(id){
   const p = plansCache.find(x => x.id === id) || {};
+  pfPaid = id ? (p.is_paid ? 1 : 0) : 1;
   $("planSheet").innerHTML = `
     <h3>${id ? "✏️ প্ল্যান এডিট" : "➕ নতুন প্ল্যান"}</h3>
     <label class="f">প্ল্যানের নাম</label>
     <input id="pfName" value="${esc(p.name || "")}" placeholder="যেমন ⭐ গোল্ড">
-    <div class="grid2">
-      <div><label class="f">মাসিক দাম ৳</label>
-        <input id="pfMonth" type="number" value="${p.price_month ?? ""}" placeholder="299"></div>
-      <div><label class="f">বার্ষিক দাম ৳</label>
-        <input id="pfYear" type="number" value="${p.price_year ?? ""}" placeholder="2990"></div>
+    <label class="f">প্ল্যানের ধরন</label>
+    <div class="seg">
+      <button id="pfFree" onclick="setPfPaid(0)">🆓 FREE</button>
+      <button id="pfPaidBtn" class="paid" onclick="setPfPaid(1)">💰 PAID</button>
     </div>
+    <div id="pfPriceWrap">
+      <label class="f">দাম ৳</label>
+      <input id="pfMonth" type="number" value="${p.price_month ?? ""}" placeholder="299">
+    </div>
+    <div class="grid2">
+      <div><label class="f">🧾 কয়টা লেনদেন (0 = আনলিমিটেড)</label>
+        <input id="pfLimit" type="number" value="${p.txn_limit ?? 100}" placeholder="100"></div>
+      <div><label class="f">📅 কত দিন (0 = আজীবন)</label>
+        <input id="pfDays" type="number" value="${p.days ?? 30}" placeholder="30"></div>
+    </div>
+    <label class="f">📝 নোট</label>
+    <input id="pfNote" value="${esc(p.note || "")}" placeholder="যেমন: লিমিট শেষ হলে আবার কিনতে হবে">
     <label class="f">সুবিধা (প্রতি লাইনে একটা)</label>
     <textarea id="pfFeat" rows="4" placeholder="আনলিমিটেড পেমেন্ট&#10;SMS অটো যাচাই">${esc(p.features || "")}</textarea>
     <div class="row"><div class="main"><b>প্ল্যান চালু</b>
       <small>বন্ধ রাখলে মেম্বাররা দেখবে না, কিনতেও পারবে না</small></div>
       <label class="switch"><input type="checkbox" id="pfActive" ${p.active===0?"":"checked"}><i></i></label></div>
+    <div class="mut">লিমিট শেষ হলে মেম্বারের যাচাই বন্ধ হয়ে যাবে, বলবে আগে প্ল্যান কিনুন — আবার প্যাকেজ কিনলেই লিমিট নতুন করে শুরু হবে।</div>
     <div style="height:11px"></div>
     <button class="btn" onclick="planSave(${id || "null"})">💾 সেভ করুন</button>
     <div style="height:9px"></div>
     <button class="btn ghost" onclick="closeModal('planModal')">বন্ধ করুন</button>`;
   $("planModal").classList.add("open");
+  setPfPaid(pfPaid);
 }
 async function planSave(id){
   const r = await api("/api/admin/plan/save", {id, name:$("pfName").value,
-    price_month:$("pfMonth").value, price_year:$("pfYear").value,
+    is_paid: pfPaid, price_month: pfPaid ? $("pfMonth").value : 0,
+    price_year: pfPaid ? $("pfMonth").value : 0,
+    txn_limit:$("pfLimit").value, days:$("pfDays").value, note:$("pfNote").value,
     features:$("pfFeat").value, active:$("pfActive").checked ? "1" : "0"});
   toast(r.ok ? r.msg : "⚠️ " + r.error);
   if (r.ok){ closeModal("planModal"); loadPlans(); }
@@ -469,6 +498,19 @@ function renderSettings(){
     inp("bkash_number","বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number","নগদ নম্বর") +
     inp("rocket_number","রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
     inp("sms_app_url","📱 SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখলেই App mini bot/chat থেকে যাবে") +
+    '<h3 class="sec">📡 লাইভ চ্যানেল</h3>' +
+    inp("live_channel","লাইভ চ্যানেল (@username বা -100… ID)","text","@mychannel") +
+    '<div class="mut" style="margin-top:5px">কে প্ল্যান কিনলো, ডিপোজিট করলো, নতুন মেম্বার এলো — সব খবর এই চ্যানেলে যাবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে।</div>' +
+    sw("live_channel_on","📡 লাইভ চ্যানেলে খবর পাঠান") +
+    '<h3 class="sec">📢 ফোর্স জয়েন চ্যানেল</h3>' +
+    inp("force_channel","জয়েন চ্যানেল (@username বা -100… ID)","text","@mychannel") +
+    inp("force_channel_link","জয়েন লিংক (private চ্যানেল হলে)","text","https://t.me/+…") +
+    '<div class="mut" style="margin-top:5px">চালু থাকলে বটে ঢুকলেই আগে চ্যানেলে জয়েন করতে বলবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে, নাহলে জয়েন যাচাই হবে না।</div>' +
+    sw("force_join_on","📢 ফোর্স জয়েন চালু") +
+    '<h3 class="sec">🎁 রেফার সিস্টেম</h3>' +
+    inp("referral_percent","রেফার বোনাস % (প্ল্যান কেনার উপর)","number","10") +
+    inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot") +
+    sw("referral_on","🎁 রেফার চালু") +
     '<div class="mut" style="margin-top:5px">লিংক দেওয়া বাধ্যতামূলক না — খালি রাখলেই সেভ হবে, App বটের chat-এ ফাইল হিসেবে যাবে। প্ল্যানের দাম এখন 👑 প্ল্যান tab থেকে বদলাবেন।</div>' +
     sw("autopay_on","⚡ অটোপে চালু") + sw("registration_on","📝 নতুন রেজিস্ট্রেশন") +
     sw("maintenance","🚧 মেইনটেন্যান্স মোড") +
@@ -477,8 +519,10 @@ function renderSettings(){
 }
 async function saveSettings(){
   const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number",
-    "min_deposit","sms_app_url"];
-  const sws = ["autopay_on","registration_on","maintenance","bkash_on","nagad_on","rocket_on"];
+    "min_deposit","sms_app_url","live_channel","force_channel","force_channel_link",
+    "referral_percent","bot_username"];
+  const sws = ["autopay_on","registration_on","maintenance","bkash_on","nagad_on","rocket_on",
+    "live_channel_on","force_join_on","referral_on"];
   const settings = {};
   keys.forEach(k => settings[k] = $("as_"+k).value);
   sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");

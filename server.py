@@ -105,14 +105,36 @@ def init_db():
         "plan_premium_month": "599", "plan_premium_year": "5990",
         "welcome_text": "স্বাগতম! নিচের বাটনে ট্যাপ করে অ্যাপ খুলুন।",
         "sms_app_url": "",
+        "live_channel": "", "live_channel_on": "0",
+        "force_channel": "", "force_channel_link": "", "force_join_on": "0",
+        "referral_on": "1", "referral_percent": "10", "bot_username": "",
     }
     for k, v in defaults.items():
         c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", (k, v))
+    # প্ল্যানের নতুন field: FREE/PAID, লেনদেন limit, মেয়াদ (দিন), note
+    plcols = {r[1] for r in c.execute("PRAGMA table_info(plans)")}
+    for col, ddl in (("is_paid", "INTEGER DEFAULT 0"), ("txn_limit", "INTEGER DEFAULT 0"),
+                     ("days", "INTEGER DEFAULT 30"), ("note", "TEXT DEFAULT ''")):
+        if col not in plcols:
+            c.execute(f"ALTER TABLE plans ADD COLUMN {col} {ddl}")
+            if col == "is_paid":
+                c.execute("UPDATE plans SET is_paid=1 WHERE price_month>0 OR price_year>0")
+            if col == "txn_limit":
+                c.execute("UPDATE plans SET txn_limit=100 WHERE slug='free'")
+    # ইউজারের plan ব্যবহার + refer
+    uucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+    for col, ddl in (("plan_used", "INTEGER DEFAULT 0"), ("plan_used_key", "TEXT DEFAULT ''"),
+                     ("referred_by", "TEXT DEFAULT ''"), ("ref_code", "TEXT DEFAULT ''")):
+        if col not in uucols:
+            c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+    for r in c.execute("SELECT tg_id FROM users WHERE ref_code='' OR ref_code IS NULL").fetchall():
+        c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
+                  (secrets.token_hex(4).upper(), r["tg_id"]))
     # প্ল্যান: এডমিন নিজে তৈরি/ডিলিট করতে পারবে; প্রথমবার আগের ৩টা বসে যাবে
     if not c.execute("SELECT 1 FROM plans LIMIT 1").fetchone():
         seed = [
             ("free", "🆓 ফ্রি", 0, 0,
-             "Payment API\nTrxID যাচাই\nমাসে ১০০ পেমেন্ট", 1),
+             "Payment API\nTrxID যাচাই\n১০০টা লেনদেন", 1),
             ("pro", "⭐ প্রো", float(setting(c, "plan_pro_month", "299") or 299),
              float(setting(c, "plan_pro_year", "2990") or 2990),
              "সব ফ্রি সুবিধা\nআনলিমিটেড পেমেন্ট\nSMS অটো যাচাই\nঅগ্রাধিকার সাপোর্ট", 2),
@@ -122,8 +144,11 @@ def init_db():
         ]
         for slug, name, pm, py, feat, sort in seed:
             c.execute("INSERT OR IGNORE INTO plans(slug,name,price_month,price_year,"
-                      "features,sort,active,created) VALUES(?,?,?,?,?,?,1,?)",
-                      (slug, name, pm, py, feat, sort, now()))
+                      "features,sort,active,created,is_paid,txn_limit,days,note) "
+                      "VALUES(?,?,?,?,?,?,1,?,?,?,?,?)",
+                      (slug, name, pm, py, feat, sort, now(),
+                       1 if pm > 0 else 0, 100 if slug == "free" else 0, 30,
+                       "শুরু করার জন্য" if slug == "free" else ""))
     # পুরনো database-এর জন্য migration: প্রতি মেম্বারের আলাদা SMS secret
     ucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
     if "sms_secret" not in ucols:
@@ -197,7 +222,7 @@ def verify_init_data(init_data):
         return None
 
 
-def get_or_create_user(c, tg):
+def get_or_create_user(c, tg, ref_code=""):
     tg_id = str(tg.get("id", ""))
     if not tg_id:
         return None
@@ -206,10 +231,26 @@ def get_or_create_user(c, tg):
         if setting(c, "registration_on", "1") != "1" and tg_id not in ADMIN_IDS:
             return None
         name = (tg.get("first_name", "") + " " + tg.get("last_name", "")).strip()
-        c.execute("INSERT INTO users(tg_id,name,username,brand_key,sms_secret,created) "
-                  "VALUES(?,?,?,?,?,?)",
+        referred_by = ""
+        rc = str(ref_code or "").strip().upper()
+        if rc.startswith("REF_"):
+            rc = rc[4:]
+        if rc:
+            ref = c.execute("SELECT tg_id FROM users WHERE UPPER(ref_code)=?",
+                            (rc,)).fetchone()
+            if ref and str(ref["tg_id"]) != tg_id:
+                referred_by = str(ref["tg_id"])
+        c.execute("INSERT INTO users(tg_id,name,username,brand_key,sms_secret,created,"
+                  "ref_code,referred_by) VALUES(?,?,?,?,?,?,?,?)",
                   (tg_id, name, tg.get("username", ""), secrets.token_hex(20),
-                   secrets.token_hex(20), now()))
+                   secrets.token_hex(20), now(), secrets.token_hex(4).upper(), referred_by))
+        c.commit()
+        row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+        live_notify(c, f"🆕 নতুন মেম্বার যোগ দিয়েছেন\n👤 {user_label(row)}"
+                       + ("\n🎁 রেফার দিয়ে এসেছেন" if referred_by else ""))
+    if not row["ref_code"]:
+        c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
+                  (secrets.token_hex(4).upper(), tg_id))
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
     if not row["sms_secret"]:
@@ -225,7 +266,8 @@ def is_admin(tg_id):
 
 
 def plan_active(u):
-    if u["plan"] and u["plan"] != "free" and u["plan_expires"] > now():
+    # মেয়াদ 0 = আজীবন; মেয়াদ শেষ হলে ফ্রি প্ল্যানে ফিরে যাবে
+    if u["plan"] and (not u["plan_expires"] or u["plan_expires"] > now()):
         return u["plan"]
     return "free"
 
@@ -240,6 +282,109 @@ def get_plans(c, active_only=False):
 
 def plan_row(c, slug):
     return c.execute("SELECT * FROM plans WHERE slug=?", (slug,)).fetchone()
+
+
+def user_label(u):
+    if not u:
+        return "ইউজার"
+    name = (u["name"] or "ইউজার") if "name" in u.keys() else "ইউজার"
+    un = u["username"] if "username" in u.keys() else ""
+    return name + (f" (@{un})" if un else "")
+
+
+def plan_usage(c, u):
+    """চলমান প্ল্যান + লেনদেন limit ব্যবহার। limit 0 = আনলিমিটেড।"""
+    slug = plan_active(u)
+    row = plan_row(c, slug)
+    if row is None:  # প্ল্যান ডিলিট হয়ে গেলে ফ্রি-র নিয়ম
+        row = plan_row(c, "free")
+        slug = "free"
+    limit = int(row["txn_limit"] or 0) if row else 0
+    key = f"{slug}:{u['plan_expires']}"
+    used = int(u["plan_used"] or 0) if (u["plan_used_key"] or "") == key else 0
+    return {"slug": slug, "name": row["name"] if row else slug,
+            "is_paid": int(row["is_paid"] or 0) if row else 0,
+            "limit": limit, "used": used,
+            "left": None if limit == 0 else max(0, limit - used),
+            "exhausted": bool(limit and used >= limit),
+            "days": int(row["days"] or 0) if row else 0,
+            "note": (row["note"] or "") if row else "",
+            "expires": u["plan_expires"] if slug == u["plan"] else 0,
+            "key": key}
+
+
+LIMIT_MSG = ("⛔ আপনার প্ল্যানের লেনদেন লিমিট শেষ হয়ে গেছে। "
+             "আগে প্ল্যান কিনুন, তারপর আবার যাচাই হবে।")
+
+
+def count_txn(c, tg_id):
+    """সফল পেমেন্ট যাচাই = ১টা লেনদেন। Caller-এর transaction-এ চলবে।"""
+    u = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    if not u:
+        return
+    use = plan_usage(c, u)
+    c.execute("UPDATE users SET plan_used=?, plan_used_key=? WHERE tg_id=?",
+              (use["used"] + 1, use["key"], tg_id))
+
+
+def channel_norm(v):
+    """@channel / https://t.me/channel / -100123 — সব এক আকারে।"""
+    v = str(v or "").strip()
+    v = re.sub(r"^https?://t\.me/", "", v).strip("/")
+    if v and not v.startswith(("@", "-")) and v.replace("_", "").isalnum():
+        v = "@" + v
+    return v[:80]
+
+
+def channel_link(c, which="force"):
+    link = setting(c, which + "_channel_link").strip()
+    if link.startswith("https://"):
+        return link
+    ch = channel_norm(setting(c, which + "_channel"))
+    return "https://t.me/" + ch[1:] if ch.startswith("@") else ""
+
+
+def live_notify(c, text):
+    """📡 লাইভ চ্যানেলে খবর: কে কিনলো, ডিপোজিট, নতুন মেম্বার। ব্যর্থ হলে চুপ।"""
+    try:
+        if setting(c, "live_channel_on") != "1":
+            return
+        ch = channel_norm(setting(c, "live_channel"))
+        if not ch:
+            return
+    except Exception:
+        return
+    threading.Thread(target=tg_api, args=("sendMessage",
+                     {"chat_id": ch, "text": text}), daemon=True).start()
+
+
+_join_cache = {}
+
+
+def force_join_status(c, tg_id, fresh=False):
+    """Force join চালু থাকলে চ্যানেলে আছে কিনা। Bot admin না হলে/API ভুল
+    হলে আটকাবে না (fail-open), নাহলে সবাই লক হয়ে যাবে।"""
+    out = {"required": False, "channel": "", "link": ""}
+    if setting(c, "force_join_on") != "1" or is_admin(tg_id):
+        return out
+    ch = channel_norm(setting(c, "force_channel"))
+    if not ch:
+        return out
+    out.update(channel=ch, link=channel_link(c, "force"))
+    if not BOT_TOKEN:
+        return out
+    hit = _join_cache.get((ch, str(tg_id)))
+    if hit and not fresh and now() - hit[0] < 60:
+        out["required"] = hit[1]
+        return out
+    r = tg_api("getChatMember", {"chat_id": ch, "user_id": int(tg_id)})
+    if not r or not r.get("ok"):
+        return out
+    status = (r.get("result") or {}).get("status", "")
+    required = status in ("left", "kicked")
+    _join_cache[(ch, str(tg_id))] = (now(), required)
+    out["required"] = required
+    return out
 
 
 # ---------------------------------------------------------------- money
@@ -397,6 +542,16 @@ def send_app_to_chat(chat_id):
 
 
 def setup_bot():
+    if BOT_TOKEN:
+        me = tg_api("getMe", {})
+        un = ((me or {}).get("result") or {}).get("username", "")
+        if un:
+            c = db()
+            try:
+                set_setting(c, "bot_username", un)
+                c.commit()
+            finally:
+                c.close()
     if not (BOT_TOKEN and PUBLIC_URL):
         return
     tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
@@ -410,6 +565,42 @@ def handle_update(upd):
     cb = upd.get("callback_query") or {}
     if cb:
         chat = ((cb.get("message") or {}).get("chat") or {}).get("id")
+        if cb.get("data") == "check_join" and chat:
+            c = db()
+            try:
+                st = force_join_status(c, (cb.get("from") or {}).get("id"), fresh=True)
+                site = setting(c, "site_name", "AutoPay BD")
+            finally:
+                c.close()
+            if st["required"]:
+                tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
+                       "text": "⚠️ এখনো জয়েন হয়নি, আগে চ্যানেলে জয়েন করুন", "show_alert": True})
+            else:
+                tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
+                       "text": "✅ জয়েন হয়েছে!"})
+                kb = {"inline_keyboard": [
+                    [{"text": "🚀 অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
+                    [{"text": "📱 SMS App নিন", "callback_data": "send_app"}],
+                    [{"text": "🎁 রেফার লিংক", "callback_data": "my_refer"}],
+                ]} if PUBLIC_URL else None
+                tg_api("sendMessage", {"chat_id": chat,
+                       "text": f"✅ ধন্যবাদ! ⚡ {site}-তে স্বাগতম।",
+                       **({"reply_markup": kb} if kb else {})})
+            return
+        if cb.get("data") == "my_refer" and chat:
+            c = db()
+            try:
+                u = get_or_create_user(c, cb.get("from") or {})
+                un = setting(c, "bot_username")
+                pct = setting(c, "referral_percent", "10")
+                link = f"https://t.me/{un}?start=ref_{u['ref_code']}" if un and u else ""
+            finally:
+                c.close()
+            tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
+            tg_api("sendMessage", {"chat_id": chat, "text":
+                   "🎁 আপনার রেফার লিংক:\n" + (link or "লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
+                   + f"\n\nবন্ধু এই লিংকে এসে প্ল্যান কিনলে আপনি {pct}% বোনাস পাবেন।"})
+            return
         if cb.get("data") == "send_app" and chat:
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
                                            "text": "📱 App পাঠানো হচ্ছে…"})
@@ -429,10 +620,23 @@ def handle_update(upd):
         site = setting(c, "site_name", "AutoPay BD")
         welcome = setting(c, "welcome_text", "স্বাগতম!")
         if cmd == "/start":
-            get_or_create_user(c, frm)
+            payload = text.split(maxsplit=1)[1] if len(text.split()) > 1 else ""
+            get_or_create_user(c, frm, payload)
+            st = force_join_status(c, frm.get("id"), fresh=True)
+            if st["required"]:
+                rows = []
+                if st["link"]:
+                    rows.append([{"text": "📢 চ্যানেলে জয়েন করুন", "url": st["link"]}])
+                rows.append([{"text": "✅ জয়েন করেছি", "callback_data": "check_join"}])
+                tg_api("sendMessage", {"chat_id": chat,
+                       "text": f"⚡ {site}\n\n📢 আগে আমাদের চ্যানেলে জয়েন করুন, "
+                               "তারপর বট ব্যবহার করতে পারবেন।",
+                       "reply_markup": {"inline_keyboard": rows}})
+                return
             kb = {"inline_keyboard": [
                 [{"text": "🚀 অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
                 [{"text": "📱 SMS App নিন", "callback_data": "send_app"}],
+                [{"text": "🎁 রেফার লিংক", "callback_data": "my_refer"}],
             ]} if PUBLIC_URL else None
             tg_api("sendMessage", {"chat_id": chat,
                                    "text": f"⚡ {site}\n\n{welcome}",
@@ -668,7 +872,7 @@ class Handler(BaseHTTPRequestHandler):
         keys = ["site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
                 "bkash_on", "nagad_on", "rocket_on", "autopay_on", "maintenance",
                 "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
-                "sms_app_url"]
+                "sms_app_url", "referral_on", "referral_percent", "bot_username"]
         out = {k: setting(c, k) for k in keys}
         if not out["sms_app_url"].strip():
             # admin আলাদা লিংক না বসালে server-এর নিজের download route
@@ -689,7 +893,20 @@ class Handler(BaseHTTPRequestHandler):
                 "SELECT COALESCE(SUM(amount),0) s FROM payments WHERE tg_id=? AND status='paid' "
                 "AND paid_at>=?", (u["tg_id"], now() - now() % 86400)).fetchone()["s"]
             app = self.app_version_info(c)
+            use = plan_usage(c, u)
+            un = setting(c, "bot_username")
+            refer = {"code": u["ref_code"],
+                     "link": f"https://t.me/{un}?start=ref_{u['ref_code']}" if un else "",
+                     "count": c.execute("SELECT COUNT(*) n FROM users WHERE referred_by=?",
+                                        (u["tg_id"],)).fetchone()["n"],
+                     "earned": money(c.execute(
+                         "SELECT COALESCE(SUM(amount),0) s FROM transactions "
+                         "WHERE tg_id=? AND type='referral'", (u["tg_id"],)).fetchone()["s"]),
+                     "percent": setting(c, "referral_percent", "10"),
+                     "on": setting(c, "referral_on", "1") == "1"}
             self.send_json({"ok": True, "settings": self.public_settings(c),
+                            "usage": use, "refer": refer,
+                            "force_join": force_join_status(c, u["tg_id"]),
                             "plans": get_plans(c, active_only=True),
                             "app": {"version_code": app["version_code"],
                                     "version_name": app["version_name"],
@@ -709,12 +926,17 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             c.close()
 
+    def join_blocked(self, c, u):
+        return force_join_status(c, u["tg_id"])["required"]
+
     def api_deposit(self, body):
         c = db()
         try:
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "📢 আগে চ্যানেলে জয়েন করুন"})
             if setting(c, "maintenance") == "1" and not is_admin(u["tg_id"]):
                 return self.send_json({"ok": False, "error": "মেইনটেন্যান্স চলছে, পরে চেষ্টা করুন"})
             method = str(body.get("method", "")).lower()
@@ -735,6 +957,8 @@ class Handler(BaseHTTPRequestHandler):
             dep = c.execute("SELECT * FROM deposits WHERE id=?", (cur.lastrowid,)).fetchone()
             auto = try_auto_approve(c, dep)
             c.commit()
+            live_notify(c, f"{'✅' if auto else '⏳'} ডিপোজিট {'যোগ হয়েছে' if auto else 'এসেছে'}"
+                           f"\n👤 {user_label(u)}\n💰 ৳{amount:.2f} · {METHOD_BN[method]}")
             self.send_json({"ok": True, "auto_approved": auto,
                             "msg": "✅ ডিপোজিট যোগ হয়েছে!" if auto else
                                    "⏳ ডিপোজিট পাঠানো হয়েছে, যাচাই হলে ব্যালেন্স যোগ হবে।"})
@@ -747,32 +971,61 @@ class Handler(BaseHTTPRequestHandler):
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "📢 আগে চ্যানেলে জয়েন করুন"})
             slug = str(body.get("plan", "")).lower()
             cycle = "year" if body.get("cycle") == "year" else "month"
             plan = plan_row(c, slug)
             if not plan or not plan["active"]:
                 return self.send_json({"ok": False, "error": "প্ল্যান পাওয়া যায়নি"})
-            price = money(plan["price_year"] if cycle == "year" else plan["price_month"])
+            is_paid = int(plan["is_paid"] or 0) or money(plan["price_month"]) > 0
+            if cycle == "year" and money(plan["price_year"]) > money(plan["price_month"]):
+                price, days = money(plan["price_year"]), 365
+            else:
+                price = money(plan["price_month"]) if is_paid else 0
+                days = int(plan["days"] or 0)
             c.execute("BEGIN IMMEDIATE")
             fresh = c.execute("SELECT * FROM users WHERE tg_id=?", (u["tg_id"],)).fetchone()
+            use = plan_usage(c, fresh)
+            # ফ্রি প্ল্যানে থাকা অবস্থায় আবার ফ্রি নিয়ে limit reset করা যাবে না
+            if not is_paid and use["slug"] == slug and use["exhausted"]:
+                c.rollback()
+                return self.send_json({"ok": False, "error":
+                    "⛔ ফ্রি প্ল্যানের লিমিট শেষ — আগে পেইড প্ল্যান কিনুন।"})
             if money(fresh["balance"]) < price:
                 c.rollback()
                 return self.send_json({"ok": False,
                                        "error": f"ব্যালেন্স কম: লাগবে ৳{price:.2f}, আছে ৳{money(fresh['balance']):.2f} — আগে ডিপোজিট করুন"})
-            days = 365 if cycle == "year" else 30
-            if slug == "free":
-                expires = 0
-            elif price == 0:
-                expires = now() + 3650 * 86400
-            else:
+            if days > 0:
                 base = fresh["plan_expires"] if fresh["plan"] == slug else now()
                 expires = max(now(), base) + days * 86400
-            c.execute("UPDATE users SET balance=ROUND(balance-?,2), plan=?, plan_expires=? WHERE tg_id=?",
-                      (price, slug, expires, u["tg_id"]))
+            else:
+                expires = 0  # আজীবন
+            c.execute("UPDATE users SET balance=ROUND(balance-?,2), plan=?, plan_expires=?, "
+                      "plan_used=0, plan_used_key=? WHERE tg_id=?",
+                      (price, slug, expires, f"{slug}:{expires}", u["tg_id"]))
             if price:
                 c.execute("INSERT INTO transactions(tg_id,type,amount,note,created) VALUES(?,?,?,?,?)",
-                          (u["tg_id"], "plan", -price, f"{plan['name']} প্ল্যান ({cycle})", now()))
+                          (u["tg_id"], "plan", -price, f"{plan['name']} প্ল্যান", now()))
+            # 🎁 রেফার বোনাস: যার লিংকে এসেছে সে % পাবে
+            bonus, referrer = 0, ""
+            if price and fresh["referred_by"] and setting(c, "referral_on", "1") == "1":
+                pct = money(setting(c, "referral_percent", "10"))
+                bonus = money(price * pct / 100)
+                referrer = fresh["referred_by"]
+                if bonus > 0 and c.execute("SELECT 1 FROM users WHERE tg_id=? AND banned=0",
+                                           (referrer,)).fetchone():
+                    credit(c, referrer, bonus, "referral",
+                           f"রেফার বোনাস ({user_label(fresh)})")
+                else:
+                    bonus = 0
             c.commit()
+            if bonus:
+                tg_api("sendMessage", {"chat_id": referrer, "text":
+                       f"🎁 রেফার বোনাস ৳{bonus:.2f} আপনার ব্যালেন্সে যোগ হয়েছে!"})
+            live_notify(c, f"👑 প্ল্যান কেনা হয়েছে\n👤 {user_label(fresh)}"
+                           f"\n📦 {plan['name']} · ৳{price:.2f}"
+                           + (f" · {days} দিন" if days else " · আজীবন"))
             self.send_json({"ok": True, "msg": f"✅ {plan['name']} প্ল্যান চালু হয়েছে!"})
         finally:
             c.close()
@@ -843,6 +1096,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
             if setting(c, "autopay_on", "1") != "1":
                 return self.send_json({"ok": False, "error": "অটোপে এখন বন্ধ"})
+            if plan_usage(c, u)["exhausted"]:
+                return self.send_json({"ok": False, "error": LIMIT_MSG,
+                                       "status": "limit"})
             amount = money(body.get("amount"))
             method = str(body.get("method", "bkash")).lower()
             if amount <= 0 or method not in METHODS:
@@ -891,6 +1147,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "status": "paid", "amount": money(pay["amount"]),
                                        "trx_id": pay["trx_id"], "metadata": meta})
             if trx:
+                if plan_usage(c, u)["exhausted"]:
+                    return self.send_json({"ok": False, "status": "limit",
+                                           "error": LIMIT_MSG, "msg": LIMIT_MSG,
+                                           "metadata": meta})
                 c.execute("BEGIN IMMEDIATE")
                 if match_sms(c, trx, pay["amount"], u["tg_id"]):
                     cur = c.execute("UPDATE payments SET status='paid', trx_id=?, paid_at=? "
@@ -898,7 +1158,10 @@ class Handler(BaseHTTPRequestHandler):
                     if cur.rowcount == 1:
                         credit(c, u["tg_id"], pay["amount"], "collection",
                                "পেমেন্ট কালেকশন", trx)
+                        count_txn(c, u["tg_id"])
                     c.commit()
+                    live_notify(c, f"🧾 পেমেন্ট যাচাই হয়েছে\n👤 {user_label(u)}"
+                                   f"\n💰 ৳{money(pay['amount']):.2f}")
                     return self.send_json({"ok": True, "status": "paid",
                                            "amount": money(pay["amount"]), "trx_id": trx,
                                            "metadata": meta})
@@ -961,6 +1224,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]),
                                        "trx_id": pay["trx_id"]})
+            owner = c.execute("SELECT * FROM users WHERE tg_id=?",
+                              (pay["tg_id"],)).fetchone()
+            if owner and plan_usage(c, owner)["exhausted"]:
+                return self.send_json({"ok": False, "status": "limit",
+                                       "error": LIMIT_MSG, "msg": LIMIT_MSG})
             c.execute("BEGIN IMMEDIATE")
             if match_sms(c, trx, pay["amount"], pay["tg_id"]):
                 cur = c.execute(
@@ -970,7 +1238,10 @@ class Handler(BaseHTTPRequestHandler):
                 if cur.rowcount == 1:
                     credit(c, pay["tg_id"], pay["amount"], "collection",
                            "পেমেন্ট কালেকশন", trx)
+                    count_txn(c, pay["tg_id"])
                 c.commit()
+                live_notify(c, f"🧾 পেমেন্ট যাচাই হয়েছে\n👤 {user_label(owner)}"
+                               f"\n💰 ৳{money(pay['amount']):.2f}")
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]), "trx_id": trx})
             c.rollback()
@@ -1065,7 +1336,10 @@ class Handler(BaseHTTPRequestHandler):
             if dep and (not owner or str(dep["tg_id"]) == str(owner)) \
                     and try_auto_approve(c, dep):
                 matched.append("deposit")
-            if not matched and owner and setting(c, "autopay_on", "1") == "1":
+            owner_row = c.execute("SELECT * FROM users WHERE tg_id=?",
+                                  (owner,)).fetchone() if owner else None
+            limit_done = bool(owner_row and plan_usage(c, owner_row)["exhausted"])
+            if not matched and owner and not limit_done and setting(c, "autopay_on", "1") == "1":
                 # ⚡ SMS এলেই সঙ্গে সঙ্গে payment-ও verify: মালিকের ঠিক একটা
                 # pending payment-এর amount মিললে ওটাই paid + balance যোগ।
                 # একাধিক মিললে ভুল এড়াতে কাস্টমারের TrxID দেওয়ার অপেক্ষা।
@@ -1081,12 +1355,20 @@ class Handler(BaseHTTPRequestHandler):
                     if cur.rowcount == 1:
                         credit(c, owner, pay["amount"], "collection",
                                "পেমেন্ট কালেকশন", trx)
+                        count_txn(c, owner)
                         matched.append("payment")
             c.commit()
+            if "payment" in matched:
+                live_notify(c, f"🧾 পেমেন্ট যাচাই হয়েছে\n👤 {user_label(owner_row)}"
+                               f"\n💰 ৳{amount:.2f}")
+            if "deposit" in matched and dep:
+                live_notify(c, f"✅ ডিপোজিট যোগ হয়েছে\n💰 ৳{amount:.2f}")
             verified = bool(matched)
             self.send_json({"ok": True, "verified": verified, "matched": matched,
+                            "limit": limit_done,
                             "msg": "✅ Verify হয়েছে" if verified else
-                                   "Server-এ জমা হয়েছে, এখনো কোনো deposit-এর সঙ্গে মেলেনি"})
+                                   (LIMIT_MSG if limit_done else
+                                    "Server-এ জমা হয়েছে, এখনো কোনো deposit-এর সঙ্গে মেলেনি")})
         finally:
             c.close()
 
@@ -1128,7 +1410,11 @@ class Handler(BaseHTTPRequestHandler):
                     for i in range(6, -1, -1)],
             }
             s = self.public_settings(c)
-            s.update({k: setting(c, k) for k in ("registration_on", "welcome_text")})
+            s.update({k: setting(c, k) for k in
+                      ("registration_on", "welcome_text", "live_channel",
+                       "live_channel_on", "force_channel", "force_channel_link",
+                       "force_join_on", "referral_on", "referral_percent",
+                       "bot_username")})
             # এডমিন ফর্মে আসল মানটাই দেখাবে (খালি = mini bot থেকে download)
             s["sms_app_url"] = setting(c, "sms_app_url")
             self.send_json({"ok": True, "stats": stats, "settings": s})
@@ -1261,18 +1547,20 @@ class Handler(BaseHTTPRequestHandler):
                 return
             tg_id = str(body.get("tg_id", ""))
             slug = str(body.get("plan", "free")).lower()
-            days = int(body.get("days") or 30)
+            days = int(body.get("days") or 0)
             u = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
             plan = plan_row(c, slug)
             if not u or not plan:
                 return self.send_json({"ok": False, "error": "ইউজার/প্ল্যান পাওয়া যায়নি"})
-            if slug == "free":
-                expires = 0
-            else:
+            use_days = days if days > 0 else int(plan["days"] or 0)
+            if use_days > 0:
                 base = u["plan_expires"] if u["plan"] == slug else now()
-                expires = max(now(), base) + max(1, days) * 86400
-            c.execute("UPDATE users SET plan=?, plan_expires=? WHERE tg_id=?",
-                      (slug, expires, tg_id))
+                expires = max(now(), base) + use_days * 86400
+            else:
+                expires = 0
+            c.execute("UPDATE users SET plan=?, plan_expires=?, plan_used=0, "
+                      "plan_used_key=? WHERE tg_id=?",
+                      (slug, expires, f"{slug}:{expires}", tg_id))
             c.commit()
             tg_api("sendMessage", {"chat_id": tg_id,
                                    "text": f"👑 এডমিন আপনাকে {plan['name']} প্ল্যান দিয়েছেন।"})
@@ -1321,6 +1609,23 @@ class Handler(BaseHTTPRequestHandler):
             pm, py = money(body.get("price_month")), money(body.get("price_year"))
             if pm < 0 or py < 0:
                 return self.send_json({"ok": False, "error": "দাম ঠিক নেই"})
+            # FREE নাকি PAID button; পুরনো form-এ না এলে দাম দেখে ঠিক হবে
+            if "is_paid" in body:
+                is_paid = 1 if str(body.get("is_paid")) in ("1", "true", "True", "paid") else 0
+            else:
+                is_paid = 1 if pm > 0 or py > 0 else 0
+            if not is_paid:
+                pm = py = 0
+            elif pm <= 0:
+                return self.send_json({"ok": False, "error": "PAID প্ল্যানের দাম লিখুন"})
+            if not py:
+                py = pm
+            try:
+                txn_limit = max(0, int(body.get("txn_limit") or 0))
+                days = max(0, int(body.get("days") if body.get("days") not in (None, "") else 30))
+            except (TypeError, ValueError):
+                return self.send_json({"ok": False, "error": "লিমিট/দিন সংখ্যায় লিখুন"})
+            note = str(body.get("note", ""))[:200]
             features = str(body.get("features", ""))[:1000]
             active = 1 if str(body.get("active", "1")) in ("1", "true", "True") else 0
             sort = int(body.get("sort") or 0)
@@ -1329,8 +1634,9 @@ class Handler(BaseHTTPRequestHandler):
             if pid:
                 cur = c.execute(
                     "UPDATE plans SET name=?, price_month=?, price_year=?, features=?, "
-                    "active=?, sort=? WHERE id=?",
-                    (name, pm, py, features, active, sort, pid))
+                    "active=?, sort=?, is_paid=?, txn_limit=?, days=?, note=? WHERE id=?",
+                    (name, pm, py, features, active, sort, is_paid, txn_limit,
+                     days, note, pid))
                 if cur.rowcount != 1:
                     c.rollback()
                     return self.send_json({"ok": False, "error": "প্ল্যান পাওয়া যায়নি"})
@@ -1346,8 +1652,10 @@ class Handler(BaseHTTPRequestHandler):
                     sort = (c.execute("SELECT COALESCE(MAX(sort),0) m FROM plans")
                             .fetchone()["m"] or 0) + 1
                 c.execute("INSERT INTO plans(slug,name,price_month,price_year,features,"
-                          "sort,active,created) VALUES(?,?,?,?,?,?,?,?)",
-                          (slug, name, pm, py, features, sort, active, now()))
+                          "sort,active,created,is_paid,txn_limit,days,note) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (slug, name, pm, py, features, sort, active, now(),
+                           is_paid, txn_limit, days, note))
                 msg = "✅ নতুন প্ল্যান তৈরি হয়েছে"
             c.commit()
             self.send_json({"ok": True, "msg": msg})
@@ -1367,8 +1675,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "ফ্রি প্ল্যান ডিলিট করা যাবে না"})
             c.execute("BEGIN IMMEDIATE")
             # ওই প্ল্যানের ইউজাররা ফ্রিতে চলে যাবে, ব্যালেন্স বদলাবে না
-            c.execute("UPDATE users SET plan='free', plan_expires=0 WHERE plan=?",
-                      (plan["slug"],))
+            c.execute("UPDATE users SET plan='free', plan_expires=0, plan_used=0, "
+                      "plan_used_key='' WHERE plan=?", (plan["slug"],))
             c.execute("DELETE FROM plans WHERE id=?", (plan["id"],))
             c.commit()
             self.send_json({"ok": True,
@@ -1406,6 +1714,8 @@ class Handler(BaseHTTPRequestHandler):
                           (dep["id"],))
                 msg, note = "❌ বাতিল হয়েছে", f"❌ আপনার ৳{money(dep['amount']):.2f} ডিপোজিট বাতিল হয়েছে।"
             c.commit()
+            if body.get("action") == "approve":
+                live_notify(c, f"✅ ডিপোজিট অনুমোদন হয়েছে\n💰 ৳{money(dep['amount']):.2f}")
             tg_api("sendMessage", {"chat_id": dep["tg_id"], "text": note})
             self.send_json({"ok": True, "msg": msg})
         finally:
@@ -1484,10 +1794,16 @@ class Handler(BaseHTTPRequestHandler):
                        "bkash_on", "nagad_on", "rocket_on", "autopay_on", "registration_on",
                        "maintenance", "plan_pro_month", "plan_pro_year",
                        "plan_premium_month", "plan_premium_year", "welcome_text",
-                       "sms_app_url"}
+                       "sms_app_url", "live_channel", "live_channel_on",
+                       "force_channel", "force_channel_link", "force_join_on",
+                       "referral_on", "referral_percent", "bot_username"}
             for k, v in (body.get("settings") or {}).items():
                 if k in allowed:
                     v = str(v).strip()
+                    if k in ("live_channel", "force_channel"):
+                        v = channel_norm(v)
+                    if k == "bot_username":
+                        v = v.lstrip("@")[:60]
                     if k == "sms_app_url":
                         # লিংক বাধ্যতামূলক না: খালি বা নিজের download পথ হলে
                         # খালি হিসেবেই সেভ হবে (App mini bot/chat থেকেই যাবে)

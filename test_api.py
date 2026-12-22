@@ -390,6 +390,91 @@ try:
     assert me["user"]["plan"] == "free", me["user"]
     print("✅ প্ল্যান ডিলিট + ইউজার ফ্রিতে")
 
+    # প্ল্যান limit: FREE/PAID, লেনদেন limit, দিন, note; limit শেষে verify বন্ধ
+    code, r = call("/api/admin/plan/save",
+                   {"name": "🧪 লিমিট", "slug": "limit2", "is_paid": 1,
+                    "price_month": 10, "txn_limit": 2, "days": 30,
+                    "note": "টেস্ট নোট", "features": "২টা লেনদেন", "active": "1"}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    lp = [x for x in me["plans"] if x["slug"] == "limit2"][0]
+    assert lp["is_paid"] == 1 and lp["txn_limit"] == 2 and lp["days"] == 30 and lp["note"], lp
+    assert me["usage"]["limit"] == 100 and not me["usage"]["exhausted"], me["usage"]
+    code, r = call("/api/plan/buy", {"plan": "limit2"}, demo(222))
+    assert r["ok"], r
+    pids = []
+    for amt in (11, 12, 13):
+        code, r = call("/api/payment/create", {"amount": amt, "method": "bkash"},
+                       {"BRAND-KEY": brand})
+        assert r["ok"], r
+        pids.append(r["payment_id"])
+    for i, amt in enumerate((11, 12)):
+        call("/api/sms", {"trx_id": f"TRXLIMIT00{i}", "amount": amt, "method": "bkash"},
+             {"X-SMS-Secret": my_sms})
+    _, me = call("/api/me", headers=demo(222))
+    assert me["usage"]["used"] == 2 and me["usage"]["exhausted"], me["usage"]
+    # limit শেষ: নতুন payment তৈরি + verify দুটোই বন্ধ, বলবে আগে প্ল্যান কিনুন
+    code, r = call("/api/payment/create", {"amount": 14, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    assert not r["ok"] and "আগে প্ল্যান কিনুন" in r["error"], r
+    call("/api/sms", {"trx_id": "TRXLIMIT002", "amount": 13, "method": "bkash"},
+         {"X-SMS-Secret": my_sms})
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pids[2], "trx_id": "TRXLIMIT002"},
+                   {"BRAND-KEY": brand})
+    assert not r["ok"] and r["status"] == "limit", r
+    # আবার প্যাকেজ কিনলে limit নতুন করে শুরু, আগের SMS দিয়েই verify হবে
+    code, r = call("/api/plan/buy", {"plan": "limit2"}, demo(222))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["usage"]["used"] == 0 and not me["usage"]["exhausted"], me["usage"]
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pids[2], "trx_id": "TRXLIMIT002"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "paid", r
+    print("✅ প্ল্যান limit শেষে verify বন্ধ + আবার কিনলে চালু")
+
+    # রেফার: লিংক, বট /start ref_ দিয়ে এলে প্ল্যান কেনায় বোনাস
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"bot_username": "TestPayBot", "referral_percent": "10",
+                                 "referral_on": "1"}}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["refer"]["link"].startswith("https://t.me/TestPayBot?start=ref_"), me["refer"]
+    ref_code = me["refer"]["code"]
+    bal_ref = me["user"]["balance"]
+    wh = hashlib.sha256(b"webhook:testsecret12345678901234567890").hexdigest()[:32]
+    code, r = call(f"/webhook/{wh}", {"message": {"chat": {"id": 444},
+                   "from": {"id": 444, "first_name": "Ref", "username": "refuser"},
+                   "text": f"/start ref_{ref_code}"}})
+    assert r["ok"], r
+    time.sleep(0.5)
+    _, me444 = call("/api/me", headers=demo(444))
+    assert me444["ok"], me444
+    call("/api/admin/user/update", {"tg_id": "444", "balance": 100}, demo(111))
+    code, r = call("/api/plan/buy", {"plan": "limit2"}, demo(444))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_ref + 1, (bal_ref, me["user"])  # ৳10-এর 10%
+    assert me["refer"]["count"] >= 1 and me["refer"]["earned"] >= 1, me["refer"]
+    print("✅ রেফার লিংক + প্ল্যান কেনায় বোনাস")
+
+    # চ্যানেল setting: live + force join সেভ, bot না থাকলে কেউ আটকাবে না
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"live_channel": "https://t.me/mylive",
+                                 "live_channel_on": "1",
+                                 "force_channel": "@myforce",
+                                 "force_join_on": "1"}}, demo(111))
+    assert r["ok"], r
+    _, dash = call("/api/admin/dashboard", headers=demo(111))
+    assert dash["settings"]["live_channel"] == "@mylive", dash["settings"]
+    assert dash["settings"]["force_channel"] == "@myforce", dash["settings"]
+    _, me = call("/api/me", headers=demo(222))
+    assert me["force_join"]["required"] is False, me["force_join"]  # bot token নেই = fail-open
+    call("/api/admin/settings/save",
+         {"settings": {"live_channel_on": "0", "force_join_on": "0"}}, demo(111))
+    print("✅ লাইভ/ফোর্স চ্যানেল setting সেভ")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()
