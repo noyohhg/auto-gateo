@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AutoPay mini bot — Telegram mini app + bot + payment API, একটাই server।
+QuickPay mini bot — Telegram mini app + bot + payment API, একটাই server।
 শুধু Python stdlib, SQLite database। Railway-তে সহজে চলে।
 
 Env:
@@ -78,13 +78,13 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 10
-APP_VERSION_NAME = "3.6"
+APP_VERSION_CODE = 11
+APP_VERSION_NAME = "4.0"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন আপডেট এসেছে! সুন্দর design, বিকাশ/নগদ/রকেটের আসল logo, "
-                      "আর update popup এখন ঠিকমতো আসবে। "
+APP_UPDATE_MESSAGE = ("QuickPay এসে গেছে! নতুন নাম, নতুন logo আর "
+                      "নীল-সোনালি সুন্দর design। "
                       "আগের setup/নম্বর/history সব থেকে যাবে।")
 
 _lock = threading.Lock()
@@ -139,7 +139,7 @@ def init_db():
       active INTEGER DEFAULT 1, created INTEGER DEFAULT 0);
     """)
     defaults = {
-        "site_name": "AutoPay BD", "min_deposit": "10",
+        "site_name": "QuickPay", "min_deposit": "10",
         "bkash_number": "", "nagad_number": "", "rocket_number": "",
         "bkash_on": "1", "nagad_on": "1", "rocket_on": "1",
         "autopay_on": "1", "registration_on": "1", "maintenance": "0",
@@ -153,6 +153,10 @@ def init_db():
     }
     for k, v in defaults.items():
         c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", (k, v))
+    # নাম বদল: পুরনো default নাম থাকলে QuickPay হয়ে যাবে
+    # (এডমিন নিজে অন্য নাম বসালে সেটা বদলাবে না)
+    c.execute("UPDATE settings SET v='QuickPay' WHERE k='site_name' "
+              "AND v IN ('AutoPay BD','AutoPay','AUTO PA BD')")
     # প্ল্যানের নতুন field: FREE/PAID, লেনদেন limit, মেয়াদ (দিন), note
     plcols = {r[1] for r in c.execute("PRAGMA table_info(plans)")}
     for col, ddl in (("is_paid", "INTEGER DEFAULT 0"), ("txn_limit", "INTEGER DEFAULT 0"),
@@ -525,7 +529,7 @@ def tg_api(method, payload):
 _app_send_cooldown = {}
 
 
-def tg_send_document(chat_id, file_bytes=None, file_id="", filename="AutoPay-SMS-App.apk",
+def tg_send_document(chat_id, file_bytes=None, file_id="", filename="QuickPay-SMS-App.apk",
                      caption=""):
     """Bot chat-এ ফাইল পাঠায়। file_id থাকলে সেটা দিয়েই (instant),
     না থাকলে multipart upload করে নতুন file_id ফেরত দেয়।"""
@@ -561,7 +565,7 @@ def send_app_to_chat(chat_id):
     chat থেকেই install করা যাবে। একবার upload হলে file_id cache থাকে।"""
     c = db()
     try:
-        caption = (f"AutoPay SMS App (v{APP_VERSION_NAME})\n\n"
+        caption = (f"QuickPay SMS App (v{APP_VERSION_NAME})\n\n"
                    "এই ফাইলে tap করে install করুন।\n"
                    "Install-এর সময় অনুমতি চাইলে Allow করুন।\n"
                    "তারপর App খুলে mini app-এর API পেজ থেকে Server URL + "
@@ -620,7 +624,7 @@ def handle_update(upd):
             c = db()
             try:
                 st = force_join_status(c, (cb.get("from") or {}).get("id"), fresh=True)
-                site = setting(c, "site_name", "AutoPay BD")
+                site = setting(c, "site_name", "QuickPay")
             finally:
                 c.close()
             if st["required"]:
@@ -668,7 +672,7 @@ def handle_update(upd):
     cmd = text.split()[0].split("@")[0].lower()
     c = db()
     try:
-        site = setting(c, "site_name", "AutoPay BD")
+        site = setting(c, "site_name", "QuickPay")
         welcome = setting(c, "welcome_text", "স্বাগতম!")
         if cmd == "/start":
             payload = text.split(maxsplit=1)[1] if len(text.split()) > 1 else ""
@@ -790,25 +794,25 @@ def strip_html_comments(html):
 def loader_html(page):
     """Browser/fetch-এ যাওয়া ছোট loader — panel-এর কোনো code এতে নেই।
     Telegram-এর ভিতরে খুললে initData যাচাই করে আসল page আসবে।"""
-    title = "এডমিন প্যানেল" if page == "admin" else "AutoPay BD"
+    title = "এডমিন প্যানেল — QuickPay" if page == "admin" else "QuickPay"
     return ("""<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>body{margin:0;font-family:sans-serif;background:#eef7f1;color:#123;
+<style>body{margin:0;font-family:sans-serif;background:#eef3ff;color:#123;
 display:flex;min-height:100vh;align-items:center;justify-content:center}
 .card{background:#fff;border-radius:18px;padding:28px 22px;text-align:center;
 max-width:320px;margin:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
-.logo{width:58px;height:58px;border-radius:15px;margin:0 auto 12px;
-background:linear-gradient(135deg,#0a9d4d,#07b8a6);color:#fff;font-size:30px;
+.logo{width:72px;height:72px;border-radius:18px;margin:0 auto 12px;overflow:hidden;box-shadow:0 8px 20px rgba(10,36,114,.35);
+background:linear-gradient(135deg,#155eef,#1d7fe0);color:#fff;font-size:30px;
 line-height:58px;font-weight:800}
-.spin{width:34px;height:34px;border:4px solid #d7efe0;border-top-color:#0a9d4d;
+.spin{width:34px;height:34px;border:4px solid #d3e0fa;border-top-color:#155eef;
 border-radius:50%;margin:14px auto;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
-a.btn{display:block;background:#0a9d4d;color:#fff;text-decoration:none;
+a.btn{display:block;background:#155eef;color:#fff;text-decoration:none;
 padding:13px;border-radius:12px;font-weight:700;margin-top:14px}
 p{color:#567;font-size:14px;line-height:1.6}</style></head><body>
-<div class="card"><div class="logo"><svg viewBox="0 0 24 24" width="32" height="32" style="vertical-align:middle" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" fill="#fff"/></svg></div><b>__TITLE__</b>
+<div class="card"><div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div><b>__TITLE__</b>
 <div id="wait"><div class="spin"></div><p>একটু অপেক্ষা করুন…</p></div>
 <div id="no" style="display:none"><p>এই page শুধু Telegram বটের ভিতর থেকে
 খুলবে। বটে গিয়ে মেনু বাটন চাপুন।</p>
@@ -889,6 +893,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path in ("/download/app.apk", "/download/sms-app.apk"):
             return self.download_apk(head_only=True)
+        if path == "/logo.jpg":
+            return self.serve_logo(head_only=True)
         if path in ("/", "/index.html"):
             return self.serve_page("member", head_only=True)
         if path == "/admin":
@@ -949,7 +955,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/vnd.android.package-archive")
         self.send_header("Content-Disposition",
-                         'attachment; filename="autopay-sms.apk"')
+                         'attachment; filename="quickpay-sms.apk"')
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
         self.security_headers()
@@ -961,6 +967,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path in ("/download/app.apk", "/download/sms-app.apk"):
             return self.download_apk()
+        if path == "/logo.jpg":
+            return self.serve_logo()
         # Code/data ফাইল link দিয়ে কখনো যাবে না
         if path.startswith("/static/") or path.endswith(
                 (".py", ".db", ".sqlite", ".env", ".b64", ".key", ".pem")):
@@ -1028,6 +1036,22 @@ class Handler(BaseHTTPRequestHandler):
                   f"Path=/; Max-Age={PAGE_COOKIE_TTL}; HttpOnly; "
                   f"SameSite=Lax{secure}")
         self.send_json({"ok": True}, extra_headers=[("Set-Cookie", cookie)])
+
+    def serve_logo(self, head_only=False):
+        """QuickPay logo pic (static/quickpay-logo.b64 থেকে)।"""
+        p = os.path.join(BASE, "static", "quickpay-logo.b64")
+        if not os.path.isfile(p):
+            return self.send_json({"ok": False, "error": "ফাইল নেই"}, 404)
+        with open(p, "rb") as f:
+            body = base64.b64decode(f.read())
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.security_headers()
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
 
     def serve_file(self, rel, ctype, head_only=False):
         p = os.path.join(BASE, rel)
@@ -1333,7 +1357,7 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
             if setting(c, "autopay_on", "1") != "1":
-                return self.send_json({"ok": False, "error": "অটোপে এখন বন্ধ"})
+                return self.send_json({"ok": False, "error": "QuickPay এখন বন্ধ"})
             if plan_usage(c, u)["exhausted"]:
                 return self.send_json({"ok": False, "error": LIMIT_MSG,
                                        "status": "limit"})
@@ -1417,7 +1441,7 @@ class Handler(BaseHTTPRequestHandler):
         if pid == "demo":
             return self.send_json({
                 "ok": True, "demo": True, "status": "pending", "amount": 100,
-                "method": "bkash", "brand_name": "AutoPay BD (ডেমো)",
+                "method": "bkash", "brand_name": "QuickPay (ডেমো)",
                 "methods": {m: {"number": "01700-000000", "on": True} for m in METHODS}})
         c = db()
         try:
@@ -1438,7 +1462,7 @@ class Handler(BaseHTTPRequestHandler):
                 "cancel_url": (pay["cancel_url"] if "cancel_url" in pay.keys() else "") or "",
                 "trx_id": pay["trx_id"] if pay["status"] == "paid" else "",
                 "brand_name": (u["brand_name"] if u and u["brand_name"]
-                               else setting(c, "site_name", "AutoPay BD")),
+                               else setting(c, "site_name", "QuickPay")),
                 "methods": methods})
         finally:
             c.close()
@@ -2137,7 +2161,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     init_db()
     threading.Thread(target=setup_bot, daemon=True).start()
-    print(f"AutoPay চলছে port {PORT}, db {DB_PATH}, demo={ALLOW_DEMO}")
+    print(f"QuickPay চলছে port {PORT}, db {DB_PATH}, demo={ALLOW_DEMO}")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
 

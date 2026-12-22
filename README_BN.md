@@ -1,4 +1,4 @@
-# ⚡ AutoPay mini bot
+# ⚡ QuickPay mini bot
 
 Telegram mini app অটোপে সাইট + বট, একটাই server-এ। Python stdlib + SQLite,
 কোনো বাইরের package লাগে না।
@@ -59,7 +59,7 @@ python3 test_api.py
 
 **মালিক (তুমি) — APK বের করে লিংক বসানো:**
 
-1. GitHub repo → **Actions** ট্যাব → **APK বানাও (AutoPay SMS)** →
+1. GitHub repo → **Actions** ট্যাব → **APK বানাও (QuickPay SMS)** →
    **Run workflow** চাপ দাও (android code push হলেও নিজে নিজে চলবে)।
 2. Build শেষ হলে ওই run-এর নিচে **Artifacts → autopay-sms-app**
    থেকে ZIP নামাও, ভিতরে `app-debug.apk` আছে।

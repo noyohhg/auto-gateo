@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * AutoPay SMS — Baniq Pay app-এর মতো নীল design:
+ * QuickPay SMS — নীল-সোনালি design:
  *    হোম        — logo + সংযুক্ত badge, শুভেচ্ছা card, আজকের ডিপোজিট/
  *                    verify/miss টাকার হিসাব, "পেমেন্টের খবর"list + filter
  *    মেসেজ যোগ  — manually message যোগ, নিজের মনমতো TrxID তৈরি করে বসানো
@@ -56,14 +56,14 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_SMS = 10;
-    private static final int BLUE = Color.rgb(22, 163, 74);
-    private static final int BLUE_DARK = Color.rgb(13, 110, 52);
-    private static final int BLUE_SOFT = Color.rgb(220, 245, 228);
+    private static final int BLUE = Color.rgb(21, 94, 239);
+    private static final int BLUE_DARK = Color.rgb(7, 26, 77);
+    private static final int BLUE_SOFT = Color.rgb(219, 232, 255);
     private static final int INK = Color.rgb(17, 24, 39);
     private static final int MUTED = Color.rgb(107, 114, 128);
-    private static final int BG = Color.rgb(237, 247, 240);
-    private static final int GREEN = Color.rgb(22, 163, 74);
-    private static final int GREEN_BG = Color.rgb(220, 252, 231);
+    private static final int BG = Color.rgb(238, 243, 255);
+    private static final int GREEN = Color.rgb(21, 94, 239);
+    private static final int GREEN_BG = Color.rgb(219, 234, 255);
     private static final int ORANGE = Color.rgb(217, 119, 6);
     private static final int ORANGE_BG = Color.rgb(254, 243, 199);
     private static final int RED = Color.rgb(220, 38, 38);
@@ -200,7 +200,7 @@ public class MainActivity extends Activity {
         head.setPadding(dp(18), dp(18), dp(18), dp(22));
         GradientDrawable banner = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.rgb(20, 160, 74), Color.rgb(10, 105, 48)});
+                new int[]{Color.rgb(43, 140, 255), Color.rgb(7, 26, 77)});
         float r = dp(28);
         banner.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
         head.setBackground(banner);
@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
         logoBox.setGravity(Gravity.CENTER);
         logoBox.setBackground(rounded(Color.WHITE, 16));
         logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(54)));
-        logoBox.addView(iconView(R.drawable.ic_bolt, Color.rgb(245, 179, 1), 32));
+        logoBox.addView(quickLogoView(54));
         head.addView(logoBox);
 
         LinearLayout names = new LinearLayout(this);
@@ -217,10 +217,10 @@ public class MainActivity extends Activity {
         names.setPadding(dp(13), 0, 0, 0);
         names.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        names.addView(text("AutoPay", 21, Color.WHITE, true));
+        names.addView(text("QuickPay", 21, Color.WHITE, true));
         String model = Build.MODEL == null ? "" : Build.MODEL.toUpperCase(Locale.ROOT);
         names.addView(text("SMS App \u00b7 " + model, 12,
-                Color.rgb(205, 240, 218), false));
+                Color.rgb(191, 219, 255), false));
         head.addView(names);
 
         connectPill = new Button(this);
@@ -245,7 +245,7 @@ public class MainActivity extends Activity {
         nav.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable grad = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.rgb(24, 168, 78), Color.rgb(11, 112, 51)});
+                new int[]{Color.rgb(21, 94, 239), Color.rgb(7, 26, 77)});
         grad.setCornerRadius(dp(30));
         nav.setBackground(grad);
         nav.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -505,7 +505,7 @@ public class MainActivity extends Activity {
                         Color.blue(color))
                 : Color.WHITE, 18);
         bg.setStroke(dp(active ? 2 : 1), active ? color
-                : Color.rgb(219, 231, 221));
+                : Color.rgb(211, 224, 250));
         b.setBackground(bg);
     }
 
@@ -617,12 +617,12 @@ public class MainActivity extends Activity {
         logoBox.setGravity(Gravity.CENTER);
         logoBox.setBackground(rounded(BLUE_SOFT, 16));
         logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
-        logoBox.addView(iconView(R.drawable.ic_bolt, Color.rgb(245, 179, 1), 30));
+        logoBox.addView(quickLogoView(52));
         prow.addView(logoBox);
         LinearLayout pnames = new LinearLayout(this);
         pnames.setOrientation(LinearLayout.VERTICAL);
         pnames.setPadding(dp(12), 0, 0, 0);
-        pnames.addView(text("AutoPay", 17, INK, true));
+        pnames.addView(text("QuickPay", 17, INK, true));
         pnames.addView(text("SMS App v" + UpdateChecker.currentVersionName(this)
                 + " \u00b7 " + Build.MODEL, 12, MUTED, false));
         prow.addView(pnames);
@@ -641,7 +641,7 @@ public class MainActivity extends Activity {
         conn.addView(secretEt);
         page.addView(conn);
 
-        page.addView(sectionTitle("আমার অটোপে নম্বর"));
+        page.addView(sectionTitle("আমার QuickPay নম্বর"));
         LinearLayout numbers = cardBox(20);
         numbers.addView(text("নম্বর শুধু এই App-এর ভিতরেই add/edit/delete হবে — "
                 + "মিনি অ্যাপে বসাতে হবে না। বিকাশ/নগদ/রকেটে একাধিক নম্বরও রাখা যাবে। "
@@ -661,9 +661,9 @@ public class MainActivity extends Activity {
         perm.addView(smallButton("Settings থেকে permission দিন",
                 v -> showPermissionSteps()));
         perm.addView(text("Allow চাপার জায়গা না এলে / ধূসর হয়ে থাকলে: ফোনের "
-                + "Settings > Apps > AutoPay SMS > উপরের ডানদিকের ⋮  "
+                + "Settings > Apps > QuickPay SMS > উপরের ডানদিকের ⋮  "
                 + "“Allow restricted settings” > তারপর Permissions > SMS > Allow করুন। "
-                + "Xiaomi/Redmi ফোনে আরও: Settings > Apps > AutoPay SMS > Autostart ON করুন।",
+                + "Xiaomi/Redmi ফোনে আরও: Settings > Apps > QuickPay SMS > Autostart ON করুন।",
                 12.5f, MUTED, false));
         page.addView(perm);
 
@@ -687,7 +687,7 @@ public class MainActivity extends Activity {
                 + "৬. “সংযোগ পরীক্ষা” সফল আসলেই setup শেষ, উপরে “সংযুক্ত” দেখাবে।\n"
                 + "৭. এরপর এই ফোনে টাকা আসার SMS এলেই সঙ্গে সঙ্গে (১ সেকেন্ডে) "
                 + "অটো verify হবে। ফোনে ইন্টারনেট থাকতে হবে।\n"
-                + "Instant ঠিক রাখতে: উপরে “AutoPay instant চালু” "
+                + "Instant ঠিক রাখতে: উপরে “QuickPay instant চালু” "
                 + "notification-টা থাকবে — ওটা বন্ধ/সরাবেন না। Xiaomi/Redmi হলে "
                 + "Autostart ON + Battery “No restrictions” + Recent apps-এ "
                 + "App-টা lock করে রাখুন, নাহলে ফোন background-এ বন্ধ করে "
@@ -993,7 +993,7 @@ public class MainActivity extends Activity {
                     Uri.parse("package:" + getPackageName()));
             startActivity(i);
         } catch (Exception e) {
-            toast("ফোনের Settings Apps AutoPay SMS খুলুন");
+            toast("ফোনের Settings Apps QuickPay SMS খুলুন");
         }
     }
 
@@ -1262,6 +1262,14 @@ public class MainActivity extends Activity {
     }
 
     /** বিকাশ/নগদ/রকেটের আসল logo pic, গোল কোণায় কাটা। */
+        private ImageView quickLogoView(int sizeDp) {
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(LogoImages.get("quickpay"));
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return iv;
+    }
+
     private ImageView logoView(String method, int sizeDp) {
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(LogoImages.get(method));
@@ -1305,7 +1313,7 @@ public class MainActivity extends Activity {
         LinearLayout circle = new LinearLayout(this);
         circle.setGravity(Gravity.CENTER);
         GradientDrawable bg = rounded(Color.WHITE, 28);
-        bg.setStroke(dp(1), Color.rgb(219, 231, 221));
+        bg.setStroke(dp(1), Color.rgb(211, 224, 250));
         circle.setBackground(bg);
         circle.setElevation(dp(2));
         circle.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
@@ -1332,7 +1340,7 @@ public class MainActivity extends Activity {
             card.setGravity(Gravity.CENTER);
             card.setPadding(dp(6), dp(12), dp(6), dp(10));
             GradientDrawable bg = rounded(Color.WHITE, 20);
-            bg.setStroke(dp(1), Color.rgb(219, 231, 221));
+            bg.setStroke(dp(1), Color.rgb(211, 224, 250));
             card.setBackground(bg);
             card.setElevation(dp(2));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
@@ -1365,7 +1373,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(14), dp(16), dp(16));
         GradientDrawable cardBg = rounded(Color.WHITE, radius);
-        cardBg.setStroke(dp(1), Color.rgb(219, 231, 221));
+        cardBg.setStroke(dp(1), Color.rgb(211, 224, 250));
         box.setBackground(cardBg);
         box.setElevation(dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1415,8 +1423,8 @@ public class MainActivity extends Activity {
         e.setTextColor(INK);
         e.setHintTextColor(Color.rgb(156, 163, 175));
         e.setPadding(dp(12), dp(11), dp(12), dp(11));
-        GradientDrawable bg = rounded(Color.rgb(248, 252, 249), 14);
-        bg.setStroke(dp(1), Color.rgb(203, 226, 210));
+        GradientDrawable bg = rounded(Color.rgb(245, 248, 255), 14);
+        bg.setStroke(dp(1), Color.rgb(191, 210, 248));
         e.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,

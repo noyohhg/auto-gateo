@@ -2,29 +2,30 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/logo.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>এডমিন প্যানেল — AutoPay BD</title>
+<title>এডমিন প্যানেল — QuickPay</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef6f1;--card:#fff;--ink:#12241a;--muted:#5f7268;--line:#dcebe2;--green:#0a9d4d;--green-d:#067a3a;--soft:#e3f6ea;--bkash:#e2136e;--nagad:#f6921e;--rocket:#8c3494;--red:#e5484d;--blue:#1d6fe0;--shadow:0 5px 16px rgba(6,80,40,.08)}
+:root{--bg:#eef3ff;--card:#fff;--ink:#101b3c;--muted:#5d6b8c;--line:#dbe4fb;--green:#155eef;--green-d:#0b3fa8;--soft:#e3ecff;--bkash:#e2136e;--nagad:#f6921e;--rocket:#8c3494;--red:#e5484d;--blue:#1d6fe0;--shadow:0 5px 16px rgba(10,36,114,.08)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;font-size:14px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .main{margin-left:232px;min-height:100vh}
 .app{max-width:640px;margin:0 auto;padding:0 13px 26px}
-.sidebar{position:fixed;left:0;top:0;bottom:0;width:232px;background:linear-gradient(180deg,#0db45a,#056b33);color:#fff;z-index:95;padding:16px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:4px 0 22px rgba(6,80,40,.28);transition:transform .25s ease;overflow-y:auto}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:232px;background:linear-gradient(180deg,#2b8cff,#071a4d);color:#fff;z-index:95;padding:16px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:4px 0 22px rgba(10,36,114,.28);transition:transform .25s ease;overflow-y:auto}
 .side-brand{display:flex;align-items:center;gap:9px;padding:4px 6px 14px;border-bottom:1px solid rgba(255,255,255,.25);margin-bottom:12px}
 .side-brand .logo{width:42px;height:42px;border-radius:13px;overflow:hidden;flex:none;background:#fff;box-shadow:0 5px 14px rgba(0,0,0,.25)}
 .side-brand b{font-size:15px;display:block;line-height:1.2}.side-brand small{font-size:10.5px;opacity:.9}
 .side-label{font-size:10.5px;font-weight:700;letter-spacing:.4px;opacity:.85;padding:2px 8px 7px}
-.side-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:#e6f8ec;font-size:13.5px;font-weight:600;padding:10px 11px;border-radius:12px;margin-bottom:4px;line-height:1.2}
+.side-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:#e2ebff;font-size:13.5px;font-weight:600;padding:10px 11px;border-radius:12px;margin-bottom:4px;line-height:1.2}
 .side-btn .nic{font-size:16px;width:22px;text-align:center;flex:none}
 .side-btn:active{transform:scale(.99)}
 .side-btn.on{background:#fff;color:var(--green-d);box-shadow:0 4px 12px rgba(0,0,0,.16)}
 .side-foot{margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,.25)}
-.overlay{position:fixed;inset:0;background:rgba(10,30,18,.5);z-index:85;opacity:0;pointer-events:none;transition:.25s}
+.overlay{position:fixed;inset:0;background:rgba(5,15,51,.5);z-index:85;opacity:0;pointer-events:none;transition:.25s}
 .overlay.show{opacity:1;pointer-events:auto}
 .burger{display:none;width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.22);color:#fff;font-size:18px;flex:none;place-items:center}
 .head{display:flex;align-items:center;gap:11px}
@@ -34,7 +35,7 @@ button{cursor:pointer;border:0;background:none}
   .sidebar.open{transform:none}
   .burger{display:grid}
 }
-.head{background:linear-gradient(135deg,#0db45a,#067a3a);color:#fff;border-radius:0 0 20px 20px;padding:16px 15px 14px;margin:0 -13px 12px;box-shadow:0 8px 22px rgba(6,122,58,.3)}
+.head{background:linear-gradient(135deg,#2b8cff,#0b3fa8);color:#fff;border-radius:0 0 20px 20px;padding:16px 15px 14px;margin:0 -13px 12px;box-shadow:0 8px 22px rgba(21,94,239,.3)}
 .head .t{font-size:19px;font-weight:700}.head .s{font-size:11.5px;opacity:.92}
 .card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px;box-shadow:var(--shadow);margin-bottom:11px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -50,7 +51,7 @@ h3.sec{font-size:14px;margin:15px 2px 8px}
 .pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--green-d)}
 .pill.warn{background:#fdf0d5;color:#9a6a00}.pill.bad{background:#fde3e4;color:var(--red)}
 .pill.blue{background:#e8f0fe;color:var(--blue)}
-.btn{display:block;width:100%;padding:11px;border-radius:12px;background:linear-gradient(135deg,#12c25e,#067a3a);color:#fff;font-weight:700;font-size:14px;text-align:center}
+.btn{display:block;width:100%;padding:11px;border-radius:12px;background:linear-gradient(135deg,#2b8cff,#0b3fa8);color:#fff;font-weight:700;font-size:14px;text-align:center}
 .btn:active{transform:scale(.99)}.btn.ghost{background:var(--soft);color:var(--green-d)}
 .btn.small{width:auto;padding:7px 11px;font-size:12px;border-radius:10px;display:inline-block}
 .btn.red{background:linear-gradient(135deg,#f0565b,#d92d20)}
@@ -61,26 +62,26 @@ input,select,textarea{width:100%;padding:10px 11px;border:1.5px solid var(--line
 input:focus,textarea:focus,select:focus{border-color:var(--green)}
 .switch{position:relative;width:44px;height:25px;flex:none}
 .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
-.switch i{position:absolute;inset:0;background:#cbd8d0;border-radius:99px;transition:.2s}
+.switch i{position:absolute;inset:0;background:#c4d2ee;border-radius:99px;transition:.2s}
 .switch i:after{content:"";position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .switch input:checked+i{background:var(--green)}.switch input:checked+i:after{left:22px}
-.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:24px;background:#12241a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:120;max-width:92%;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:24px;background:#101b3c;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:120;max-width:92%;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .empty{text-align:center;color:var(--muted);padding:18px 8px;font-size:13px}
 .bars{display:flex;align-items:flex-end;gap:7px;height:74px;padding-top:8px}
-.bars div{flex:1;background:linear-gradient(180deg,#12c25e,#067a3a);border-radius:6px 6px 0 0;min-height:4px;position:relative}
+.bars div{flex:1;background:linear-gradient(180deg,#2b8cff,#0b3fa8);border-radius:6px 6px 0 0;min-height:4px;position:relative}
 .bars span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);white-space:nowrap}
 .search{display:flex;gap:8px}.search input{flex:1}
 .mut{color:var(--muted);font-size:12px}
 .badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px}
-.badge.free{background:#e3f6ea;color:var(--green-d)}.badge.paid{background:#ffd23e;color:#7a5200}
+.badge.free{background:#e3ecff;color:var(--green-d)}.badge.paid{background:#ffd23e;color:#7a5200}
 .seg{display:flex;background:var(--soft);border-radius:99px;padding:3px;margin:6px 0 2px}
 .seg button{flex:1;padding:9px;border-radius:99px;font-weight:800;font-size:13px;color:var(--muted)}
 .seg button.on{background:var(--green);color:#fff}
 .seg button.on.paid{background:linear-gradient(135deg,#f5a623,#e8890c)}
 .view{display:none;animation:fade .2s ease}.view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
-.modal{position:fixed;inset:0;background:rgba(10,30,18,.55);z-index:100;display:none;align-items:flex-end;justify-content:center}
+.modal{position:fixed;inset:0;background:rgba(5,15,51,.55);z-index:100;display:none;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
 .sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 15px calc(18px + env(safe-area-inset-bottom,0px));position:relative}
 .sheet h3{margin:0 44px 4px 0;font-size:16px}
@@ -89,18 +90,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--green)}
 .side-x{margin-left:auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;flex:none}
 .side-x:active{transform:scale(.94)}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-code{display:block;background:#0e2417;color:#9fe8bb;padding:9px;border-radius:11px;font-size:11px;word-break:break-all;margin:6px 0}
+code{display:block;background:#0a1638;color:#a9ccff;padding:9px;border-radius:11px;font-size:11px;word-break:break-all;margin:6px 0}
 
 /* ===== SMM-panel style design v2 ===== */
-body{background:radial-gradient(420px 220px at 90% -40px,rgba(18,194,94,.26),transparent 65%),linear-gradient(180deg,#e9f8ee,#f4fbf6 45%,#eef6f1)}
-.sidebar{background:linear-gradient(180deg,#19c95f,#079a4b 48%,#056b33)}
+body{background:radial-gradient(420px 220px at 90% -40px,rgba(56,182,255,.26),transparent 65%),linear-gradient(180deg,#e6efff,#f2f6ff 45%,#eef3ff)}
+.sidebar{background:linear-gradient(180deg,#38b6ff,#155eef 48%,#071a4d)}
 .side-btn{border-radius:99px;padding:9px 12px}
 .side-btn.on{background:#fff}
-.head{background:linear-gradient(120deg,#19c95f,#079a4b 58%,#057a3a);border-radius:0 0 24px 24px;border-bottom:2px solid rgba(255,255,255,.55)}
-.card{border-radius:19px;border-color:#d8efe0;box-shadow:0 7px 18px rgba(6,80,40,.09)}
-.btn{border-radius:99px;box-shadow:0 7px 16px rgba(6,122,58,.26)}
+.head{background:linear-gradient(120deg,#38b6ff,#155eef 58%,#0a2472);border-radius:0 0 24px 24px;border-bottom:2px solid rgba(255,255,255,.55)}
+.card{border-radius:19px;border-color:#d6e2fb;box-shadow:0 7px 18px rgba(10,36,114,.09)}
+.btn{border-radius:99px;box-shadow:0 7px 16px rgba(21,94,239,.26)}
 .btn.ghost{box-shadow:none}.btn.small{border-radius:99px}
-.banner{position:relative;overflow:hidden;border-radius:22px;margin-bottom:11px;color:#fff;background:linear-gradient(115deg,#063d22,#079a4b 52%,#19c95f);box-shadow:0 13px 28px rgba(5,122,58,.35);border:2px solid rgba(255,255,255,.55);padding:16px 15px 14px;min-height:142px}
+.banner{position:relative;overflow:hidden;border-radius:22px;margin-bottom:11px;color:#fff;background:linear-gradient(115deg,#050f33,#155eef 52%,#38b6ff);box-shadow:0 13px 28px rgba(10,61,145,.35);border:2px solid rgba(255,255,255,.55);padding:16px 15px 14px;min-height:142px}
 .banner:before{content:"";position:absolute;inset:0;background:radial-gradient(180px 110px at 88% 8%,rgba(255,210,62,.55),transparent 65%),radial-gradient(220px 140px at 8% 115%,rgba(43,140,255,.4),transparent 65%)}
 .banner .bin{position:relative;z-index:2;max-width:68%}
 .banner .btag{display:inline-block;background:#ffd23e;color:#6b4a00;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px}
@@ -109,7 +110,7 @@ body{background:radial-gradient(420px 220px at 90% -40px,rgba(18,194,94,.26),tra
 .banner p{margin:0;font-size:11.5px;line-height:1.55;opacity:.96}
 .banner .bart{position:absolute;right:8px;bottom:4px;width:104px;z-index:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
 .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:11px}
-.qa button{background:#fff;border:1px solid #e1f0e6;border-radius:17px;padding:11px 2px 9px;font-size:11px;font-weight:700;box-shadow:var(--shadow)}
+.qa button{background:#fff;border:1px solid #dfe9fd;border-radius:17px;padding:11px 2px 9px;font-size:11px;font-weight:700;box-shadow:var(--shadow)}
 .qa button span{width:38px;height:38px;margin:0 auto 5px;border-radius:13px;display:grid;place-items:center;font-size:19px;color:#fff;box-shadow:0 5px 11px rgba(0,0,0,.16)}
 .qa button:active{transform:scale(.96)}
 input,select,textarea{border-radius:14px}
@@ -123,9 +124,9 @@ input,select,textarea{border-radius:14px}
 .side-btn .nic .icon{width:18px;height:18px}
 .stat .ic .icon,.row .ic .icon{width:18px;height:18px}
 .btn .icon{margin-right:5px}.btn.icon-only .icon{margin:0}
-h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
-.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#067a3a)}
-.profile-card{background:linear-gradient(135deg,#079a4b,#12b76a);color:#fff;border:0;position:relative;overflow:hidden}
+h3.sec .icon,b>.icon{color:var(--green-d,#0b3fa8)}
+.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#0b3fa8)}
+.profile-card{background:linear-gradient(135deg,#155eef,#1d7fe0);color:#fff;border:0;position:relative;overflow:hidden}
 .profile-card:after{content:"৳";position:absolute;right:10px;top:-24px;font-size:100px;font-weight:800;color:rgba(255,255,255,.13)}
 .profile-head{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
 .avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
@@ -138,6 +139,19 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
 .profile-balance strong{display:block;font-size:31px;line-height:1.15}
 .profile-balance small{font-size:11.5px;opacity:.92}
 .profile-card .stat{margin:0;color:var(--ink)}
+
+/* ===== QuickPay blue-gold polish ===== */
+.logo{border:2px solid rgba(255,210,62,.85)}
+.topbar,.banner,.head,.sidebar{border-bottom:3px solid #ffb800}
+.banner .bart{border-radius:24px;border:2px solid rgba(255,210,62,.9);object-fit:cover}
+.chip,.btag{background:linear-gradient(135deg,#ffe27a,#ffb800)!important;color:#5c3d00!important}
+.btn{background:linear-gradient(135deg,#2b8cff,#0b3fa8);box-shadow:0 7px 16px rgba(11,63,168,.32)}
+.btn.ghost{background:#e3ecff;color:#0b3fa8;box-shadow:none}
+.nav{background:linear-gradient(120deg,#155eef,#071a4d);border:2px solid rgba(255,210,62,.75)}
+.nav button[data-v="home"]{background:radial-gradient(circle at 35% 28%,#7cc7ff,#155eef 68%)}
+.nav button[data-v="home"].on{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
+.side-btn.on{color:#0b3fa8}
+h3.sec .icon,b>.icon{color:#f5a623}
 </style>
 </head>
 <body>
@@ -148,7 +162,7 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
     <button class="burger" onclick="toggleSide(true)" aria-label="মেনু"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <div>
       <div class="t"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন প্যানেল</div>
-      <div class="s" id="headSub">AutoPay BD · full control</div>
+      <div class="s" id="headSub">QuickPay · full control</div>
     </div>
   </div>
   <div id="gate" class="card empty" style="display:none">
@@ -160,20 +174,20 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
     <div class="banner">
       <div class="bin">
         <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন কন্ট্রোল</span>
-        <h2>AutoPay <em>BD</em> প্যানেল</h2>
+        <h2>QuickPay <em>প্যানেল</em></h2>
         <p>ইউজার · প্ল্যান · ডিপোজিট · পেমেন্ট — সব control এক জায়গায়, পাশের মেনু থেকে।</p>
       </div>
-      <svg class="bart" viewBox="0 0 130 140" aria-hidden="true"><defs><linearGradient id="aphg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123"/><stop offset="1" stop-color="#0b3d24"/></linearGradient><linearGradient id="acng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect x="34" y="8" width="62" height="122" rx="14" fill="url(#aphg)" stroke="#fff" stroke-width="3"/><rect x="42" y="24" width="46" height="72" rx="8" fill="#eafff1"/><path d="M47 62l7-11 11 8 11-8 7 11-2.5 9h-31z" fill="url(#acng)"/><rect x="50" y="73" width="30" height="4" rx="2" fill="url(#acng)"/><rect x="49" y="70" width="32" height="6" rx="3" fill="#9fd8b8"/><rect x="53" y="80" width="24" height="6" rx="3" fill="#cdeeda"/><path d="M70 104 56 122h8l-3 12 16-19h-8z" fill="url(#acng)"/><circle cx="22" cy="42" r="14" fill="url(#acng)" stroke="#fff" stroke-width="2.5"/><text x="22" y="48" text-anchor="middle" font-size="15" font-weight="800" fill="#7a5200">৳</text><circle cx="110" cy="86" r="16" fill="url(#acng)" stroke="#fff" stroke-width="2.5"/><text x="110" y="93" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5200">৳</text></svg>
+      <img class="bart" src="/logo.jpg" alt="QuickPay logo">
     </div>
     <div class="qa">
       <button onclick="go('users')"><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>ইউজার</button>
       <button onclick="go('plans')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
-      <button onclick="go('deposits')"><span style="background:linear-gradient(135deg,#19c95f,#067a3a)"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
+      <button onclick="go('deposits')"><span style="background:linear-gradient(135deg,#38b6ff,#0b3fa8)"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
       <button onclick="go('payments')"><span style="background:#e2136e"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span>পেমেন্ট</button>
       <button onclick="go('txns')"><span style="background:#8c3494"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>লেনদেন</button>
-      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#5b6b62,#33413a)"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটিংস</button>
+      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#54648c,#26355c)"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটিংস</button>
       <button onclick="dbBackup()"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>Backup</button>
-      <button onclick="location.href='/'"><span style="background:linear-gradient(135deg,#19c95f,#057a3a)"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার</button>
+      <button onclick="location.href='/'"><span style="background:linear-gradient(135deg,#38b6ff,#0a2472)"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার</button>
     </div>
     <div id="dbBanner"></div>
     <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg> Database backup</b>
@@ -242,8 +256,8 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
 
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
 <aside class="sidebar" id="nav">
-  <div class="side-brand"><div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
-    <div><b>AutoPay BD</b><small>এডমিন প্যানেল</small></div>
+  <div class="side-brand"><div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+    <div><b>QuickPay</b><small>এডমিন প্যানেল</small></div>
     <button class="side-x" onclick="toggleSide(false)" aria-label="বন্ধ করুন"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="side-label">মেনু</div>
   <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>ড্যাশবোর্ড</button>
@@ -309,19 +323,19 @@ function renderDash(){
   const s = dash.stats;
   const dbi = dash.db || {};
   $("dbBanner").innerHTML = dbi.on_volume
-    ? '<div class="card" style="background:#e3f6ea;border-color:#bfe6cd">' + ic('checkc') + ' <b>Data নিরাপদ:</b> database volume-এ আছে (' +
+    ? '<div class="card" style="background:#e3ecff;border-color:#b9d2fb">' + ic('checkc') + ' <b>Data নিরাপদ:</b> database volume-এ আছে (' +
       esc(dbi.path || "") + ') — bot update/redeploy-এ user, balance, Secret Key কিছুই মুছবে না, app-এ আবার Secret Key সেট করতে হবে না।</div>'
     : '<div class="card" style="background:#fde3e4;border-color:#f5c2c4">' + ic('alert') + ' <b>সতর্ক:</b> database volume-এ নেই (' +
       esc(dbi.path || "") + ') — bot update/redeploy হলে data মুছে যেতে পারে আর app-এ আবার Secret Key সেট করতে হতে পারে।<br>' +
       'Railway → এই service → <b>Volumes → Add Volume</b>, mount path <b>/data</b> দিন, তারপর Variables-এ <b>DB_PATH=/data/data.db</b> বসিয়ে redeploy করুন। একবার করলেই এরপর থেকে সব data থেকে যাবে।</div>';
-  $("headSub").textContent = (dash.settings.site_name || "AutoPay BD") + " · full control";
+  $("headSub").textContent = (dash.settings.site_name || "QuickPay") + " · full control";
   const card = (ic,bg,v,t) => `<div class="card stat"><div class="ic" style="background:${bg}">${ic}</div>
     <div class="v">${v}</div><div class="t">${t}</div></div>`;
   $("stats").innerHTML =
-    card(ic("users"),"#e3f6ea",s.users,"মোট ইউজার") + card(ic("crown"),"#fdf0d5",s.paid_plans,"পেইড প্ল্যান ইউজার") +
+    card(ic("users"),"#e3ecff",s.users,"মোট ইউজার") + card(ic("crown"),"#fdf0d5",s.paid_plans,"পেইড প্ল্যান ইউজার") +
     card(ic("wallet"),"#e8f0fe",tk(s.total_balance),"ইউজারদের মোট ব্যালেন্স") +
     card(ic("clock"),"#fde3e4",s.pending_deposits,"পেন্ডিং ডিপোজিট") +
-    card(ic("in"),"#e3f6ea",tk(s.today_deposit),"আজকের ডিপোজিট") +
+    card(ic("in"),"#e3ecff",tk(s.today_deposit),"আজকের ডিপোজিট") +
     card(ic("receipt"),"#f3e8fd",tk(s.today_collection),"আজকের কালেকশন") +
     card(ic("bank"),"#e8f0fe",tk(s.total_deposit),"মোট ডিপোজিট") +
     card(ic("diamond"),"#fdf0d5",tk(s.total_collection),"মোট কালেকশন");
@@ -338,7 +352,7 @@ async function loadUsers(){
   if (!r.ok) return toast(r.error);
   $("userList").innerHTML = r.users.length ? r.users.map(u => `
     <div class="row" onclick="userDetail('${u.tg_id}')" style="cursor:pointer">
-      <div class="ic" style="background:#e3f6ea">${ic('user')}</div>
+      <div class="ic" style="background:#e3ecff">${ic('user')}</div>
       <div class="main"><b>${esc(u.name || "—")} ${u.banned?'<span class="pill bad">ব্যান</span>':""}</b>
       <small>ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · ${esc(u.plan)}</small></div>
       <div style="text-align:right"><div class="amt">${tk(u.balance)}</div>
@@ -568,7 +582,7 @@ async function loadTxns(){
   const r = await api("/api/admin/transactions");
   if (!r.ok) return;
   $("txnList").innerHTML = r.transactions.length ? r.transactions.map(t => `
-    <div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${ic(t.amount>=0?"in":"out")}</div>
+    <div class="row"><div class="ic" style="background:${t.amount>=0?"#e3ecff":"#fde3e4"}">${ic(t.amount>=0?"in":"out")}</div>
       <div class="main"><b>${esc(t.name || t.tg_id)} · ${esc(t.note || t.type)}</b>
       <small>${new Date(t.created*1000).toLocaleString("bn-BD")}${t.trx_id?" · "+esc(t.trx_id):""}</small></div>
       <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div>
@@ -608,7 +622,7 @@ function renderSettings(){
     inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot") +
     sw("referral_on","রেফার চালু") +
     '<div class="mut" style="margin-top:5px">লিংক দেওয়া বাধ্যতামূলক না — খালি রাখলেই সেভ হবে, App বটের chat-এ ফাইল হিসেবে যাবে। প্ল্যানের দাম এখন প্ল্যান tab থেকে বদলাবেন।</div>' +
-    sw("autopay_on","অটোপে চালু") + sw("registration_on","নতুন রেজিস্ট্রেশন") +
+    sw("autopay_on","QuickPay চালু") + sw("registration_on","নতুন রেজিস্ট্রেশন") +
     sw("maintenance","মেইনটেন্যান্স মোড") +
     sw("bkash_on","বিকাশ চালু") + sw("nagad_on","নগদ চালু") + sw("rocket_on","রকেট চালু") +
     '<div style="height:11px"></div><button class="btn" onclick="saveSettings()">' + ic('save') + 'সেভ করুন</button>';

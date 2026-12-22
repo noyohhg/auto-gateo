@@ -166,7 +166,7 @@ public class InstantService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        return b.setContentTitle("AutoPay instant চালু")
+        return b.setContentTitle("QuickPay instant চালু")
                 .setContentText("SMS এলেই সঙ্গে সঙ্গে verify হবে — এটা বন্ধ করবেন না")
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentIntent(pi)

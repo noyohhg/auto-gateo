@@ -1,7 +1,7 @@
-# 📱 AutoPay SMS — Android App
+# 📱 QuickPay SMS — Android App
 
 যেই ফোনে বিকাশ/নগদ/রকেটের **টাকা আসার SMS** আসে, সেই ফোনে এই app
-বসালে TrxID + পরিমাণ নিজে নিজে AutoPay server-এ (`POST /api/sms`)
+বসালে TrxID + পরিমাণ নিজে নিজে QuickPay server-এ (`POST /api/sms`)
 চলে যাবে। মিল থাকা ডিপোজিট/পেমেন্ট তখন অটো যাচাই হয়ে যাবে —
 admin-এর হাতে approve লাগবে না।
 
@@ -20,7 +20,7 @@ admin-এর হাতে approve লাগবে না।
 
 ## APK কেমনে পাবে (মালিক)
 
-1. GitHub repo → **Actions** → **APK বানাও (AutoPay SMS)** →
+1. GitHub repo → **Actions** → **APK বানাও (QuickPay SMS)** →
    **Run workflow** (android code push হলেও নিজে নিজে build হবে)।
 2. Build শেষ হলে run-এর নিচে **Artifacts → autopay-sms-app**
    ZIP নামাও, ভিতরে `app-debug.apk`।
@@ -44,7 +44,7 @@ admin-এর হাতে approve লাগবে না।
 4. **সেভ করুন** চাপ দাও, **অটো পাঠানো চালু** switch **ON** করো।
 5. **SMS permission দিন** → **Allow**। Allow চাপার জায়গা না এলে /
    ধূসর থাকলে (Android 13+ restricted settings): ফোনের
-   **Settings → Apps → AutoPay SMS → ⋮ → Allow restricted settings**,
+   **Settings → Apps → QuickPay SMS → ⋮ → Allow restricted settings**,
    তারপর **Permissions → SMS → Allow**। Xiaomi/Redmi হলে
    **Autostart ON**-ও করো। App-এর ভিতরেও এই ধাপ লেখা আছে।
 6. **ব্যাটারি সাশ্রয় বন্ধ করুন** → **Allow** (না হলে কিছু ফোন

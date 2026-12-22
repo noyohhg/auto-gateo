@@ -192,7 +192,7 @@ public final class UpdateChecker {
                                      String msg, String downloadUrl,
                                      boolean force) {
         if (a.isFinishing() || a.isDestroyed()) return false;
-        String body = "AutoPay SMS App-এর নতুন version v" + versionName
+        String body = "QuickPay SMS App-এর নতুন version v" + versionName
                 + "এসেছে।\nআপনার এখনকার version: v" + currentVersionName(a)
                 + "\n\n" + (msg == null || msg.isEmpty()
                         ? "আপডেট করলে সব নতুন সুবিধা পাবেন, আগের setup সব থেকে যাবে।"
@@ -226,7 +226,7 @@ public final class UpdateChecker {
                         Uri.parse("package:" + a.getPackageName()));
                 a.startActivity(i);
             } catch (Exception e) {
-                toast(a, "Settings > Apps > AutoPay SMS > Install unknown apps Allow করুন");
+                toast(a, "Settings > Apps > QuickPay SMS > Install unknown apps Allow করুন");
             }
             return;
         }

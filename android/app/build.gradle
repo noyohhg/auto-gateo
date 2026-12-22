@@ -10,8 +10,8 @@ android {
         applicationId 'com.autopay.sms'
         minSdk 21
         targetSdk 34
-        versionCode 10
-        versionName '3.6'
+        versionCode 11
+        versionName '4.0'
     }
 
     // আসল APK সবসময় একই signing key দিয়ে build হয়, যাতে member-রা
@@ -106,7 +106,7 @@ def publishApkToRelease = {
         def (code, text) = http('GET', "${api}/releases/tags/sms-app", null, null)
         if (code == 404) {
             def payload = '{"tag_name":"sms-app","name":"SMS App","draft":false,"prerelease":false,' +
-                '"body":"AutoPay SMS App (Android) — mini app-এর API পেজ থেকে download করুন।"}'
+                '"body":"QuickPay SMS App (Android) — mini app-এর API পেজ থেকে download করুন।"}'
             (code, text) = http('POST', "${api}/releases", payload.getBytes('UTF-8'), 'application/json')
         }
         def idm = (text =~ /"id":\s*(\d+)/)

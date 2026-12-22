@@ -2,83 +2,84 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/logo.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>পেমেন্ট করুন — AutoPay BD</title>
+<title>পেমেন্ট করুন — QuickPay</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:#eef7f1;color:#17301f}
+  body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:#eef3ff;color:#17301f}
   .wrap{max-width:430px;margin:0 auto;padding:14px 14px 28px}
-  .hero{background:linear-gradient(135deg,#0a8a4a,#12b76a 55%,#34d399);color:#fff;border-radius:20px;
-        padding:18px 16px;text-align:center;box-shadow:0 10px 24px rgba(10,138,74,.28)}
+  .hero{background:linear-gradient(135deg,#155eef,#1d7fe0 55%,#34d399);color:#fff;border-radius:20px;
+        padding:18px 16px;text-align:center;box-shadow:0 10px 24px rgba(21,94,239,.28)}
   .hero .brand{font-size:14px;opacity:.92;font-weight:600}
   .hero .amt{font-size:40px;font-weight:800;line-height:1.15;margin:4px 0 2px}
   .hero .sub{font-size:13px;opacity:.92}
   .demo{display:none;background:#fff3d6;border:1.5px dashed #e8a100;color:#7a5200;border-radius:14px;
         padding:10px 12px;margin-top:12px;font-size:13.5px;font-weight:700;text-align:center;line-height:1.6}
-  .card{background:#fff;border-radius:18px;padding:15px;margin-top:12px;box-shadow:0 3px 12px rgba(20,60,35,.07)}
+  .card{background:#fff;border-radius:18px;padding:15px;margin-top:12px;box-shadow:0 3px 12px rgba(10,30,80,.07)}
   .card h3{margin:0 0 11px;font-size:15px}
   .methods{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
-  .m{border:2px solid #e3eee7;background:#fbfefc;border-radius:15px;padding:11px 4px 9px;text-align:center;
+  .m{border:2px solid #e0e9fa;background:#fbfefc;border-radius:15px;padding:11px 4px 9px;text-align:center;
      cursor:pointer;font-family:inherit;transition:.15s}
   .m .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 5px;color:#fff;font-weight:800;
           display:flex;align-items:center;justify-content:center;font-size:16px}
   .m b{font-size:13.5px;display:block}
-  .m small{font-size:10.5px;color:#7b8a80}
-  .m.sel{border-color:#0a8a4a;background:#e9f9f0;box-shadow:0 4px 12px rgba(10,138,74,.16)}
+  .m small{font-size:10.5px;color:#6b7a9e}
+  .m.sel{border-color:#155eef;background:#e7efff;box-shadow:0 4px 12px rgba(21,94,239,.16)}
   .bkash .dot{background:#e2136e}.nagad .dot{background:#f6921e}.rocket .dot{background:#8c3494}
   .blogo{width:88px;max-width:100%;height:37px;display:block;margin:0 auto 5px;border-radius:9px}
   .m.sel.bkash{border-color:#e2136e;background:#fdf0f6}.m.sel.nagad{border-color:#f6921e;background:#fff7ec}.m.sel.rocket{border-color:#8c3494;background:#faf0fb}
-  .numbox{display:flex;align-items:center;gap:9px;background:#f2faf5;border:1.5px dashed #9fd8b8;
+  .numbox{display:flex;align-items:center;gap:9px;background:#f0f5ff;border:1.5px dashed #9fc2f8;
           border-radius:14px;padding:11px 12px;margin-top:12px}
   .numbox .num{flex:1;font-size:20px;font-weight:800;letter-spacing:.5px;word-break:break-all}
-  .numbox small{display:block;font-size:11.5px;color:#5f7a6a;font-weight:600}
-  .copy{background:#0a8a4a;color:#fff;border:0;border-radius:11px;padding:10px 13px;font-family:inherit;
+  .numbox small{display:block;font-size:11.5px;color:#5d6b8c;font-weight:600}
+  .copy{background:#155eef;color:#fff;border:0;border-radius:11px;padding:10px 13px;font-family:inherit;
         font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
   .copy:active{transform:scale(.96)}
-  .steps{font-size:13.5px;line-height:1.9;color:#35503f}
-  .steps b{color:#0a8a4a}
+  .steps{font-size:13.5px;line-height:1.9;color:#24365f}
+  .steps b{color:#155eef}
   label.f{display:block;font-size:13px;font-weight:700;margin:2px 0 7px}
-  input{width:100%;border:1.5px solid #d7e6dc;border-radius:13px;padding:13px;font-size:16px;
+  input{width:100%;border:1.5px solid #d5e1f8;border-radius:13px;padding:13px;font-size:16px;
         font-family:inherit;text-transform:uppercase;outline:none;background:#fbfefc}
-  input:focus{border-color:#0a8a4a;background:#fff}
+  input:focus{border-color:#155eef;background:#fff}
   .pay{width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px;font-family:inherit;
        font-size:16px;font-weight:800;color:#fff;cursor:pointer;
-       background:linear-gradient(135deg,#0a8a4a,#12b76a);box-shadow:0 8px 18px rgba(10,138,74,.3)}
+       background:linear-gradient(135deg,#155eef,#1d7fe0);box-shadow:0 8px 18px rgba(21,94,239,.3)}
   .pay:disabled{opacity:.55}
   .msg{display:none;margin-top:11px;border-radius:12px;padding:10px 12px;font-size:13.5px;
        font-weight:600;line-height:1.6;text-align:center}
   .msg.err{display:block;background:#ffecec;color:#a11}
   .msg.wait{display:block;background:#fff3d6;color:#7a5200}
-  .hint{font-size:12px;color:#7b8a80;margin-top:8px;text-align:center;line-height:1.6}
-  .foot{text-align:center;font-size:11.5px;color:#8aa294;margin-top:16px;line-height:1.7}
+  .hint{font-size:12px;color:#6b7a9e;margin-top:8px;text-align:center;line-height:1.6}
+  .foot{text-align:center;font-size:11.5px;color:#8296bd;margin-top:16px;line-height:1.7}
   .success{display:none;text-align:center;padding:26px 16px}
   .tick .icon{width:46px;height:46px;stroke-width:2.6}
   .tick{width:86px;height:86px;margin:0 auto 14px;border-radius:50%;
-        background:linear-gradient(135deg,#0a8a4a,#22c55e);color:#fff;font-size:46px;font-weight:800;
+        background:linear-gradient(135deg,#155eef,#22c55e);color:#fff;font-size:46px;font-weight:800;
         display:flex;align-items:center;justify-content:center;
-        box-shadow:0 12px 28px rgba(10,138,74,.35);animation:pop .45s ease}
+        box-shadow:0 12px 28px rgba(21,94,239,.35);animation:pop .45s ease}
   @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1)}}
-  .success h2{margin:0 0 6px;font-size:22px;color:#0a8a4a}
-  .success p{margin:3px 0;font-size:14px;color:#35503f;line-height:1.7}
-  .loading{text-align:center;padding:44px 0;color:#5f7a6a;font-weight:600}
-  .spin{width:34px;height:34px;border:4px solid #d7efe0;border-top-color:#0a8a4a;border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+  .success h2{margin:0 0 6px;font-size:22px;color:#155eef}
+  .success p{margin:3px 0;font-size:14px;color:#24365f;line-height:1.7}
+  .loading{text-align:center;padding:44px 0;color:#5d6b8c;font-weight:600}
+  .spin{width:34px;height:34px;border:4px solid #d3e0fa;border-top-color:#155eef;border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
 
   /* ===== SMM-panel style design v2 ===== */
-  body{background:radial-gradient(420px 230px at 88% -40px,rgba(18,194,94,.3),transparent 65%),radial-gradient(320px 200px at -60px 220px,rgba(255,210,62,.25),transparent 65%),linear-gradient(180deg,#e9f8ee,#f4fbf6 50%,#eef6f1)}
-  .hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#063d22,#079a4b 55%,#19c95f);border:2px solid rgba(255,255,255,.55);box-shadow:0 14px 30px rgba(5,122,58,.38);padding:20px 16px 17px}
+  body{background:radial-gradient(420px 230px at 88% -40px,rgba(56,182,255,.3),transparent 65%),radial-gradient(320px 200px at -60px 220px,rgba(255,210,62,.25),transparent 65%),linear-gradient(180deg,#e6efff,#f2f6ff 50%,#eef3ff)}
+  .hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#050f33,#155eef 55%,#38b6ff);border:2px solid rgba(255,255,255,.55);box-shadow:0 14px 30px rgba(10,61,145,.38);padding:20px 16px 17px}
   .hero:before{content:"";position:absolute;inset:0;background:radial-gradient(170px 105px at 90% 5%,rgba(255,210,62,.55),transparent 65%),radial-gradient(200px 130px at 5% 115%,rgba(43,140,255,.42),transparent 65%)}
   .hero>*{position:relative;z-index:1}
   .hero .btag{display:inline-block;background:#ffd23e;color:#6b4a00;font-size:10px;font-weight:800;padding:3px 10px;border-radius:99px;margin-bottom:8px}
   .hero .amt{text-shadow:0 3px 10px rgba(0,0,0,.3)}
-  .card{border-radius:20px;border:1px solid #d8efe0;box-shadow:0 8px 19px rgba(6,80,40,.09)}
-  .m{border-radius:18px;background:#fff;box-shadow:0 5px 13px rgba(6,80,40,.07)}
+  .card{border-radius:20px;border:1px solid #d6e2fb;box-shadow:0 8px 19px rgba(10,36,114,.09)}
+  .m{border-radius:18px;background:#fff;box-shadow:0 5px 13px rgba(10,36,114,.07)}
   .m:active{transform:scale(.97)}
-  .copy{border-radius:99px;background:linear-gradient(120deg,#19c95f,#067a3a);box-shadow:0 6px 14px rgba(6,122,58,.3)}
-  .pay{border-radius:99px;background:linear-gradient(120deg,#19c95f,#067a3a);box-shadow:0 10px 22px rgba(6,122,58,.38)}
+  .copy{border-radius:99px;background:linear-gradient(120deg,#38b6ff,#0b3fa8);box-shadow:0 6px 14px rgba(21,94,239,.3)}
+  .pay{border-radius:99px;background:linear-gradient(120deg,#38b6ff,#0b3fa8);box-shadow:0 10px 22px rgba(21,94,239,.38)}
   input{border-radius:15px}
   .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
-  .trust div{background:#fff;border:1px solid #e1f0e6;border-radius:17px;padding:10px 3px;text-align:center;font-size:10.5px;font-weight:800;color:#35503f;box-shadow:0 5px 13px rgba(6,80,40,.07)}
+  .trust div{background:#fff;border:1px solid #dfe9fd;border-radius:17px;padding:10px 3px;text-align:center;font-size:10.5px;font-weight:800;color:#24365f;box-shadow:0 5px 13px rgba(10,36,114,.07)}
   .trust span{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 5px;border-radius:12px;color:#fff;font-size:17px}
 
 /* SVG icon system (no emoji anywhere in the design) */
@@ -89,9 +90,9 @@
 .side-btn .nic .icon{width:18px;height:18px}
 .stat .ic .icon,.row .ic .icon{width:18px;height:18px}
 .btn .icon{margin-right:5px}.btn.icon-only .icon{margin:0}
-h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
-.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#067a3a)}
-.profile-card{background:linear-gradient(135deg,#079a4b,#12b76a);color:#fff;border:0;position:relative;overflow:hidden}
+h3.sec .icon,b>.icon{color:var(--green-d,#0b3fa8)}
+.join-gate .big .icon{width:44px;height:44px;color:var(--green-d,#0b3fa8)}
+.profile-card{background:linear-gradient(135deg,#155eef,#1d7fe0);color:#fff;border:0;position:relative;overflow:hidden}
 .profile-card:after{content:"৳";position:absolute;right:10px;top:-24px;font-size:100px;font-weight:800;color:rgba(255,255,255,.13)}
 .profile-head{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
 .avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
@@ -104,6 +105,19 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
 .profile-balance strong{display:block;font-size:31px;line-height:1.15}
 .profile-balance small{font-size:11.5px;opacity:.92}
 .profile-card .stat{margin:0;color:var(--ink)}
+
+/* ===== QuickPay blue-gold polish ===== */
+.logo{border:2px solid rgba(255,210,62,.85)}
+.topbar,.banner,.head,.sidebar{border-bottom:3px solid #ffb800}
+.banner .bart{border-radius:24px;border:2px solid rgba(255,210,62,.9);object-fit:cover}
+.chip,.btag{background:linear-gradient(135deg,#ffe27a,#ffb800)!important;color:#5c3d00!important}
+.btn{background:linear-gradient(135deg,#2b8cff,#0b3fa8);box-shadow:0 7px 16px rgba(11,63,168,.32)}
+.btn.ghost{background:#e3ecff;color:#0b3fa8;box-shadow:none}
+.nav{background:linear-gradient(120deg,#155eef,#071a4d);border:2px solid rgba(255,210,62,.75)}
+.nav button[data-v="home"]{background:radial-gradient(circle at 35% 28%,#7cc7ff,#155eef 68%)}
+.nav button[data-v="home"].on{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
+.side-btn.on{color:#0b3fa8}
+h3.sec .icon,b>.icon{color:#f5a623}
 </style>
 </head>
 <body>
@@ -114,8 +128,8 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
   <div id="main" style="display:none">
     <div class="hero">
       <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো পেমেন্ট · সঙ্গে সঙ্গে যাচাই</span>
-      <div style="width:56px;height:56px;margin:0 auto 8px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
-    <div class="brand" id="brand">AutoPay BD</div>
+      <div style="width:56px;height:56px;margin:0 auto 8px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+    <div class="brand" id="brand">QuickPay</div>
       <div class="amt" id="amount">৳0</div>
       <div class="sub">নিচের যেকোনো মাধ্যমে পেমেন্ট করুন</div>
     </div>
@@ -150,13 +164,13 @@ h3.sec .icon,b>.icon{color:var(--green-d,#067a3a)}
     </div>
 
     <div class="trust">
-      <div><span style="background:linear-gradient(135deg,#19c95f,#067a3a)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>নিরাপদ পেমেন্ট</div>
+      <div><span style="background:linear-gradient(135deg,#38b6ff,#0b3fa8)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>নিরাপদ পেমেন্ট</div>
       <div><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>সঙ্গে সঙ্গে যাচাই</div>
       <div><span style="background:linear-gradient(135deg,#2b8cff,#1d6fe0)"><svg class="icon" aria-hidden="true"><use href="#i-checkc"/></svg></span>অটো ব্যালেন্স</div>
     </div>
     <div class="foot"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> নিরাপদ পেমেন্ট · <span id="payId"></span></div>
     <div style="text-align:center;margin-top:10px">
-      <a id="cancelLink" href="#" style="display:none;color:#5f7a6a;font-size:13.5px;font-weight:700;text-decoration:none">বাতিল করে বটে ফিরে যান</a>
+      <a id="cancelLink" href="#" style="display:none;color:#5d6b8c;font-size:13.5px;font-weight:700;text-decoration:none">বাতিল করে বটে ফিরে যান</a>
     </div>
   </div>
 
@@ -265,7 +279,7 @@ async function load(){
   }
   $("loading").style.display = "none";
   if (info.status === "paid") return showSuccess(info.trx_id);
-  $("brand").textContent = info.brand_name || "AutoPay BD";
+  $("brand").textContent = info.brand_name || "QuickPay";
   $("amount").textContent = taka(info.amount);
   $("stepAmount").textContent = taka(info.amount);
   $("payId").textContent = info.demo ? "ডেমো পেমেন্ট" : "Payment ID: " + pid;
