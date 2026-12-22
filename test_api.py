@@ -372,8 +372,8 @@ try:
     assert code == 401, (code, r)
     print("✅ হোমে method বাটন নেই, প্রোফাইলে setup+pic, user ছবি endpoint ঠিক")
 
-    # বাটন নিচে না, সাইডে: bottom nav নেই, burger দিয়ে side menu খুলবে
-    assert '<nav class="nav"' not in home, "bottom nav রয়ে গেছে"
+    # সাইড মেনু: burger দিয়ে side menu খুলবে (নিচের বাটন v4.7-এ আলাদা)
+    assert '<nav class="nav"' not in home, "পুরনো bottom nav রয়ে গেছে"
     assert 'class="sidebar" id="nav"' in home and 'id="overlay"' in home, "side menu নেই"
     assert 'id="burgerBtn"' in home and "toggleSide(true)" in home \
         and "toggleSide(false)" in home, "burger দিয়ে side menu খোলা/বন্ধ নেই"
@@ -381,12 +381,12 @@ try:
         assert f'data-v="{_v}"' in home, f"side menu-তে {_v} বাটন নেই"
     assert "side-btn" in home and "c-plan" in home and "c-deposit" in home \
         and "c-profile" in home, "side menu-র ছোট colorful বাটন নেই"
-    print("✅ বাটন সাইডে: bottom nav নেই, burger দিয়ে side menu")
+    print("✅ burger দিয়ে side menu")
 
-    # v4.4: App-এও সাইড মেনু (bottom nav নেই) + admin design v3
+    # v4.4: App-এও সাইড মেনু + admin design v3
     _main_java = (pathlib.Path(__file__).parent / "android/app/src/main/java"
                   / "com/autopay/sms/MainActivity.java").read_text(encoding="utf-8")
-    assert "buildBottomNav" not in _main_java, "App-এ bottom nav রয়ে গেছে"
+    assert "buildSideMenu" in _main_java, "App-এ সাইড মেনু নেই"
     assert "buildSideMenu" in _main_java and "setDrawer(true)" in _main_java \
         and "ic_menu" in _main_java, "App-এ সাইড মেনু নেই"
     code, adm = get("/admin")
@@ -394,7 +394,7 @@ try:
     assert adm.index('id="stats"') < adm.index("Database backup"), "dashboard সাজানো ঠিক নেই"
     _, r = get("/api/app/version")
     assert json.loads(r)["version_code"] >= 15, r
-    print("✅ App সাইড মেনু + admin design v3 + v4.4")
+    print("✅ App সাইড মেনু + admin design v3")
 
     # v4.5: SMM panel admin drawer style — member/admin/app তিন জায়গায়
     for _pg, _nm in ((home, "member"), (adm, "admin")):
@@ -411,8 +411,7 @@ try:
     assert json.loads(r)["version_code"] >= 16, r
     print("✅ SMM admin drawer style member/admin/app + v4.5")
 
-    # v4.6: নিচের ফাঁকা জায়গায় সাজানো footer card member/admin/app তিন জায়গায়,
-    # footer-এ কোনো বাটন নেই (বাটন সাইড মেনুতেই)
+    # v4.6: নিচের ফাঁকা জায়গায় সাজানো footer card member/admin/app তিন জায়গায়
     for _pg, _nm in ((home, "member"), (adm, "admin")):
         assert "qp-footer" in _pg and "qp-foot-grid" in _pg \
             and "v4.6 footer" in _pg, f"{_nm} footer card নেই"
@@ -424,7 +423,33 @@ try:
         and "v4.6 footer" in _main_java, "App footer card নেই"
     _, r = get("/api/app/version")
     assert json.loads(r)["version_code"] >= 17, r
-    print("✅ নিচে সাজানো footer card member/admin/app + v4.6")
+    print("✅ নিচে সাজানো footer card member/admin/app")
+
+    # v4.7: নিচে দরকারি colorful বাটন member/admin/app তিন জায়গায়,
+    # সাইড মেনুও থাকবে, active বাটন দুই জায়গাতেই মিলবে
+    assert 'class="bottom-nav" id="bottomNav"' in home, "member নিচের বাটন নেই"
+    _bnav = home.split('id="bottomNav"', 1)[1].split("</nav>", 1)[0]
+    for _v in ("plan", "deposit", "home", "api", "settings"):
+        assert f'data-v="{_v}"' in _bnav, f"member নিচে {_v} বাটন নেই"
+    assert "c-plan" in _bnav and "c-deposit" in _bnav and "c-home" in _bnav \
+        and "c-api" in _bnav and "c-profile" in _bnav, "member নিচের colorful বাটন নেই"
+    assert "#bottomNav button" in home and 'class="sidebar" id="nav"' in home, \
+        "member active sync/সাইড মেনু নেই"
+    assert 'class="bottom-nav" id="bottomNav"' in adm, "admin নিচের বাটন নেই"
+    _anav = adm.split('id="bottomNav"', 1)[1].split("</nav>", 1)[0]
+    for _v in ("users", "plans", "deposits", "dash", "payments", "txns", "settings"):
+        assert f'data-v="{_v}"' in _anav, f"admin নিচে {_v} বাটন নেই"
+    assert "#bottomNav button" in adm and 'class="sidebar" id="nav"' in adm, \
+        "admin active sync/সাইড মেনু নেই"
+    assert "buildBottomNav()" in _main_java and "bottomItem" in _main_java \
+        and "bottomItems" in _main_java, "App নিচের বাটন নেই"
+    for _lb in ("যোগ", "হিস্ট্রি", "সংযোগ", "হোম", "প্রোফাইল", "বাকি", "আপডেট"):
+        assert _lb in _main_java, f"App নিচে {_lb} বাটন নেই"
+    assert "buildSideMenu" in _main_java, "App সাইড মেনু নেই"
+    _, r = get("/api/app/version")
+    _ver = json.loads(r)
+    assert _ver["version_code"] >= 18 and _ver["version_name"] == "4.7", r
+    print("✅ নিচে দরকারি colorful বাটন member/admin/app + সাইড মেনু + v4.7")
 
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")

@@ -256,7 +256,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
 .side-btn.on:after{color:#ffd23e}
 .side-foot{margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
 
-/* ===== v4.6 footer: নিচের ফাঁকা জায়গায় সাজানো card (বাটন নিচে না, সাইডে) ===== */
+/* ===== v4.6 footer: নিচের ফাঁকা জায়গায় সাজানো card ===== */
 .qp-footer{position:relative;overflow:hidden;margin:14px 0 4px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#050f33,#0b3fa8 55%,#155eef);border:2px solid rgba(255,210,62,.75);box-shadow:0 13px 28px rgba(10,61,145,.32);padding:15px 14px 12px}
 .qp-footer:before{content:"";position:absolute;right:-34px;top:-52px;width:138px;height:138px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,62,.5),transparent 68%)}
 .qp-footer:after{content:"";position:absolute;left:-42px;bottom:-62px;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,rgba(56,182,255,.45),transparent 68%)}
@@ -276,6 +276,26 @@ h3.sec .icon,b>.icon{color:#f5a623}
 .qp-foot-help .icon{width:18px;height:18px;color:#ffd23e;flex:none}
 .qp-foot-line{display:flex;align-items:center;gap:9px;margin-top:11px;color:#9db4cf;font-size:10.5px;font-weight:700;letter-spacing:.3px}
 .qp-foot-line:before,.qp-foot-line:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,62,.65),transparent)}
+
+/* ===== v4.7 bottom button bar: নিচে দরকারি বাটন + সাইড মেনুও থাকবে ===== */
+body{padding-bottom:104px}
+.toast{bottom:104px}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(496px,calc(100% - 18px));z-index:80;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;padding:8px 7px 7px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#050f33,#0b3fa8 55%,#155eef);border:2px solid rgba(255,210,62,.8);box-shadow:0 16px 34px rgba(5,15,51,.42)}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:3px 1px;border-radius:17px;color:#dbeafe;font-size:10.5px;font-weight:800;line-height:1.15;background:transparent}
+.bottom-nav button .nic{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 5px 11px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.bottom-nav button .nic .icon{width:17px;height:17px}
+.bottom-nav button:active{transform:scale(.96)}
+.bottom-nav button.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,210,62,.9)}
+.bottom-nav button.on .nic{outline:2px solid #ffd23e;outline-offset:2px}
+.bottom-nav .c-plan{background:linear-gradient(135deg,#ffd23e,#f5a623)}
+.bottom-nav .c-deposit{background:linear-gradient(135deg,#2ee6a8,#00a86b)}
+.bottom-nav .c-home{background:radial-gradient(circle at 35% 28%,#7cc7ff,#155eef 70%)}
+.bottom-nav .c-api{background:linear-gradient(135deg,#c084fc,#7c3aed)}
+.bottom-nav .c-profile{background:linear-gradient(135deg,#ff7eb6,#e2136e)}
+.bottom-nav button[data-v="home"]{min-height:62px;margin-top:-18px}
+.bottom-nav button[data-v="home"] .nic{width:46px;height:46px;border:3px solid #ffd23e}
+.bottom-nav button[data-v="home"] .nic .icon{width:23px;height:23px}
+.bottom-nav button[data-v="home"].on .nic{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
 </style>
 </head>
 <body>
@@ -555,21 +575,28 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <button class="btn ghost" onclick="openAdminPage()"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>এডমিন প্যানেল খুলুন</button>
     </div>
   </section>
-  <!-- v4.6 footer card: নিচে সাজানো, বাটন সাইড মেনুতেই -->
+  <!-- v4.6 footer card: নিচে সাজানো -->
   <footer class="qp-footer" aria-label="QuickPay footer">
     <div class="qp-foot-in">
       <div class="qp-foot-head">
         <div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
         <div><b>QuickPay</b><small>বিকাশ · নগদ · রকেট · Binance Pay — অটো পেমেন্ট, নিজে নিজে যাচাই</small></div>
-        <span class="qp-foot-ver">v4.6</span>
+        <span class="qp-foot-ver">v4.7</span>
       </div>
       <div class="qp-foot-grid"><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#2ee6a8,#00a86b)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><b>নিরাপদ যাচাই</b><small>Key কাউকে দেবেন না</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><b>৫ মিনিট নিয়ম</b><small>এর মধ্যে verify করুন</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#38b6ff,#155eef)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><b>SMS App</b><small>ফোনে চালু রাখুন</small></div></div>
-      <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>সাহায্য লাগলে উপরের মেনু বাটনে চাপ দিন — সব বাটন সাইড মেনুতে সাজানো আছে। Setup-এর সব কিছু প্রোফাইল পেজে পাবেন।</span></div>
+      <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>দরকারি বাটন নিচে আছে, বাকি সব বাটন উপরের মেনু চাপলে সাইড মেনুতে পাবেন। Setup-এর সব কিছু প্রোফাইল পেজে পাবেন।</span></div>
       <div class="qp-foot-line"><span>QuickPay · অটো পেমেন্ট সার্ভিস</span></div>
     </div>
   </footer>
 </div>
 
+<nav class="bottom-nav" id="bottomNav" style="display:none" aria-label="নিচের দরকারি বাটন">
+  <button data-v="plan" onclick="go('plan')"><span class="nic c-plan"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span>প্ল্যান</span></button>
+  <button data-v="deposit" onclick="go('deposit')"><span class="nic c-deposit"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span><span>ডিপোজিট</span></button>
+  <button class="on" data-v="home" onclick="go('home')"><span class="nic c-home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><span>হোম</span></button>
+  <button data-v="api" onclick="go('api')"><span class="nic c-api"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span><span>API</span></button>
+  <button data-v="settings" onclick="go('settings')"><span class="nic c-profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><span>প্রোফাইল</span></button>
+</nav>
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
 <aside class="sidebar" id="nav">
   <div class="side-brand"><div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
@@ -633,13 +660,14 @@ function go(v){
   toggleSide(false);
   document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
   $("v-"+v).classList.add("active");
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+  document.querySelectorAll("#nav button, #bottomNav button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
   window.scrollTo(0,0);
 }
 async function load(){
   const r = await api("/api/me");
   if (!r.ok){ $("gate").style.display="block"; $("userLine").textContent="বট থেকে খুলুন";
-    $("nav").style.display="none"; $("burgerBtn").style.display="none"; return; }
+    $("nav").style.display="none"; $("burgerBtn").style.display="none"; $("bottomNav").style.display="none"; return; }
+  $("bottomNav").style.display="grid";
   state = r; render();
   if (new URLSearchParams(location.search).get("admin") === "1" && r.user.is_admin) openAdminPage();
   else go("home");
@@ -710,6 +738,7 @@ function renderJoin(){
   $("joinGate").style.display = need ? "block" : "none";
   $("nav").style.display = need ? "none" : "";
   $("burgerBtn").style.display = need ? "none" : "inline-flex";
+  $("bottomNav").style.display = need ? "none" : "grid";
   if (need) toggleSide(false);
   if (need){
     document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));

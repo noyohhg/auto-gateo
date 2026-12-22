@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
     private View drawerScrim;
     private boolean drawerOpen = false;
     private final List<LinearLayout> navItems = new ArrayList<>();
+    private final List<LinearLayout> bottomItems = new ArrayList<>();
     private final List<Button> filterBtns = new ArrayList<>();
     private Button connectPill;
     private TextView greetDate, greetTitle, sentPill, statusTv;
@@ -157,13 +158,15 @@ public class MainActivity extends Activity {
         pages.addView(addPage);
         pages.addView(histPage);
         pages.addView(profilePage);
-        // নিচের ফাঁকা জায়গায় সাজানো footer card (বাটন সাইড মেনুতেই)
+        // নিচের ফাঁকা জায়গায় সাজানো footer card
         pages.addView(footerCard());
         scroll.addView(pages);
         content.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        // v4.7: নিচে আগের মতো দরকারি colorful বাটন, সাইড মেনুও থাকবে
+        content.addView(buildBottomNav());
 
-        // বাটন নিচে না — সাইড মেনু (drawer), উপরের মেনু বাটনে খুলবে
+        // সাইড মেনু (drawer), উপরের মেনু বাটনে খুলবে
         root.addView(buildSideMenu());
         setContentView(root);
         loadPrefs();
@@ -546,8 +549,97 @@ public class MainActivity extends Activity {
     }
 
 
+
+    /** v4.7 bottom button bar: নিচে দরকারি সব বাটন ছোট colorful করে,
+     *  মাঝে বড় হোম বাটন। সাইড মেনু আগের মতোই থাকবে। */
+    private LinearLayout buildBottomNav() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bar.setPadding(dp(5), dp(7), dp(5), dp(7));
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(5, 15, 51), Color.rgb(11, 63, 168),
+                        Color.rgb(21, 94, 239)});
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(2), Color.rgb(255, 184, 0));
+        bar.setBackground(bg);
+        bar.setElevation(dp(10));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.setMargins(dp(9), dp(2), dp(9), dp(10));
+        bar.setLayoutParams(blp);
+
+        bar.addView(bottomItem("add", R.drawable.ic_plus, "যোগ",
+                Color.rgb(245, 166, 35), v -> showTab("add")));
+        bar.addView(bottomItem("hist", R.drawable.ic_history, "হিস্ট্রি",
+                Color.rgb(140, 52, 148), v -> showTab("hist")));
+        bar.addView(bottomItem(null, R.drawable.ic_refresh, "সংযোগ",
+                Color.rgb(56, 182, 255), v -> ping()));
+        bar.addView(bottomItem("home", R.drawable.ic_home, "হোম",
+                Color.rgb(21, 94, 239), v -> showTab("home")));
+        bar.addView(bottomItem("profile", R.drawable.ic_user, "প্রোফাইল",
+                Color.rgb(226, 19, 110), v -> showTab("profile")));
+        bar.addView(bottomItem(null, R.drawable.ic_send, "বাকি",
+                Color.rgb(238, 110, 0), v -> retry()));
+        bar.addView(bottomItem(null, R.drawable.ic_star, "আপডেট",
+                Color.rgb(255, 184, 0),
+                v -> UpdateChecker.check(this, true)));
+        return bar;
+    }
+
+    private LinearLayout bottomItem(String key, int iconRes, String label,
+                                    int color,
+                                    View.OnClickListener click) {
+        boolean center = "home".equals(key);
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(1), dp(3), dp(1), dp(3));
+        item.setTag(key);
+        item.setOnClickListener(click);
+        item.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout tile = new LinearLayout(this);
+        tile.setGravity(Gravity.CENTER);
+        GradientDrawable tbg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{lighten(color), color});
+        tbg.setCornerRadius(dp(99));
+        if (center) {
+            tbg.setStroke(dp(3), Color.rgb(255, 210, 62));
+        }
+        tile.setBackground(tbg);
+        int tileSize = center ? 46 : 31;
+        tile.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(tileSize), dp(tileSize)));
+        tile.addView(iconView(iconRes, Color.WHITE, center ? 23 : 17));
+        item.addView(tile);
+
+        TextView lb = text(label, 9.5f, Color.rgb(219, 234, 255), true);
+        lb.setGravity(Gravity.CENTER);
+        lb.setPadding(0, dp(3), 0, 0);
+        lb.setSingleLine(true);
+        item.addView(lb);
+        if (key != null) {
+            bottomItems.add(item);
+        }
+        return item;
+    }
+
+    private GradientDrawable bottomItemBg(boolean active) {
+        GradientDrawable bg = rounded(active
+                ? Color.argb(46, 255, 255, 255) : Color.TRANSPARENT, 16);
+        if (active) {
+            bg.setStroke(dp(1), Color.rgb(255, 210, 62));
+        }
+        return bg;
+    }
+
     /** v4.6 footer: নিচে সাজানো নীল-সোনালি card — logo, নাম, নিয়ম, সাহায্য।
-     *  কোনো বাটন নেই, সব বাটন সাইড মেনুতে। */
+     *  দরকারি বাটন নিচের bar-এ, বাকি বাটন সাইড মেনুতে। */
     private LinearLayout footerCard() {
         LinearLayout foot = new LinearLayout(this);
         foot.setOrientation(LinearLayout.VERTICAL);
@@ -621,8 +713,8 @@ public class MainActivity extends Activity {
         hlp.setMargins(0, dp(11), 0, 0);
         help.setLayoutParams(hlp);
         help.addView(iconView(R.drawable.ic_star, Color.rgb(255, 210, 62), 18));
-        TextView helpTx = text("সাহায্য লাগলে উপরের মেনু বাটনে চাপ দিন — "
-                + "সব বাটন সাইড মেনুতে সাজানো আছে।",
+        TextView helpTx = text("দরকারি বাটন নিচে আছে, বাকি সব বাটন "
+                + "উপরের মেনু চাপলে সাইড মেনুতে পাবেন।",
                 11.5f, Color.rgb(234, 241, 255), false);
         helpTx.setPadding(dp(8), 0, 0, 0);
         helpTx.setLineSpacing(0, 1.35f);
@@ -695,6 +787,13 @@ public class MainActivity extends Activity {
             TextView chev = (TextView) item.getChildAt(2);
             chev.setTextColor(active
                     ? Color.rgb(255, 210, 62) : Color.rgb(102, 131, 166));
+        }
+        for (LinearLayout item : bottomItems) {
+            boolean active = key.equals(item.getTag());
+            item.setBackground(bottomItemBg(active));
+            TextView lb = (TextView) item.getChildAt(1);
+            lb.setTextColor(active ? Color.WHITE
+                    : Color.rgb(219, 234, 255));
         }
         refreshAll();
     }
