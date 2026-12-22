@@ -92,6 +92,29 @@ public class MainActivity extends Activity {
     private String manualMethod = "bkash";
     private String filter = "all";
     private String tab = "home";
+    /** বাকি সময় দেখানো লেখাগুলো — প্রতি সেকেন্ডে update হয়। */
+    private final List<TextView> countdownViews = new ArrayList<>();
+    private final List<Long> countdownEnds = new ArrayList<>();
+    private final android.os.Handler ticker =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            boolean crossed = false;
+            for (int i = 0; i < countdownViews.size(); i++) {
+                long left = countdownEnds.get(i) - System.currentTimeMillis();
+                if (left <= 0) {
+                    crossed = true;
+                } else {
+                    countdownViews.get(i).setText(countdownText(left));
+                }
+            }
+            if (crossed) {
+                refreshLists();   // সময় শেষ — badge expired হয়ে যাবে
+            }
+            ticker.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -157,6 +180,8 @@ public class MainActivity extends Activity {
         }
         InstantService.startIfEnabled(this);
         refreshAll();
+        ticker.removeCallbacks(tick);
+        ticker.postDelayed(tick, 1000);
         //  নতুন version থাকলে "আপডেট করুন"popup — App পুরোপুরি
         //  সামনে আসার পর একটু দেরি করে check, যাতে popup মিস না হয়
         new android.os.Handler(android.os.Looper.getMainLooper())
@@ -165,17 +190,17 @@ public class MainActivity extends Activity {
                         UpdateChecker.check(this, false);
                     }
                 }, 800);
-        if (Sender.isEnabled(this) && Sender.pendingCount(this) > 0) {
-            new Thread(() -> {
-                Sender.retryPending(getApplicationContext());
-                runOnUiThread(this::refreshAll);
-            }).start();
-        }
+        // বাকি SMS + বাকি remove-এর খবর — দুটোই আবার পাঠানোর চেষ্টা
+        new Thread(() -> {
+            Sender.retryPending(getApplicationContext());
+            runOnUiThread(this::refreshAll);
+        }).start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        ticker.removeCallbacks(tick);
         try {
             unregisterReceiver(updateReceiver);
         } catch (Exception ignored) {
@@ -1120,6 +1145,8 @@ public class MainActivity extends Activity {
         if (homeList == null) {
             return;
         }
+        countdownViews.clear();
+        countdownEnds.clear();
         JSONArray h = Sender.history(this);
         int homeShown = fillList(homeList, h, 20);
         homeEmpty.setText(homeShown == 0
@@ -1141,7 +1168,12 @@ public class MainActivity extends Activity {
             if (o == null) {
                 continue;
             }
-            if (!"all".equals(filter) && !filter.equals(Sender.stateOf(o))) {
+            String st = Sender.stateOf(o);
+            // ফেল filter-এ expired/remove-ও দেখাবে
+            boolean match = "all".equals(filter) || filter.equals(st)
+                    || ("unverified".equals(filter)
+                        && ("expired".equals(st) || "removed".equals(st)));
+            if (!match) {
                 continue;
             }
             String day = bnDate(o.optLong("time"));
@@ -1216,6 +1248,14 @@ public class MainActivity extends Activity {
             badgeText = "Stored \u00b7 সফল";
             badgeColor = GREEN;
             badgeBg = GREEN_BG;
+        } else if ("removed".equals(state)) {
+            badgeText = "Remove করা হয়েছে · আর verify হবে না";
+            badgeColor = RED;
+            badgeBg = RED_BG;
+        } else if ("expired".equals(state)) {
+            badgeText = "সময় শেষ · ৫ মিনিট পার, আর verify হবে না";
+            badgeColor = RED;
+            badgeBg = RED_BG;
         } else if ("unverified".equals(state)) {
             badgeText = "ফেল · মেলেনি";
             badgeColor = RED;
@@ -1241,7 +1281,79 @@ public class MainActivity extends Activity {
             badges.addView(man);
         }
         card.addView(badges);
+
+        // বাকি সময় (৫ মিনিট expiry) — verify না হওয়া মেসেজে countdown
+        if (!"verified".equals(state) && !"removed".equals(state)
+                && !"expired".equals(state)) {
+            long left = Sender.remainingMs(o);
+            if (left > 0) {
+                TextView cd = text(countdownText(left), 12.5f, ORANGE, true);
+                cd.setPadding(0, dp(7), 0, 0);
+                card.addView(cd);
+                countdownViews.add(cd);
+                countdownEnds.add(o.optLong("time") + Sender.EXPIRY_MS);
+            }
+        }
+
+        // নিচে Remove বাটন — চাপ দিলে এই মেসেজ আর verify হবে না
+        if (!"removed".equals(state)) {
+            LinearLayout bottom = new LinearLayout(this);
+            bottom.setOrientation(LinearLayout.HORIZONTAL);
+            bottom.setGravity(Gravity.CENTER_VERTICAL);
+            bottom.setPadding(0, dp(10), 0, 0);
+            bottom.addView(iconView(R.drawable.ic_trash, RED, 18));
+            Button removeBtn = new Button(this);
+            removeBtn.setText("Remove");
+            removeBtn.setTextSize(13f);
+            removeBtn.setTextColor(RED);
+            removeBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            removeBtn.setAllCaps(false);
+            GradientDrawable rbg = rounded(RED_BG, 18);
+            rbg.setStroke(dp(1), RED);
+            removeBtn.setBackground(rbg);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(38));
+            rlp.setMargins(dp(8), 0, 0, 0);
+            removeBtn.setLayoutParams(rlp);
+            final JSONObject item = o;
+            final boolean wasVerified = "verified".equals(state);
+            removeBtn.setOnClickListener(v -> confirmRemove(item, wasVerified));
+            bottom.addView(removeBtn);
+            TextView note = text(wasVerified
+                    ? "আগেই verify হয়েছে — remove করলে টাকা ফেরত যাবে না"
+                    : "Remove করলে এই মেসেজ আর verify হবে না",
+                    11.5f, MUTED, false);
+            note.setPadding(dp(9), 0, 0, 0);
+            note.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            bottom.addView(note);
+            card.addView(bottom);
+        }
         return card;
+    }
+
+    /** Remove চাপলে আগে জিজ্ঞেস করে, তারপর ফোন + server দুই জায়গাতেই remove। */
+    private void confirmRemove(JSONObject item, boolean wasVerified) {
+        new AlertDialog.Builder(this)
+                .setTitle("মেসেজ remove করবেন?")
+                .setMessage("TrxID: " + item.optString("trx")
+                        + "\nRemove করলে এই মেসেজ আর verify হবে না।"
+                        + (wasVerified
+                           ? "\nএটা আগেই verify হয়েছে, টাকা ফেরত যাবে না।"
+                           : ""))
+                .setPositiveButton("Remove", (d, w) -> {
+                    toast("Remove হচ্ছে…");
+                    new Thread(() -> {
+                        String msg = Sender.removeMessage(
+                                getApplicationContext(), item);
+                        runOnUiThread(() -> {
+                            toast(msg);
+                            refreshAll();
+                        });
+                    }).start();
+                })
+                .setNegativeButton("না", null)
+                .show();
     }
 
     private String methodEn(String method) {
@@ -1479,6 +1591,15 @@ public class MainActivity extends Activity {
             out.append(c >= '0' && c <= '9' ? (char) ('০' + c - '0') : c);
         }
         return out.toString();
+    }
+
+    /** "Verify করার বাকি সময়: ৪:৩২" — ৫ মিনিট expiry-র countdown। */
+    private String countdownText(long leftMs) {
+        long sec = (leftMs + 999) / 1000;
+        return "Verify করার বাকি সময়: "
+                + bnDigits(String.format(Locale.ENGLISH, "%d:%02d",
+                        sec / 60, sec % 60))
+                + " — সময় শেষ হলে আর verify হবে না";
     }
 
     private String bnNum(double v) {

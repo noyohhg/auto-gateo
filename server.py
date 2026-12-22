@@ -78,14 +78,21 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 11
-APP_VERSION_NAME = "4.0"
+APP_VERSION_CODE = 12
+APP_VERSION_NAME = "4.1"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("QuickPay এসে গেছে! নতুন নাম, নতুন logo আর "
-                      "নীল-সোনালি সুন্দর design। "
-                      "আগের setup/নম্বর/history সব থেকে যাবে।")
+APP_UPDATE_MESSAGE = ("নতুন update: মেসেজ ধরার ৫ মিনিটের মধ্যে verify না হলে "
+                      "ওই TrxID আর verify হবে না। প্রতিটা মেসেজের নিচে "
+                      "Remove বাটনও এসেছে — remove করলে ওই মেসেজ আর "
+                      "verify হবে না। আগের setup/নম্বর/history সব থেকে যাবে।")
+
+# SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে
+# remove করলে ওই TrxID দিয়ে আর কেউ verify করতে পারবে না।
+SMS_EXPIRY_SECONDS = 300
+SMS_EXPIRED_MSG = "৫ মিনিট পার হয়ে গেছে — এই TrxID আর verify হবে না"
+SMS_REMOVED_MSG = "এই মেসেজ remove করা হয়েছে — এই TrxID আর verify হবে না"
 
 _lock = threading.Lock()
 
@@ -220,6 +227,14 @@ def init_db():
     scols = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)")}
     if "tg_id" not in scols:
         c.execute("ALTER TABLE sms_trx ADD COLUMN tg_id TEXT DEFAULT ''")
+    # ৫ মিনিট expiry + remove: expires_at পার হলে বা removed=1 হলে
+    # ওই TrxID আর verify হবে না। পুরনো row-তে created থেকে হিসাব।
+    if "expires_at" not in scols:
+        c.execute("ALTER TABLE sms_trx ADD COLUMN expires_at INTEGER DEFAULT 0")
+    if "removed" not in scols:
+        c.execute("ALTER TABLE sms_trx ADD COLUMN removed INTEGER DEFAULT 0")
+    c.execute("UPDATE sms_trx SET expires_at=COALESCE(created,0)+? "
+              "WHERE COALESCE(expires_at,0)=0", (SMS_EXPIRY_SECONDS,))
     # একই TrxID আলাদা মেম্বারের নামে আলাদা row থাকবে, যাতে কেউ অন্যের
     # TrxID আগে পাঠিয়ে আটকে দিতে না পারে: primary key (trx_id, tg_id)
     pk = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)") if r[5]}
@@ -229,9 +244,11 @@ def init_db():
           trx_id TEXT, method TEXT DEFAULT '', amount REAL DEFAULT 0,
           sender TEXT DEFAULT '', raw TEXT DEFAULT '', used INTEGER DEFAULT 0,
           created INTEGER, tg_id TEXT DEFAULT '',
+          expires_at INTEGER DEFAULT 0, removed INTEGER DEFAULT 0,
           PRIMARY KEY(trx_id, tg_id));
         INSERT OR IGNORE INTO sms_trx_new
-          SELECT trx_id,method,amount,sender,raw,used,created,tg_id FROM sms_trx;
+          SELECT trx_id,method,amount,sender,raw,used,created,tg_id,
+                 expires_at,removed FROM sms_trx;
         DROP TABLE sms_trx;
         ALTER TABLE sms_trx_new RENAME TO sms_trx;
         """)
@@ -487,13 +504,43 @@ def approve_deposit(c, dep):
     return True
 
 
+def sms_expires_at(row):
+    """Row-এর expiry সময়; পুরনো row-তে expires_at না থাকলে created+৫ মিনিট।"""
+    exp = int(row["expires_at"] or 0) if "expires_at" in row.keys() else 0
+    return exp or int(row["created"] or 0) + SMS_EXPIRY_SECONDS
+
+
+def sms_blocked_reason(c, trx_id, tg_id=""):
+    """TrxID remove/expire হয়ে থাকলে কারণ ('removed'/'expired'), নাহলে ''।
+    নিজের row বা মালিকের global row (tg_id ফাঁকা) — যেকোনো একটা
+    remove হলেই ওই মেম্বারের জন্য আর verify হবে না।"""
+    rows = c.execute(
+        "SELECT * FROM sms_trx WHERE trx_id=? AND (tg_id='' OR tg_id=?)",
+        (trx_id, str(tg_id))).fetchall()
+    if any(int(r["removed"] or 0) for r in rows
+           if "removed" in r.keys()):
+        return "removed"
+    live = [r for r in rows if not int(r["used"] or 0)]
+    if live and all(sms_expires_at(r) <= now() for r in live):
+        return "expired"
+    return ""
+
+
 def match_sms(c, trx_id, amount, tg_id=""):
     """SMS-এ আসা TrxID মিললে used করে True। এক TrxID একবারই কাজ করবে।
     মেম্বারের নিজের SMS secret দিয়ে আসা TrxID শুধু ওই মেম্বারেরই কাজে লাগবে;
-    মালিকের global secret দিয়ে আসাটা (tg_id ফাঁকা) সবার জন্য।"""
+    মালিকের global secret দিয়ে আসাটা (tg_id ফাঁকা) সবার জন্য।
+    মেসেজ ধরার ৫ মিনিট পার হলে বা App থেকে remove করলে আর মিলবে না।"""
+    if sms_blocked_reason(c, trx_id, tg_id):
+        return False
     row = c.execute(
-        "SELECT * FROM sms_trx WHERE trx_id=? AND used=0 AND (tg_id='' OR tg_id=?) "
-        "ORDER BY (tg_id='') ASC LIMIT 1", (trx_id, str(tg_id))).fetchone()
+        "SELECT * FROM sms_trx WHERE trx_id=? AND used=0 "
+        "AND COALESCE(removed,0)=0 "
+        "AND (CASE WHEN COALESCE(expires_at,0)>0 THEN expires_at "
+        "          ELSE COALESCE(created,0)+? END) > ? "
+        "AND (tg_id='' OR tg_id=?) "
+        "ORDER BY (tg_id='') ASC LIMIT 1",
+        (trx_id, SMS_EXPIRY_SECONDS, now(), str(tg_id))).fetchone()
     if not row:
         return False
     if money(row["amount"]) != money(amount):
@@ -1091,6 +1138,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/payment/create": self.payment_create,
             "/api/payment/verify": lambda b: self.payment_verify(b),
             "/api/sms": self.api_sms,
+            "/api/sms/remove": self.api_sms_remove,
             "/api/sms/ping": self.api_sms_ping,
             "/api/sms/numbers": self.api_sms_numbers,
             "/api/admin/dashboard": self.admin_dashboard,
@@ -1213,6 +1261,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "সঠিক TrxID দিন"})
             if c.execute("SELECT 1 FROM deposits WHERE trx_id=?", (trx,)).fetchone():
                 return self.send_json({"ok": False, "error": "এই TrxID আগেই ব্যবহার হয়েছে"})
+            blocked = sms_blocked_reason(c, trx, u["tg_id"])
+            if blocked:
+                return self.send_json({"ok": False, "status": blocked,
+                                       "error": SMS_REMOVED_MSG if blocked == "removed"
+                                                else SMS_EXPIRED_MSG})
             c.execute("BEGIN IMMEDIATE")
             cur = c.execute("INSERT INTO deposits(tg_id,method,amount,trx_id,created) VALUES(?,?,?,?,?)",
                             (u["tg_id"], method, amount, trx, now()))
@@ -1428,6 +1481,12 @@ class Handler(BaseHTTPRequestHandler):
                                            "amount": money(pay["amount"]), "trx_id": trx,
                                            "metadata": meta})
                 c.rollback()
+            blocked = sms_blocked_reason(c, trx, u["tg_id"]) if trx else ""
+            if blocked:
+                msg = SMS_REMOVED_MSG if blocked == "removed" else SMS_EXPIRED_MSG
+                return self.send_json({"ok": True, "status": blocked,
+                                       "amount": money(pay["amount"]),
+                                       "metadata": meta, "msg": msg, "error": msg})
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
                             "metadata": meta,
                             "msg": "এখনো পেমেন্ট মেলেনি, TrxID ঠিক আছে কিনা দেখুন"})
@@ -1507,6 +1566,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]), "trx_id": trx})
             c.rollback()
+            blocked = sms_blocked_reason(c, trx, pay["tg_id"])
+            if blocked:
+                msg = SMS_REMOVED_MSG if blocked == "removed" else SMS_EXPIRED_MSG
+                return self.send_json({"ok": True, "status": blocked,
+                                       "amount": money(pay["amount"]),
+                                       "msg": msg, "error": msg})
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
                             "msg": "এখনো SMS মেলেনি। টাকা পাঠানো হলে কয়েক সেকেন্ড পর আবার যাচাই করুন, "
                                    "TrxID ঠিক আছে কিনা দেখুন।"})
@@ -1586,12 +1651,31 @@ class Handler(BaseHTTPRequestHandler):
             owner = self.sms_owner(c, secret)
             if owner is None:
                 return self.send_json({"ok": False, "error": "Invalid secret"}, 401)
+            # মেসেজ ধরার সময় থেকে ৫ মিনিট: App sms_time (ms) পাঠায়।
+            # ফোনের ঘড়ি এগিয়ে থাকলে server সময়ই ধরবে, পিছিয়ে থাকলে
+            # ধরার সময় থেকেই হিসাব — দেরিতে পৌঁছালে expiry বাড়বে না।
+            captured = now()
+            try:
+                sms_ms = int(body.get("sms_time") or 0)
+            except (TypeError, ValueError):
+                sms_ms = 0
+            if sms_ms > 0:
+                sms_sec = sms_ms // 1000 if sms_ms > 10_000_000_000 else sms_ms
+                if sms_sec <= captured + 120:
+                    captured = min(captured, sms_sec)
+            expires_at = captured + SMS_EXPIRY_SECONDS
             c.execute("BEGIN IMMEDIATE")
-            c.execute("INSERT OR IGNORE INTO sms_trx(trx_id,method,amount,sender,raw,created,tg_id) "
-                      "VALUES(?,?,?,?,?,?,?)",
+            # একই TrxID আবার পাঠালেও expiry নতুন হবে না, remove-ও উঠবে না
+            c.execute("INSERT OR IGNORE INTO sms_trx(trx_id,method,amount,sender,raw,created,tg_id,expires_at,removed) "
+                      "VALUES(?,?,?,?,?,?,?,?,0)",
                       (trx, str(body.get("method", "")).lower(), amount,
                        str(body.get("sender") or body.get("phone", ""))[:30],
-                       str(body.get("raw", ""))[:500], now(), owner))
+                       str(body.get("raw", ""))[:500], captured, owner, expires_at))
+            row = c.execute("SELECT * FROM sms_trx WHERE trx_id=? AND tg_id=?",
+                            (trx, owner)).fetchone()
+            if row:
+                expires_at = sms_expires_at(row)
+            blocked = sms_blocked_reason(c, trx, owner)
             matched = []
             dep = c.execute("SELECT * FROM deposits WHERE trx_id=? AND status='pending'",
                             (trx,)).fetchone()
@@ -1628,9 +1712,61 @@ class Handler(BaseHTTPRequestHandler):
             verified = bool(matched)
             self.send_json({"ok": True, "verified": verified, "matched": matched,
                             "limit": limit_done,
+                            "expired": blocked == "expired",
+                            "removed": blocked == "removed",
+                            "expires_at": expires_at,
+                            "expires_in_seconds": max(0, expires_at - now()),
                             "msg": "Verify হয়েছে" if verified else
-                                   (LIMIT_MSG if limit_done else
+                                   (SMS_REMOVED_MSG if blocked == "removed" else
+                                    SMS_EXPIRED_MSG if blocked == "expired" else
+                                    LIMIT_MSG if limit_done else
                                     "Server-এ জমা হয়েছে, এখনো কোনো deposit-এর সঙ্গে মেলেনি")})
+        finally:
+            c.close()
+
+    def api_sms_remove(self, body):
+        """App-এর Remove বাটন: এই মেসেজ/TrxID আর কখনো verify হবে না।
+        Header: X-SMS-Secret (মেম্বারের নিজের)। Server-এ এখনো না পৌঁছানো
+        (queue-তে থাকা) মেসেজের জন্যও tombstone বসে যায়, পরে পাঠালেও
+        verify হবে না। আগেই verify হয়ে গেলে টাকা ফেরত যাবে না।"""
+        trx = str(body.get("trx_id", "")).strip().upper()
+        if len(trx) < 6:
+            return self.send_json({"ok": False, "error": "trx_id ঠিক নেই"})
+        c = db()
+        try:
+            secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
+            owner = self.sms_owner(c, secret)
+            if owner is None:
+                return self.send_json({"ok": False, "error": "Invalid secret"}, 401)
+            amount = money(body.get("amount"))
+            captured = now()
+            try:
+                sms_ms = int(body.get("sms_time") or 0)
+            except (TypeError, ValueError):
+                sms_ms = 0
+            if sms_ms > 0:
+                sms_sec = sms_ms // 1000 if sms_ms > 10_000_000_000 else sms_ms
+                if sms_sec <= captured + 120:
+                    captured = min(captured, sms_sec)
+            c.execute("BEGIN IMMEDIATE")
+            existing = c.execute(
+                "SELECT * FROM sms_trx WHERE trx_id=? AND tg_id=?",
+                (trx, owner)).fetchone()
+            already = bool(existing and int(existing["used"] or 0)
+                           and not int(existing["removed"] or 0))
+            c.execute("INSERT OR IGNORE INTO sms_trx(trx_id,method,amount,sender,raw,created,tg_id,expires_at,removed) "
+                      "VALUES(?,?,?,?,?,?,?,?,1)",
+                      (trx, str(body.get("method", "")).lower(), amount,
+                       "removed", "", captured, owner,
+                       captured + SMS_EXPIRY_SECONDS))
+            c.execute("UPDATE sms_trx SET removed=1 WHERE trx_id=? AND tg_id=?",
+                      (trx, owner))
+            c.commit()
+            self.send_json({"ok": True, "removed": True,
+                            "already_verified": already,
+                            "msg": "মেসেজ remove হয়েছে — এই TrxID আর verify হবে না"
+                                   + (" (আগেই verify হয়ে গেছে, টাকা ফেরত যাবে না)"
+                                      if already else "")})
         finally:
             c.close()
 
@@ -1968,6 +2104,14 @@ class Handler(BaseHTTPRequestHandler):
             dep = c.execute("SELECT * FROM deposits WHERE id=?", (body.get("id"),)).fetchone()
             if not dep or dep["status"] != "pending":
                 return self.send_json({"ok": False, "error": "এই ডিপোজিট আগেই সিদ্ধান্ত হয়েছে"})
+            if body.get("action") == "approve":
+                # SMS ৫ মিনিট পার/remove হলে এডমিনও আর verify করতে পারবে না
+                # (SMS-ই আসেনি এমন manual ডিপোজিটে এই বাধা নেই)
+                blocked = sms_blocked_reason(c, dep["trx_id"], dep["tg_id"])
+                if blocked:
+                    return self.send_json({"ok": False, "status": blocked,
+                                           "error": SMS_REMOVED_MSG if blocked == "removed"
+                                                    else SMS_EXPIRED_MSG})
             c.execute("BEGIN IMMEDIATE")
             if body.get("action") == "approve":
                 ok = approve_deposit(c, dep)

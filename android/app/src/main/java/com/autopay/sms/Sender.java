@@ -27,6 +27,8 @@ import java.util.Calendar;
  *   verified   — server বলেছে deposit/payment মিলেছে (verify হয়েছে)
  *   unverified — server-এ গেছে, কিন্তু এখনো কোনো deposit-এর সঙ্গে মেলেনি
  *   pending    — পাঠানো বাকি (ইন্টারনেট/setup সমস্যা), queue-তে আছে
+ *   expired    — মেসেজ ধরার ৫ মিনিট পার, আর verify হবে না
+ *   removed    — Remove বাটনে সরানো, আর verify হবে না
  */
 public final class Sender {
 
@@ -35,6 +37,8 @@ public final class Sender {
     public static final String ACTION_UPDATED = "com.autopay.sms.UPDATED";
     private static final Object LOCK = new Object();
     private static final int HISTORY_MAX = 100;
+    /** মেসেজ ধরার পর verify করার সময়সীমা: ৫ মিনিট। */
+    public static final long EXPIRY_MS = 5 * 60 * 1000L;
 
     private Sender() {
     }
@@ -179,6 +183,9 @@ public final class Sender {
                 try {
                     o.put("state", state);
                     o.put("status", statusBn(state));
+                    if ("removed".equals(state)) {
+                        o.put("removed", true);
+                    }
                 } catch (JSONException ignored) {
                 }
             }
@@ -189,18 +196,35 @@ public final class Sender {
     public static String statusBn(String state) {
         if ("verified".equals(state)) return "Verify হয়েছে";
         if ("unverified".equals(state)) return "Server-এ গেছে, এখনো মেলেনি";
+        if ("expired".equals(state)) return "সময় শেষ — ৫ মিনিট পার, আর verify হবে না";
+        if ("removed".equals(state)) return "Remove করা হয়েছে — আর verify হবে না";
         return "পাঠানো বাকি";
     }
 
-    /** পুরনো version-এর entry-তে state নেই — status লেখা থেকে বুঝে নিই। */
+    /** Verify করার বাকি সময় (ms); শেষ হলে 0। */
+    public static long remainingMs(JSONObject o) {
+        return Math.max(0, o.optLong("time") + EXPIRY_MS
+                - System.currentTimeMillis());
+    }
+
+    /**
+     * পুরনো version-এর entry-তে state নেই — status লেখা থেকে বুঝে নিই।
+     * Verify না হওয়া মেসেজ ৫ মিনিট পার হলেই expired (server-ও আটকায়)।
+     */
     public static String stateOf(JSONObject o) {
-        String s = o.optString("state", "");
-        if (!s.isEmpty()) {
-            return s;
+        if (o.optBoolean("removed")) {
+            return "removed";
         }
-        String st = o.optString("status", "");
-        if (st.contains("গেছে")) return "unverified";
-        return "pending";
+        String s = o.optString("state", "");
+        if (s.isEmpty()) {
+            String st = o.optString("status", "");
+            s = st.contains("গেছে") ? "unverified" : "pending";
+        }
+        if (!"verified".equals(s) && !"removed".equals(s)
+                && o.optLong("time") > 0 && remainingMs(o) <= 0) {
+            return "expired";
+        }
+        return s;
     }
 
     public static JSONArray history(Context ctx) {
@@ -247,11 +271,12 @@ public final class Sender {
                 if ("verified".equals(s)) {
                     verified++;
                     verifiedTaka += amt;
-                } else if ("unverified".equals(s)) {
-                    unverified++;
+                } else if ("pending".equals(s)) {
+                    pending++;
                     missTaka += amt;
                 } else {
-                    pending++;
+                    // unverified / expired / removed — সবই miss হিসেবে
+                    unverified++;
                     missTaka += amt;
                 }
             }
@@ -306,8 +331,119 @@ public final class Sender {
         }
     }
 
+    /**
+     * Remove বাটন: মেসেজটা আর verify হবে না (background thread-এ ডাকুন)।
+     * ফোনে সঙ্গে সঙ্গে removed, queue থেকেও সরবে, server-এও খবর যাবে।
+     * Server-এ পাঠানো না গেলে removals queue-তে থাকবে — ইন্টারনেট
+     * ফিরলেই আবার যাবে, ততক্ষণে SMS queue থেকে পাঠানোও বন্ধ।
+     */
+    public static String removeMessage(Context ctx, JSONObject item) {
+        String trx = item.optString("trx");
+        long time = item.optLong("time");
+        synchronized (LOCK) {
+            JSONArray h = readList(ctx, "history");
+            for (int i = 0; i < h.length(); i++) {
+                JSONObject o = h.optJSONObject(i);
+                if (o != null && trx.equals(o.optString("trx"))
+                        && o.optLong("time") == time) {
+                    try {
+                        o.put("removed", true);
+                        o.put("state", "removed");
+                        o.put("status", statusBn("removed"));
+                    } catch (JSONException ignored) {
+                    }
+                }
+            }
+            writeList(ctx, "history", h);
+            JSONArray pending = readList(ctx, "pending");
+            JSONArray left = new JSONArray();
+            for (int i = 0; i < pending.length(); i++) {
+                JSONObject o = pending.optJSONObject(i);
+                if (o != null && !trx.equals(o.optString("trx"))) {
+                    left.put(o);
+                }
+            }
+            writeList(ctx, "pending", left);
+        }
+        if (sendRemoval(ctx, item)) {
+            return "মেসেজ remove হয়েছে — এই TrxID আর verify হবে না";
+        }
+        synchronized (LOCK) {
+            JSONArray removals = readList(ctx, "removals");
+            boolean known = false;
+            for (int i = 0; i < removals.length(); i++) {
+                JSONObject o = removals.optJSONObject(i);
+                if (o != null && trx.equals(o.optString("trx"))) {
+                    known = true;
+                    break;
+                }
+            }
+            if (!known) {
+                removals.put(item);
+                writeList(ctx, "removals", removals);
+            }
+        }
+        return "মেসেজ remove হয়েছে — server-এ খবর পাঠানো বাকি, "
+                + "ইন্টারনেট এলেই যাবে, এই TrxID আর verify হবে না";
+    }
+
+    /** Remove-এর খবর server-এ পাঠায়; গেলে true। */
+    private static boolean sendRemoval(Context ctx, JSONObject item) {
+        if (!isConfigured(ctx)) {
+            return false;
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("trx_id", item.optString("trx"));
+            body.put("amount", item.optDouble("amount"));
+            body.put("method", item.optString("method"));
+            body.put("sms_time", item.optLong("time"));
+            JSONObject resp = post(ctx, "/api/sms/remove", body);
+            return resp != null && resp.optBoolean("ok")
+                    && resp.optBoolean("removed");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** বাকি থাকা remove-এর খবর আবার পাঠায় (background thread-এ ডাকুন)। */
+    public static void retryRemovals(Context ctx) {
+        JSONArray removals;
+        synchronized (LOCK) {
+            removals = readList(ctx, "removals");
+        }
+        if (removals.length() == 0) {
+            return;
+        }
+        JSONArray left = new JSONArray();
+        for (int i = 0; i < removals.length(); i++) {
+            JSONObject item = removals.optJSONObject(i);
+            if (item != null && !sendRemoval(ctx, item)) {
+                left.put(item);
+            }
+        }
+        synchronized (LOCK) {
+            JSONArray now = readList(ctx, "removals");
+            for (int i = 0; i < now.length(); i++) {
+                JSONObject o = now.optJSONObject(i);
+                if (o == null) continue;
+                boolean known = false;
+                for (int j = 0; j < removals.length(); j++) {
+                    JSONObject q = removals.optJSONObject(j);
+                    if (q != null && q.optString("trx").equals(o.optString("trx"))) {
+                        known = true;
+                        break;
+                    }
+                }
+                if (!known) left.put(o);
+            }
+            writeList(ctx, "removals", left);
+        }
+    }
+
     /** Queue-তে থাকা SMS আবার পাঠানোর চেষ্টা (background thread-এ ডাকুন)। */
     public static int retryPending(Context ctx) {
+        retryRemovals(ctx);
         JSONArray pending;
         synchronized (LOCK) {
             pending = readList(ctx, "pending");
@@ -316,8 +452,8 @@ public final class Sender {
         int sent = 0;
         for (int i = 0; i < pending.length(); i++) {
             JSONObject item = pending.optJSONObject(i);
-            if (item == null) {
-                continue;
+            if (item == null || item.optBoolean("removed")) {
+                continue;   // remove করা মেসেজ আর পাঠানো হবে না
             }
             String state = sendOne(ctx, item);
             if (state != null) {
@@ -388,12 +524,21 @@ public final class Sender {
                 body.put("phone", phoneFor(ctx, item.optString("method")));
                 body.put("raw", item.optString("raw"));
                 body.put("manual", item.optBoolean("manual"));
+                // মেসেজ ধরার সময় — server ৫ মিনিট expiry এখান থেকেই ধরবে,
+                // দেরিতে পৌঁছালেও সময় বাড়বে না
+                body.put("sms_time", item.optLong("time"));
                 JSONObject resp = post(ctx, "/api/sms", body);
                 if (resp == null) {
                     continue;   // নেট সমস্যা — আবার চেষ্টা
                 }
                 if (!resp.optBoolean("ok")) {
                     return null;   // secret ভুল জাতীয় — retry-তে লাভ নেই
+                }
+                if (resp.optBoolean("removed")) {
+                    return "removed";
+                }
+                if (resp.optBoolean("expired")) {
+                    return "expired";
                 }
                 boolean verified = resp.optBoolean("verified")
                         || resp.optJSONArray("matched") != null

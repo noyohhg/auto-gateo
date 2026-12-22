@@ -492,6 +492,82 @@ try:
          {"settings": {"live_channel_on": "0", "force_join_on": "0"}}, demo(111))
     print("✅ লাইভ/ফোর্স চ্যানেল setting সেভ")
 
+    # SMS expiry (৫ মিনিট) + Remove: পার হলে/remove করলে আর verify হবে না
+    _, me = call("/api/me", headers=demo(222))
+    bal_exp = me["user"]["balance"]
+    now_ms = int(time.time() * 1000)
+    # ৫ মিনিট আগের মেসেজ: server-এ এলেও expired, payment verify হবে না
+    code, r = call("/api/payment/create", {"amount": 21, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    pid_exp = r["payment_id"]
+    code, r = call("/api/sms", {"trx_id": "TRXEXPIRE1", "amount": 21,
+                                "method": "bkash", "sms_time": now_ms - 301_000},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"] and r["expired"] and not r["verified"], r
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pid_exp, "trx_id": "TRXEXPIRE1"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "expired", r
+    # একই TrxID আবার fresh সময়ে পাঠালেও expiry নতুন হবে না
+    code, r = call("/api/sms", {"trx_id": "TRXEXPIRE1", "amount": 21,
+                                "method": "bkash", "sms_time": now_ms},
+                   {"X-SMS-Secret": my_sms})
+    assert r["expired"] and not r["verified"], r
+    code, r = call("/api/deposit/create",
+                   {"method": "bkash", "amount": 21, "trx_id": "TRXEXPIRE1"},
+                   demo(222))
+    assert not r["ok"] and r["status"] == "expired", r
+    # Remove: দুটো একই amount-এর payment থাকায় instant হবে না, তারপর remove
+    pids_rm = []
+    for _ in range(2):
+        code, r = call("/api/payment/create", {"amount": 22, "method": "bkash"},
+                       {"BRAND-KEY": brand})
+        pids_rm.append(r["payment_id"])
+    code, r = call("/api/sms", {"trx_id": "TRXREMOVE1", "amount": 22,
+                                "method": "bkash", "sms_time": now_ms},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"] and not r["verified"] and r["expires_in_seconds"] > 250, r
+    code, r = call("/api/sms/remove", {"trx_id": "TRXREMOVE1"},
+                   {"X-SMS-Secret": "wrong"})
+    assert code == 401, (code, r)
+    code, r = call("/api/sms/remove", {"trx_id": "TRXREMOVE1", "amount": 22,
+                                       "method": "bkash", "sms_time": now_ms},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"] and r["removed"], r
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pids_rm[0], "trx_id": "TRXREMOVE1"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "removed", r
+    # Remove আগে, SMS পরে এলেও (queue থেকে) verify হবে না
+    code, r = call("/api/sms/remove", {"trx_id": "TRXREMOVE2", "amount": 23,
+                                       "method": "bkash", "sms_time": now_ms},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"] and r["removed"], r
+    code, r = call("/api/payment/create", {"amount": 23, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    pid_rm2 = r["payment_id"]
+    code, r = call("/api/sms", {"trx_id": "TRXREMOVE2", "amount": 23,
+                                "method": "bkash", "sms_time": now_ms},
+                   {"X-SMS-Secret": my_sms})
+    assert r["removed"] and not r["verified"], r
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pid_rm2, "trx_id": "TRXREMOVE2"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "removed", r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_exp, me["user"]
+    # ৫ মিনিটের ভিতরে (৪ মিনিট) হলে আগের মতোই verify হবে
+    code, r = call("/api/payment/create", {"amount": 24, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    pid_ok = r["payment_id"]
+    code, r = call("/api/sms", {"trx_id": "TRXWITHIN1", "amount": 24,
+                                "method": "bkash", "sms_time": now_ms - 240_000},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"] and r["verified"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_exp + 24, me["user"]
+    print("✅ SMS ৫ মিনিট expiry + Remove-এ verify বন্ধ, ভিতরে হলে চালু")
+
     # Database backup/restore: শুধু এডমিন, restore-এ Secret Key একই থাকবে
     code, r = call("/api/admin/db/backup", headers=demo(222))
     assert code == 403, (code, r)
