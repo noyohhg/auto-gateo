@@ -152,6 +152,67 @@ h3.sec .icon,b>.icon{color:var(--green-d,#0b3fa8)}
 .nav button[data-v="home"].on{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
 .side-btn.on{color:#0b3fa8}
 h3.sec .icon,b>.icon{color:#f5a623}
+
+/* ===== Admin design v3: ছোট colorful বাটন, সাজানো নীল-সোনালি ===== */
+.app{padding:0 12px 22px}
+.head{padding:13px 14px 12px;margin:0 -12px 11px}
+.head .t{font-size:17px}.head .s{font-size:11px}
+.burger{width:34px;height:34px;border-radius:11px;background:rgba(255,210,62,.22);border:1.5px solid rgba(255,210,62,.8)}
+.sidebar{padding:14px 11px calc(12px + env(safe-area-inset-bottom,0px))}
+.side-brand{padding:2px 4px 12px;margin-bottom:10px}
+.side-brand .logo{width:40px;height:40px;border-radius:12px}
+.side-label{padding:8px 8px 6px;color:#ffe27a;opacity:1}
+.side-btn{font-size:13px;padding:7px 9px;border-radius:15px;margin-bottom:3px;gap:9px}
+.side-btn .nic{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 4px 9px rgba(0,0,0,.22)}
+.side-btn[data-v="dash"] .nic{background:linear-gradient(135deg,#38b6ff,#155eef)}
+.side-btn[data-v="users"] .nic{background:linear-gradient(135deg,#7cc7ff,#1d6fe0)}
+.side-btn[data-v="plans"] .nic{background:linear-gradient(135deg,#ffe27a,#f5a623)}
+.side-btn[data-v="deposits"] .nic{background:linear-gradient(135deg,#38b6ff,#0b3fa8)}
+.side-btn[data-v="payments"] .nic{background:linear-gradient(135deg,#ff5c9e,#e2136e)}
+.side-btn[data-v="txns"] .nic{background:linear-gradient(135deg,#c86dd7,#8c3494)}
+.side-btn[data-v="settings"] .nic{background:linear-gradient(135deg,#8fa3c8,#26355c)}
+.side-foot .side-btn .nic{background:linear-gradient(135deg,#ffd23e,#e8890c)}
+.side-btn.on{background:#fff;color:#0b3fa8;border:2px solid #ffb800;padding:5px 7px}
+.banner{min-height:126px;padding:14px 14px 12px;border-radius:20px}
+.banner h2{font-size:20px}.banner .bart{width:92px}
+.qa{gap:8px}
+.qa button{border-radius:16px;padding:9px 2px 8px;font-size:10.5px}
+.qa button span{width:34px;height:34px;border-radius:12px;margin-bottom:4px}
+.card{border-radius:17px;padding:12px;margin-bottom:10px}
+.grid2{gap:9px}
+.stat .ic{width:32px;height:32px;border-radius:10px;color:#fff}
+.stat .v{font-size:16px}.stat .t{font-size:10.5px}
+#stats .card{position:relative;overflow:hidden}
+#stats .card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#38b6ff,#155eef)}
+#stats .card:nth-child(2):before{background:linear-gradient(180deg,#ffe27a,#f5a623)}
+#stats .card:nth-child(3):before{background:linear-gradient(180deg,#7cc7ff,#1d6fe0)}
+#stats .card:nth-child(4):before{background:linear-gradient(180deg,#ff8a8e,#e5484d)}
+#stats .card:nth-child(5):before{background:linear-gradient(180deg,#38b6ff,#0b3fa8)}
+#stats .card:nth-child(6):before{background:linear-gradient(180deg,#c86dd7,#8c3494)}
+#stats .card:nth-child(7):before{background:linear-gradient(180deg,#8fa3c8,#26355c)}
+#stats .card:nth-child(8):before{background:linear-gradient(180deg,#ffd23e,#e8890c)}
+#stats .card:nth-child(1) .ic{background:linear-gradient(135deg,#38b6ff,#155eef)!important}
+#stats .card:nth-child(2) .ic{background:linear-gradient(135deg,#ffe27a,#f5a623)!important}
+#stats .card:nth-child(3) .ic{background:linear-gradient(135deg,#7cc7ff,#1d6fe0)!important}
+#stats .card:nth-child(4) .ic{background:linear-gradient(135deg,#ff8a8e,#e5484d)!important}
+#stats .card:nth-child(5) .ic{background:linear-gradient(135deg,#38b6ff,#0b3fa8)!important}
+#stats .card:nth-child(6) .ic{background:linear-gradient(135deg,#c86dd7,#8c3494)!important}
+#stats .card:nth-child(7) .ic{background:linear-gradient(135deg,#8fa3c8,#26355c)!important}
+#stats .card:nth-child(8) .ic{background:linear-gradient(135deg,#ffd23e,#e8890c)!important}
+.btn{padding:10px;font-size:13.5px}
+.btn.small{padding:6px 11px;font-size:11.5px}
+.btn.icon-only{padding:6px 9px}
+h3.sec{font-size:13.5px;margin:14px 2px 7px;padding-left:9px;border-left:4px solid #ffb800;border-radius:2px}
+.row{padding:8px 2px}
+.row .ic{width:34px;height:34px;border-radius:11px}
+input,select,textarea{padding:9px 11px;background:#f7faff}
+.search input{border-radius:99px;padding-left:15px}
+.search .btn{border-radius:99px}
+.bars div{background:linear-gradient(180deg,#ffd23e,#f5a623 45%,#155eef)}
+.switch input:checked+i{background:linear-gradient(135deg,#2b8cff,#0b3fa8)}
+.sheet{border-top:3px solid #ffb800}
+.pill{border:1px solid rgba(11,63,168,.14)}
+@media (max-width:760px){.qa{grid-template-columns:repeat(4,1fr)}.banner .bin{max-width:66%}}
 </style>
 </head>
 <body>
@@ -190,6 +251,8 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <button onclick="location.href='/'"><span style="background:linear-gradient(135deg,#38b6ff,#0a2472)"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার</button>
     </div>
     <div id="dbBanner"></div>
+    <div class="grid2" id="stats"></div>
+    <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
     <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg> Database backup</b>
       <div class="mut" style="margin:5px 0 9px">Volume যোগ করার আগে backup নামিয়ে রাখুন, volume যোগের পর restore করলেই Secret Keyসহ সব data ফিরে আসবে। Backup ফাইল কাউকে দেবেন না।</div>
       <div class="grid2">
@@ -197,14 +260,6 @@ h3.sec .icon,b>.icon{color:#f5a623}
         <button class="btn amber" onclick="document.getElementById('dbFile').click()"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Backup restore</button>
       </div>
       <input type="file" id="dbFile" accept=".db" style="display:none" onchange="dbRestore(this)">
-    </div>
-    <div class="grid2" id="stats"></div>
-    <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
-    <div class="grid2">
-      <button class="btn blue" onclick="go('users')"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>ইউজার control</button>
-      <button class="btn amber" onclick="go('plans')"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>প্ল্যান control</button>
-      <button class="btn" onclick="go('deposits')"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg>ডিপোজিট</button>
-      <button class="btn ghost" onclick="location.href='/'"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>মেম্বার প্যানেল</button>
     </div>
   </section>
 

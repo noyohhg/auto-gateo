@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local test: server চালু করে API create/verify, double credit, admin gate যাচাই।"""
 import json
+import pathlib
 import os
 import subprocess
 import sys
@@ -381,6 +382,19 @@ try:
     assert "side-btn" in home and "c-plan" in home and "c-deposit" in home \
         and "c-profile" in home, "side menu-র ছোট colorful বাটন নেই"
     print("✅ বাটন সাইডে: bottom nav নেই, burger দিয়ে side menu")
+
+    # v4.4: App-এও সাইড মেনু (bottom nav নেই) + admin design v3
+    _main_java = (pathlib.Path(__file__).parent / "android/app/src/main/java"
+                  / "com/autopay/sms/MainActivity.java").read_text(encoding="utf-8")
+    assert "buildBottomNav" not in _main_java, "App-এ bottom nav রয়ে গেছে"
+    assert "buildSideMenu" in _main_java and "setDrawer(true)" in _main_java \
+        and "ic_menu" in _main_java, "App-এ সাইড মেনু নেই"
+    code, adm = get("/admin")
+    assert "Admin design v3" in adm and 'data-v="plans"' in adm, "admin design v3 নেই"
+    assert adm.index('id="stats"') < adm.index("Database backup"), "dashboard সাজানো ঠিক নেই"
+    _, r = get("/api/app/version")
+    assert json.loads(r)["version_code"] >= 15, r
+    print("✅ App সাইড মেনু + admin design v3 + v4.4")
 
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")

@@ -27,6 +27,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -51,7 +52,8 @@ import java.util.Locale;
  *    মেসেজ যোগ  — manually message যোগ, নিজের মনমতো TrxID তৈরি করে বসানো
  *    হিস্ট্রি     — সব মেসেজ, সফল/ফেল/অপেক্ষায় filter, মোট হিসাব
  *    প্রোফাইল   — Server URL, Secret Key, বিকাশ/নগদ/রকেট নম্বর, permission
- * নিচে bottom nav, সব লেখা বাংলা, ছোট সাজানো সাদা card।
+ * বাটন নিচে না, সাইড মেনুতে (উপরে মেনু বাটন), সব লেখা বাংলা,
+ * ছোট colorful বাটন, সাজানো সাদা card।
  */
 public class MainActivity extends Activity {
 
@@ -74,6 +76,10 @@ public class MainActivity extends Activity {
     private static final int ROCKET = Color.rgb(140, 52, 148);
 
     private LinearLayout homePage, addPage, histPage, profilePage;
+    private FrameLayout drawerWrap;
+    private LinearLayout drawerPanel;
+    private View drawerScrim;
+    private boolean drawerOpen = false;
     private final List<LinearLayout> navItems = new ArrayList<>();
     private final List<Button> filterBtns = new ArrayList<>();
     private Button connectPill;
@@ -127,11 +133,16 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(BLUE_DARK);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setBackgroundColor(BG);
+        root.addView(content, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
 
-        root.addView(buildHeader());
+        content.addView(buildHeader());
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -147,10 +158,11 @@ public class MainActivity extends Activity {
         pages.addView(histPage);
         pages.addView(profilePage);
         scroll.addView(pages);
-        root.addView(scroll, new LinearLayout.LayoutParams(
+        content.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        root.addView(buildBottomNav());
+        // বাটন নিচে না — সাইড মেনু (drawer), উপরের মেনু বাটনে খুলবে
+        root.addView(buildSideMenu());
         setContentView(root);
         loadPrefs();
         showTab("home");
@@ -228,7 +240,7 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(18), dp(18), dp(18), dp(22));
+        head.setPadding(dp(12), dp(16), dp(14), dp(20));
         GradientDrawable banner = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.rgb(43, 140, 255), Color.rgb(7, 26, 77)});
@@ -236,19 +248,33 @@ public class MainActivity extends Activity {
         banner.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
         head.setBackground(banner);
 
+        // সাইড মেনু খোলার ছোট বাটন — বামে
+        LinearLayout menuBtn = new LinearLayout(this);
+        menuBtn.setGravity(Gravity.CENTER);
+        GradientDrawable menuBg = rounded(Color.argb(46, 255, 255, 255), 12);
+        menuBg.setStroke(dp(1), Color.rgb(255, 210, 62));
+        menuBtn.setBackground(menuBg);
+        LinearLayout.LayoutParams menuLp =
+                new LinearLayout.LayoutParams(dp(40), dp(40));
+        menuLp.setMargins(0, 0, dp(10), 0);
+        menuBtn.setLayoutParams(menuLp);
+        menuBtn.addView(iconView(R.drawable.ic_menu, Color.WHITE, 22));
+        menuBtn.setOnClickListener(v -> setDrawer(true));
+        head.addView(menuBtn);
+
         LinearLayout logoBox = new LinearLayout(this);
         logoBox.setGravity(Gravity.CENTER);
-        logoBox.setBackground(rounded(Color.WHITE, 16));
-        logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(54)));
-        logoBox.addView(quickLogoView(54));
+        logoBox.setBackground(rounded(Color.WHITE, 14));
+        logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
+        logoBox.addView(quickLogoView(46));
         head.addView(logoBox);
 
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.setPadding(dp(13), 0, 0, 0);
+        names.setPadding(dp(10), 0, 0, 0);
         names.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        names.addView(text("QuickPay", 21, Color.WHITE, true));
+        names.addView(text("QuickPay", 19, Color.WHITE, true));
         String model = Build.MODEL == null ? "" : Build.MODEL.toUpperCase(Locale.ROOT);
         names.addView(text("SMS App \u00b7 " + model, 12,
                 Color.rgb(191, 219, 255), false));
@@ -256,71 +282,225 @@ public class MainActivity extends Activity {
 
         connectPill = new Button(this);
         connectPill.setText("সংযুক্ত");
-        connectPill.setTextSize(13f);
+        connectPill.setTextSize(12f);
         connectPill.setTypeface(Typeface.DEFAULT_BOLD);
         connectPill.setAllCaps(false);
-        connectPill.setPadding(dp(16), dp(8), dp(16), dp(8));
+        connectPill.setPadding(dp(12), dp(6), dp(12), dp(6));
         connectPill.setOnClickListener(v -> ping());
         head.addView(connectPill);
         return head;
     }
 
-    // ============================================================ bottom nav
-    private View buildBottomNav() {
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setPadding(dp(14), dp(6), dp(14), dp(14));
-        wrap.setBackgroundColor(BG);
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable grad = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.rgb(21, 94, 239), Color.rgb(7, 26, 77)});
-        grad.setCornerRadius(dp(30));
-        nav.setBackground(grad);
-        nav.setPadding(dp(8), dp(8), dp(8), dp(8));
-        nav.setElevation(dp(6));
-        nav.addView(navItem("home", R.drawable.ic_home, "হোম"));
-        nav.addView(navItem("add", R.drawable.ic_plus, "মেসেজ যোগ"));
-        nav.addView(navItem("hist", R.drawable.ic_history, "হিস্ট্রি"));
-        nav.addView(navItem("profile", R.drawable.ic_user, "প্রোফাইল"));
-        wrap.addView(nav);
-        return wrap;
+    // ============================================================ সাইড মেনু
+    /** বাটন নিচে না, সাইডে: বাম দিক থেকে স্লাইড হয়ে খোলা মেনু। */
+    private View buildSideMenu() {
+        drawerWrap = new FrameLayout(this);
+        drawerWrap.setVisibility(View.GONE);
+
+        drawerScrim = new View(this);
+        drawerScrim.setBackgroundColor(Color.argb(140, 5, 15, 51));
+        drawerScrim.setAlpha(0f);
+        drawerScrim.setOnClickListener(v -> setDrawer(false));
+        drawerWrap.addView(drawerScrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+
+        drawerPanel = new LinearLayout(this);
+        drawerPanel.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable panelBg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.rgb(56, 182, 255), Color.rgb(21, 94, 239),
+                        Color.rgb(7, 26, 77)});
+        float pr = dp(24);
+        panelBg.setCornerRadii(new float[]{0, 0, pr, pr, pr, pr, 0, 0});
+        panelBg.setStroke(dp(2), Color.rgb(255, 184, 0));
+        drawerPanel.setBackground(panelBg);
+        drawerPanel.setPadding(dp(14), dp(18), dp(14), dp(16));
+        drawerPanel.setElevation(dp(12));
+        int panelW = Math.min(dp(272),
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.82f));
+        FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
+                panelW, FrameLayout.LayoutParams.MATCH_PARENT);
+        panelLp.gravity = Gravity.START;
+        drawerWrap.addView(drawerPanel, panelLp);
+
+        // মেনুর উপরে logo + নাম + বন্ধ বাটন
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.HORIZONTAL);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout logoBox = new LinearLayout(this);
+        logoBox.setGravity(Gravity.CENTER);
+        logoBox.setBackground(rounded(Color.WHITE, 13));
+        logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        logoBox.addView(quickLogoView(44));
+        brand.addView(logoBox);
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(10), 0, 0, 0);
+        names.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        names.addView(text("QuickPay", 17, Color.WHITE, true));
+        names.addView(text("SMS App v"
+                + UpdateChecker.currentVersionName(this), 11.5f,
+                Color.rgb(255, 226, 122), true));
+        brand.addView(names);
+        LinearLayout closeBtn = new LinearLayout(this);
+        closeBtn.setGravity(Gravity.CENTER);
+        closeBtn.setBackground(rounded(Color.argb(46, 255, 255, 255), 17));
+        closeBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
+        closeBtn.addView(iconView(R.drawable.ic_close, Color.WHITE, 17));
+        closeBtn.setOnClickListener(v -> setDrawer(false));
+        brand.addView(closeBtn);
+        drawerPanel.addView(brand);
+
+        TextView menuLabel = text("মেনু", 11, Color.rgb(191, 219, 255), true);
+        menuLabel.setPadding(dp(4), dp(16), 0, dp(7));
+        drawerPanel.addView(menuLabel);
+
+        drawerPanel.addView(navItem("home", R.drawable.ic_home, "হোম",
+                Color.rgb(21, 94, 239)));
+        drawerPanel.addView(navItem("add", R.drawable.ic_plus, "মেসেজ যোগ",
+                Color.rgb(245, 166, 35)));
+        drawerPanel.addView(navItem("hist", R.drawable.ic_history, "হিস্ট্রি",
+                Color.rgb(140, 52, 148)));
+        drawerPanel.addView(navItem("profile", R.drawable.ic_user, "প্রোফাইল",
+                Color.rgb(226, 19, 110)));
+
+        TextView shortLabel = text("শর্টকাট", 11, Color.rgb(191, 219, 255), true);
+        shortLabel.setPadding(dp(4), dp(14), 0, dp(7));
+        drawerPanel.addView(shortLabel);
+        drawerPanel.addView(shortcutItem(R.drawable.ic_refresh, "সংযোগ পরীক্ষা",
+                Color.rgb(56, 182, 255), v -> {
+                    setDrawer(false);
+                    ping();
+                }));
+        drawerPanel.addView(shortcutItem(R.drawable.ic_send, "বাকি পাঠান",
+                Color.rgb(238, 110, 0), v -> {
+                    setDrawer(false);
+                    retry();
+                }));
+        drawerPanel.addView(shortcutItem(R.drawable.ic_star, "App আপডেট check",
+                Color.rgb(255, 184, 0), v -> {
+                    setDrawer(false);
+                    UpdateChecker.check(this, true);
+                }));
+
+        // নিচে ছোট লেখা
+        View spacer = new View(this);
+        drawerPanel.addView(spacer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView foot = text("SMS এলেই অটো verify — ৫ মিনিটের মধ্যে।",
+                11, Color.rgb(191, 219, 255), false);
+        foot.setPadding(dp(4), dp(10), dp(4), 0);
+        drawerPanel.addView(foot);
+        return drawerWrap;
     }
 
-    private LinearLayout navItem(String key, int iconRes, String label) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
+    /** সাইড মেনু খোলা/বন্ধ — স্লাইড animationসহ। */
+    private void setDrawer(boolean open) {
+        if (drawerWrap == null) {
+            return;
+        }
+        drawerOpen = open;
+        if (open) {
+            drawerWrap.setVisibility(View.VISIBLE);
+            drawerPanel.setTranslationX(-drawerPanel.getWidth() - dp(8));
+            drawerPanel.animate().translationX(0).setDuration(230).start();
+            drawerScrim.animate().alpha(1f).setDuration(230).start();
+        } else {
+            drawerPanel.animate()
+                    .translationX(-drawerPanel.getWidth() - dp(8))
+                    .setDuration(200).start();
+            drawerScrim.animate().alpha(0f).setDuration(200)
+                    .withEndAction(() -> {
+                        if (!drawerOpen) {
+                            drawerWrap.setVisibility(View.GONE);
+                        }
+                    }).start();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (drawerOpen) {
+            setDrawer(false);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    /** সাইড মেনুর ছোট colorful বাটন: গোল রঙিন icon + লেখা। */
+    private LinearLayout navItem(String key, int iconRes, String label,
+                                 int color) {
+        LinearLayout item = sideRow(iconRes, label, color);
         item.setTag(key);
-        item.setPadding(dp(4), dp(6), dp(4), dp(6));
-        item.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        ImageView ic = iconView(iconRes, Color.WHITE, 23);
-        item.addView(ic);
-        TextView lb = text(label, 11.5f, Color.WHITE, true);
-        lb.setGravity(Gravity.CENTER);
-        item.addView(lb);
         item.setOnClickListener(v -> showTab(key));
         navItems.add(item);
         return item;
     }
 
+    private LinearLayout shortcutItem(int iconRes, String label, int color,
+                                      View.OnClickListener click) {
+        LinearLayout item = sideRow(iconRes, label, color);
+        item.setOnClickListener(click);
+        return item;
+    }
+
+    private LinearLayout sideRow(int iconRes, String label, int color) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(8), dp(7), dp(10), dp(7));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(2), 0, dp(2));
+        item.setLayoutParams(lp);
+        LinearLayout circle = new LinearLayout(this);
+        circle.setGravity(Gravity.CENTER);
+        GradientDrawable cbg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{lighten(color), color});
+        cbg.setCornerRadius(dp(11));
+        circle.setBackground(cbg);
+        LinearLayout.LayoutParams clp =
+                new LinearLayout.LayoutParams(dp(34), dp(34));
+        clp.setMargins(0, 0, dp(10), 0);
+        circle.setLayoutParams(clp);
+        circle.addView(iconView(iconRes, Color.WHITE, 18));
+        item.addView(circle);
+        TextView lb = text(label, 13.5f, Color.WHITE, true);
+        item.addView(lb);
+        return item;
+    }
+
+    private int lighten(int color) {
+        return Color.rgb(
+                Math.min(255, Color.red(color) + 70),
+                Math.min(255, Color.green(color) + 70),
+                Math.min(255, Color.blue(color) + 70));
+    }
+
     private void showTab(String key) {
         tab = key;
+        if (drawerOpen) {
+            setDrawer(false);
+        }
         homePage.setVisibility("home".equals(key) ? View.VISIBLE : View.GONE);
         addPage.setVisibility("add".equals(key) ? View.VISIBLE : View.GONE);
         histPage.setVisibility("hist".equals(key) ? View.VISIBLE : View.GONE);
         profilePage.setVisibility("profile".equals(key) ? View.VISIBLE : View.GONE);
         for (LinearLayout item : navItems) {
             boolean active = key.equals(item.getTag());
-            ImageView ic = (ImageView) item.getChildAt(0);
             TextView lb = (TextView) item.getChildAt(1);
-            ic.setColorFilter(active ? BLUE_DARK : Color.WHITE,
-                    PorterDuff.Mode.SRC_IN);
             lb.setTextColor(active ? BLUE_DARK : Color.WHITE);
-            item.setBackground(active ? rounded(Color.WHITE, 22) : null);
+            if (active) {
+                GradientDrawable abg = rounded(Color.WHITE, 16);
+                abg.setStroke(dp(2), Color.rgb(255, 184, 0));
+                item.setBackground(abg);
+            } else {
+                item.setBackground(null);
+            }
         }
         refreshAll();
     }
@@ -1413,17 +1593,17 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(2), 0, dp(4));
         row.addView(featureItem(R.drawable.ic_plus, "মেসেজ যোগ",
-                v -> showTab("add")));
+                Color.rgb(245, 166, 35), v -> showTab("add")));
         row.addView(featureItem(R.drawable.ic_history, "হিস্ট্রি",
-                v -> showTab("hist")));
+                Color.rgb(140, 52, 148), v -> showTab("hist")));
         row.addView(featureItem(R.drawable.ic_user, "প্রোফাইল",
-                v -> showTab("profile")));
+                Color.rgb(226, 19, 110), v -> showTab("profile")));
         row.addView(featureItem(R.drawable.ic_refresh, "সংযোগ পরীক্ষা",
-                v -> ping()));
+                Color.rgb(21, 94, 239), v -> ping()));
         return row;
     }
 
-    private View featureItem(int iconRes, String label,
+    private View featureItem(int iconRes, String label, int color,
                              View.OnClickListener click) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
@@ -1432,16 +1612,19 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout circle = new LinearLayout(this);
         circle.setGravity(Gravity.CENTER);
-        GradientDrawable bg = rounded(Color.WHITE, 28);
-        bg.setStroke(dp(1), Color.rgb(211, 224, 250));
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{lighten(color), color});
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(2), Color.WHITE);
         circle.setBackground(bg);
-        circle.setElevation(dp(2));
-        circle.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
-        circle.addView(iconView(iconRes, BLUE, 26));
+        circle.setElevation(dp(3));
+        circle.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        circle.addView(iconView(iconRes, Color.WHITE, 22));
         item.addView(circle);
-        TextView lb = text(label, 11.5f, INK, true);
+        TextView lb = text(label, 11f, INK, true);
         lb.setGravity(Gravity.CENTER);
-        lb.setPadding(0, dp(5), 0, 0);
+        lb.setPadding(0, dp(4), 0, 0);
         item.addView(lb);
         item.setOnClickListener(click);
         return item;
