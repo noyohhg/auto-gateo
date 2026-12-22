@@ -124,34 +124,48 @@ public final class Sender {
         }
     }
 
-    /** আজকের হিসাব: [মোট ধরেছে, verify হয়েছে, verify হয়নি, পাঠানো বাকি, মোট টাকা] */
+    /** আজকের হিসাব: [মোট, verify, হয়নি, বাকি, মোট টাকা, verify টাকা, miss টাকা] */
     public static double[] todayStats(Context ctx) {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return statsSince(ctx, cal.getTimeInMillis());
+    }
+
+    /** সব সময়ের হিসাব (হিস্ট্রি পেজের জন্য), একই আকার। */
+    public static double[] allStats(Context ctx) {
+        return statsSince(ctx, 0);
+    }
+
+    private static double[] statsSince(Context ctx, long start) {
         synchronized (LOCK) {
-            Calendar cal = Calendar.getInstance();
-            cal.set(Calendar.HOUR_OF_DAY, 0);
-            cal.set(Calendar.MINUTE, 0);
-            cal.set(Calendar.SECOND, 0);
-            cal.set(Calendar.MILLISECOND, 0);
-            long start = cal.getTimeInMillis();
-            double total = 0, verified = 0, unverified = 0, pending = 0, taka = 0;
+            double total = 0, verified = 0, unverified = 0, pending = 0;
+            double taka = 0, verifiedTaka = 0, missTaka = 0;
             JSONArray h = readList(ctx, "history");
             for (int i = 0; i < h.length(); i++) {
                 JSONObject o = h.optJSONObject(i);
                 if (o == null || o.optLong("time") < start) {
                     continue;
                 }
+                double amt = o.optDouble("amount");
                 total++;
-                taka += o.optDouble("amount");
+                taka += amt;
                 String s = stateOf(o);
                 if ("verified".equals(s)) {
                     verified++;
+                    verifiedTaka += amt;
                 } else if ("unverified".equals(s)) {
                     unverified++;
+                    missTaka += amt;
                 } else {
                     pending++;
+                    missTaka += amt;
                 }
             }
-            return new double[]{total, verified, unverified, pending, taka};
+            return new double[]{total, verified, unverified, pending,
+                    taka, verifiedTaka, missTaka};
         }
     }
 
