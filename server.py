@@ -110,6 +110,12 @@ def init_db():
     if "numbers_json" not in ucols:
         # App থেকে add করা সব নম্বর (প্রতি method-এ একাধিক)
         c.execute("ALTER TABLE users ADD COLUMN numbers_json TEXT DEFAULT ''")
+    # payment page থেকে বট/panel-এ ফেরার লিংক (autopay-return: success/cancel URL)
+    pcols = {r[1] for r in c.execute("PRAGMA table_info(payments)")}
+    if "success_url" not in pcols:
+        c.execute("ALTER TABLE payments ADD COLUMN success_url TEXT DEFAULT ''")
+    if "cancel_url" not in pcols:
+        c.execute("ALTER TABLE payments ADD COLUMN cancel_url TEXT DEFAULT ''")
     scols = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)")}
     if "tg_id" not in scols:
         c.execute("ALTER TABLE sms_trx ADD COLUMN tg_id TEXT DEFAULT ''")
@@ -679,10 +685,19 @@ class Handler(BaseHTTPRequestHandler):
             method = str(body.get("method", "bkash")).lower()
             if amount <= 0 or method not in METHODS:
                 return self.send_json({"ok": False, "error": "amount/method ঠিক নেই"})
+            # autopay-return: পেমেন্ট শেষে কাস্টমারকে বট/panel-এ ফেরত পাঠানোর
+            # লিংক — শুধু https, payment page সফল হলে ওখানে redirect করবে
+            def _ret_url(v):
+                v = str(v or "").strip()[:500]
+                return v if v.startswith("https://") else ""
+            success_url = _ret_url(body.get("success_url"))
+            cancel_url = _ret_url(body.get("cancel_url"))
             pid = "pay_" + secrets.token_hex(10)
-            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created) VALUES(?,?,?,?,?,?)",
+            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created,success_url,cancel_url) "
+                      "VALUES(?,?,?,?,?,?,?,?)",
                       (pid, u["tg_id"], amount, method,
-                       json.dumps(body.get("metadata", ""), ensure_ascii=False)[:500], now()))
+                       json.dumps(body.get("metadata", ""), ensure_ascii=False)[:500], now(),
+                       success_url, cancel_url))
             c.commit()
             number = u[method] or setting(c, method + "_number")
             self.send_json({"ok": True, "payment_id": pid, "amount": amount, "method": method,
@@ -703,9 +718,16 @@ class Handler(BaseHTTPRequestHandler):
             pay = c.execute("SELECT * FROM payments WHERE id=? AND tg_id=?", (pid, u["tg_id"])).fetchone()
             if not pay:
                 return self.send_json({"ok": False, "error": "Payment পাওয়া যায়নি"}, 404)
+            # create-এর metadata ফেরত — panel dep/user মিলিয়ে তবেই credit দেবে
+            try:
+                meta = json.loads(pay["metadata"] or "")
+            except Exception:
+                meta = ""
+            if not isinstance(meta, dict):
+                meta = {}
             if pay["status"] == "paid":
                 return self.send_json({"ok": True, "status": "paid", "amount": money(pay["amount"]),
-                                       "trx_id": pay["trx_id"]})
+                                       "trx_id": pay["trx_id"], "metadata": meta})
             if trx:
                 c.execute("BEGIN IMMEDIATE")
                 if match_sms(c, trx, pay["amount"], u["tg_id"]):
@@ -716,9 +738,11 @@ class Handler(BaseHTTPRequestHandler):
                                "পেমেন্ট কালেকশন", trx)
                     c.commit()
                     return self.send_json({"ok": True, "status": "paid",
-                                           "amount": money(pay["amount"]), "trx_id": trx})
+                                           "amount": money(pay["amount"]), "trx_id": trx,
+                                           "metadata": meta})
                 c.rollback()
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
+                            "metadata": meta,
                             "msg": "এখনো পেমেন্ট মেলেনি, TrxID ঠিক আছে কিনা দেখুন"})
         finally:
             c.close()
@@ -746,6 +770,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({
                 "ok": True, "demo": False, "status": pay["status"],
                 "amount": money(pay["amount"]), "method": pay["method"],
+                # autopay-return: সফল হলে payment page এই লিংকে ফেরত পাঠাবে
+                "success_url": (pay["success_url"] if "success_url" in pay.keys() else "") or "",
+                "cancel_url": (pay["cancel_url"] if "cancel_url" in pay.keys() else "") or "",
                 "trx_id": pay["trx_id"] if pay["status"] == "paid" else "",
                 "brand_name": (u["brand_name"] if u and u["brand_name"]
                                else setting(c, "site_name", "AutoPay BD")),

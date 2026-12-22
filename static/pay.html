@@ -101,6 +101,9 @@
     </div>
 
     <div class="foot">🔒 নিরাপদ পেমেন্ট · <span id="payId"></span></div>
+    <div style="text-align:center;margin-top:10px">
+      <a id="cancelLink" href="#" style="display:none;color:#5f7a6a;font-size:13.5px;font-weight:700;text-decoration:none">← বাতিল করে বটে ফিরে যান</a>
+    </div>
   </div>
 
   <div class="card success" id="success">
@@ -108,6 +111,8 @@
     <h2>পেমেন্ট সফল!</h2>
     <p id="successText"></p>
     <p class="hint" id="successDemo"></p>
+    <a id="backBtn" href="#" class="pay" style="display:none;text-decoration:none;text-align:center">🤖 বটে ফিরে যান</a>
+    <p class="hint" id="backHint"></p>
   </div>
 </div>
 
@@ -123,13 +128,33 @@ const taka = n => "৳" + Number(n || 0).toLocaleString("en-US", {minimumFractio
 function showMsg(text, kind){
   const m = $("msg"); m.textContent = text; m.className = "msg " + kind;
 }
+let _backTimer = null, _successShown = false;
 function showSuccess(trx){
+  if (_successShown) return; // poll বারবার ডাকলেও redirect timer reset হবে না
+  _successShown = true;
   $("main").style.display = "none";
   $("loading").style.display = "none";
   $("success").style.display = "block";
   $("successText").innerHTML = taka(info.amount) + " পেমেন্ট পাওয়া গেছে।<br>" +
     (trx ? "TrxID: <b>" + esc(trx) + "</b><br>" : "") + "ধন্যবাদ! 🎉";
   $("successDemo").textContent = info.demo ? "🎭 এটা ডেমো ছিল — আসল টাকা কাটেনি।" : "";
+  // autopay-return: বট/panel-এর লিংক থাকলে button + নিজে নিজে ফেরত যাবে,
+  // যাতে ব্যালেন্সে টাকা যোগ হওয়াটা সঙ্গে সঙ্গে দেখা যায়
+  const back = (!info.demo && info.success_url && /^https:\/\//.test(info.success_url))
+    ? info.success_url : "";
+  if (back) {
+    const btn = $("backBtn");
+    btn.href = back;
+    btn.style.display = "block";
+    let left = 3;
+    $("backHint").textContent = left + " সেকেন্ডে নিজে নিজে বটে ফিরে যাচ্ছেন…";
+    clearInterval(_backTimer);
+    _backTimer = setInterval(() => {
+      left--;
+      if (left <= 0) { clearInterval(_backTimer); location.href = back; }
+      else $("backHint").textContent = left + " সেকেন্ডে নিজে নিজে বটে ফিরে যাচ্ছেন…";
+    }, 1000);
+  }
 }
 function pick(method){
   selected = method;
@@ -189,6 +214,10 @@ async function load(){
        <span class="dot">${MB[m][1]}</span><b>${MB[m][0]}</b><small>Send Money</small>
      </button>`).join("") || "<div class='hint'>কোনো পেমেন্ট মাধ্যম চালু নেই।</div>";
   if (avail.length) pick(avail.includes(info.method) ? info.method : avail[0]);
+  if (!info.demo && info.cancel_url && /^https:\/\//.test(info.cancel_url)) {
+    $("cancelLink").href = info.cancel_url;
+    $("cancelLink").style.display = "inline-block";
+  }
   $("main").style.display = "block";
   // অন্য জায়গা থেকে যাচাই হয়ে গেলে নিজে নিজে সফল দেখাবে
   if (!info.demo) setInterval(async () => {

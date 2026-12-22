@@ -243,6 +243,30 @@ try:
     assert code == 404, (code, r)
     print("✅ Payment page demo + পেজ থেকে যাচাই + double credit বন্ধ")
 
+    # autopay-return: success/cancel URL payment page-এ ফিরবে, verify-তে metadata
+    code, r = call("/api/payment/create",
+                   {"amount": 40, "method": "bkash",
+                    "success_url": "https://panel.example/index.php?payment=success&dep=abc",
+                    "cancel_url": "https://panel.example/index.php?payment=cancel&dep=abc",
+                    "metadata": {"dep_id": "abc", "user_id": "222"}},
+                   {"BRAND-KEY": brand})
+    assert r["ok"], r
+    pid4 = r["payment_id"]
+    code, r = get("/api/pay/" + pid4)
+    r = json.loads(r)
+    assert r["success_url"].endswith("payment=success&dep=abc"), r
+    assert r["cancel_url"].endswith("payment=cancel&dep=abc"), r
+    code, r = call("/api/payment/verify", {"payment_id": pid4}, {"BRAND-KEY": brand})
+    assert r["status"] == "pending" and r["metadata"]["dep_id"] == "abc", r
+    # https ছাড়া return URL রাখা হবে না (javascript: জাতীয় লিংক বন্ধ)
+    code, r = call("/api/payment/create",
+                   {"amount": 41, "method": "bkash",
+                    "success_url": "javascript:alert(1)"},
+                   {"BRAND-KEY": brand})
+    code, r2 = get("/api/pay/" + r["payment_id"])
+    assert json.loads(r2)["success_url"] == "", r2
+    print("✅ Return URL (success/cancel) + verify metadata + https ছাড়া বাতিল")
+
     # এডমিন ডিলিট: শুধু এডমিন, history সরবে কিন্তু ব্যালেন্স বদলাবে না
     for path, payload in (("/api/admin/user/delete", {"tg_id": "333"}),
                           ("/api/admin/deposit/delete", {"id": dep_id}),
