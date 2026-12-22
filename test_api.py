@@ -467,7 +467,7 @@ try:
     assert code == 401, (code, r)
     print("✅ হোমে method বাটন নেই, প্রোফাইলে setup+pic, user ছবি endpoint ঠিক")
 
-    # সাইড মেনু: burger দিয়ে side menu খুলবে (নিচের বাটন v4.7-এ আলাদা)
+    # সাইড মেনু: burger দিয়ে side menu খুলবে (নিচের বাটন v4.8-এ আলাদা)
     assert '<nav class="nav"' not in home, "পুরনো bottom nav রয়ে গেছে"
     assert 'class="sidebar" id="nav"' in home and 'id="overlay"' in home, "side menu নেই"
     assert 'id="burgerBtn"' in home and "toggleSide(true)" in home \
@@ -520,32 +520,47 @@ try:
     assert json.loads(r)["version_code"] >= 17, r
     print("✅ নিচে সাজানো footer card member/admin/app")
 
-    # v4.7: নিচে দরকারি colorful বাটন member/admin/app তিন জায়গায়,
-    # সাইড মেনুও থাকবে, active বাটন দুই জায়গাতেই মিলবে
+    # v4.8: নিচে শুধু হোম + মেনু বাটন member/admin/app তিন জায়গায়,
+    # বাকি সব বাটন সাইড মেনুতে, মেনু চাপলেই সাইড মেনু খুলবে
     assert 'class="bottom-nav" id="bottomNav"' in home, "member নিচের বাটন নেই"
     _bnav = home.split('id="bottomNav"', 1)[1].split("</nav>", 1)[0]
-    for _v in ("plan", "deposit", "home", "api", "settings"):
-        assert f'data-v="{_v}"' in _bnav, f"member নিচে {_v} বাটন নেই"
-    assert "c-plan" in _bnav and "c-deposit" in _bnav and "c-home" in _bnav \
-        and "c-api" in _bnav and "c-profile" in _bnav, "member নিচের colorful বাটন নেই"
+    assert _bnav.count("<button") == 2, "member নিচে হোম+মেনু ছাড়া বাটন রয়ে গেছে"
+    assert 'data-v="home"' in _bnav and "হোম" in _bnav and "মেনু" in _bnav \
+        and "toggleSide(true)" in _bnav and "#i-menu" in _bnav, \
+        "member নিচে হোম/মেনু বাটন নেই"
+    for _v in ("plan", "deposit", "api", "settings"):
+        assert f'data-v="{_v}"' not in _bnav, f"member নিচে {_v} বাটন রয়ে গেছে"
+        assert f'data-v="{_v}"' in home, f"member সাইড মেনুতে {_v} বাটন নেই"
+    assert "c-home" in _bnav and "c-menu" in _bnav, "member নিচের colorful বাটন নেই"
     assert "#bottomNav button" in home and 'class="sidebar" id="nav"' in home, \
         "member active sync/সাইড মেনু নেই"
     assert 'class="bottom-nav" id="bottomNav"' in adm, "admin নিচের বাটন নেই"
     _anav = adm.split('id="bottomNav"', 1)[1].split("</nav>", 1)[0]
-    for _v in ("users", "plans", "deposits", "dash", "payments", "txns", "settings"):
-        assert f'data-v="{_v}"' in _anav, f"admin নিচে {_v} বাটন নেই"
+    assert _anav.count("<button") == 2, "admin নিচে হোম+মেনু ছাড়া বাটন রয়ে গেছে"
+    assert 'data-v="dash"' in _anav and "হোম" in _anav and "মেনু" in _anav \
+        and "toggleSide(true)" in _anav and "#i-menu" in _anav, \
+        "admin নিচে হোম/মেনু বাটন নেই"
+    for _v in ("users", "plans", "deposits", "payments", "txns", "settings"):
+        assert f'data-v="{_v}"' not in _anav, f"admin নিচে {_v} বাটন রয়ে গেছে"
+        assert f'data-v="{_v}"' in adm, f"admin সাইড মেনুতে {_v} বাটন নেই"
     assert "#bottomNav button" in adm and 'class="sidebar" id="nav"' in adm, \
         "admin active sync/সাইড মেনু নেই"
     assert "buildBottomNav()" in _main_java and "bottomItem" in _main_java \
         and "bottomItems" in _main_java, "App নিচের বাটন নেই"
-    for _lb in ("যোগ", "হিস্ট্রি", "সংযোগ", "হোম", "প্রোফাইল", "বাকি", "আপডেট"):
-        assert _lb in _main_java, f"App নিচে {_lb} বাটন নেই"
+    _abar = _main_java.split("private LinearLayout buildBottomNav()", 1)[1] \
+        .split("private LinearLayout bottomItem(", 1)[0]
+    assert _abar.count("bar.addView(bottomItem(") == 2, \
+        "App নিচে হোম+মেনু ছাড়া বাটন রয়ে গেছে"
+    assert '"হোম"' in _abar and '"মেনু"' in _abar and "ic_home" in _abar \
+        and "ic_menu" in _abar and "setDrawer(true)" in _abar, \
+        "App নিচে হোম/মেনু বাটন নেই"
+    for _lb in ('"যোগ"', '"হিস্ট্রি"', '"সংযোগ"', '"প্রোফাইল"', '"বাকি"', '"আপডেট"'):
+        assert _lb not in _abar, f"App নিচে {_lb} বাটন রয়ে গেছে"
     assert "buildSideMenu" in _main_java, "App সাইড মেনু নেই"
     _, r = get("/api/app/version")
     _ver = json.loads(r)
-    assert _ver["version_code"] >= 18 and _ver["version_name"] == "4.7", r
-    print("✅ নিচে দরকারি colorful বাটন member/admin/app + সাইড মেনু + v4.7")
-
+    assert _ver["version_code"] >= 19 and _ver["version_name"] == "4.8", r
+    print("✅ নিচে শুধু হোম + মেনু member/admin/app, বাকি সাইড মেনুতে + v4.8")
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
     assert code == 401, (code, r)

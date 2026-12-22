@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
         scroll.addView(pages);
         content.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        // v4.7: নিচে আগের মতো দরকারি colorful বাটন, সাইড মেনুও থাকবে
+        // v4.8: নিচে শুধু হোম + মেনু বাটন, বাকি সব সাইড মেনুতে
         content.addView(buildBottomNav());
 
         // সাইড মেনু (drawer), উপরের মেনু বাটনে খুলবে
@@ -550,8 +550,8 @@ public class MainActivity extends Activity {
 
 
 
-    /** v4.7 bottom button bar: নিচে দরকারি সব বাটন ছোট colorful করে,
-     *  মাঝে বড় হোম বাটন। সাইড মেনু আগের মতোই থাকবে। */
+    /** v4.8 bottom button bar: নিচে শুধু হোম + মেনু বাটন।
+     *  মেনু চাপলেই সাইড মেনু খুলবে, বাকি সব বাটন ওখানেই। */
     private LinearLayout buildBottomNav() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -566,26 +566,15 @@ public class MainActivity extends Activity {
         bar.setBackground(bg);
         bar.setElevation(dp(10));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
+                dp(250), LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.gravity = Gravity.CENTER_HORIZONTAL;
         blp.setMargins(dp(9), dp(2), dp(9), dp(10));
         bar.setLayoutParams(blp);
 
-        bar.addView(bottomItem("add", R.drawable.ic_plus, "যোগ",
-                Color.rgb(245, 166, 35), v -> showTab("add")));
-        bar.addView(bottomItem("hist", R.drawable.ic_history, "হিস্ট্রি",
-                Color.rgb(140, 52, 148), v -> showTab("hist")));
-        bar.addView(bottomItem(null, R.drawable.ic_refresh, "সংযোগ",
-                Color.rgb(56, 182, 255), v -> ping()));
         bar.addView(bottomItem("home", R.drawable.ic_home, "হোম",
                 Color.rgb(21, 94, 239), v -> showTab("home")));
-        bar.addView(bottomItem("profile", R.drawable.ic_user, "প্রোফাইল",
-                Color.rgb(226, 19, 110), v -> showTab("profile")));
-        bar.addView(bottomItem(null, R.drawable.ic_send, "বাকি",
-                Color.rgb(238, 110, 0), v -> retry()));
-        bar.addView(bottomItem(null, R.drawable.ic_star, "আপডেট",
-                Color.rgb(255, 184, 0),
-                v -> UpdateChecker.check(this, true)));
+        bar.addView(bottomItem(null, R.drawable.ic_menu, "মেনু",
+                Color.rgb(255, 184, 0), v -> setDrawer(true)));
         return bar;
     }
 
@@ -639,7 +628,7 @@ public class MainActivity extends Activity {
     }
 
     /** v4.6 footer: নিচে সাজানো নীল-সোনালি card — logo, নাম, নিয়ম, সাহায্য।
-     *  দরকারি বাটন নিচের bar-এ, বাকি বাটন সাইড মেনুতে। */
+     *  নিচে শুধু হোম + মেনু বাটন, বাকি সব বাটন সাইড মেনুতে। */
     private LinearLayout footerCard() {
         LinearLayout foot = new LinearLayout(this);
         foot.setOrientation(LinearLayout.VERTICAL);
@@ -713,8 +702,8 @@ public class MainActivity extends Activity {
         hlp.setMargins(0, dp(11), 0, 0);
         help.setLayoutParams(hlp);
         help.addView(iconView(R.drawable.ic_star, Color.rgb(255, 210, 62), 18));
-        TextView helpTx = text("দরকারি বাটন নিচে আছে, বাকি সব বাটন "
-                + "উপরের মেনু চাপলে সাইড মেনুতে পাবেন।",
+        TextView helpTx = text("নিচে শুধু হোম আর মেনু বাটন আছে, "
+                + "বাকি সব বাটন মেনু চাপলে সাইড মেনুতে পাবেন।",
                 11.5f, Color.rgb(234, 241, 255), false);
         helpTx.setPadding(dp(8), 0, 0, 0);
         helpTx.setLineSpacing(0, 1.35f);

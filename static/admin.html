@@ -277,23 +277,18 @@ input,select,textarea{padding:9px 11px;background:#f7faff}
 .qp-foot-line{display:flex;align-items:center;gap:9px;margin-top:11px;color:#9db4cf;font-size:10.5px;font-weight:700;letter-spacing:.3px}
 .qp-foot-line:before,.qp-foot-line:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,62,.65),transparent)}
 
-/* ===== v4.7 bottom button bar: নিচে দরকারি বাটন + সাইড মেনুও থাকবে ===== */
+/* ===== v4.8 bottom button bar: নিচে শুধু হোম + মেনু, বাকি সব সাইড মেনুতে ===== */
 body{padding-bottom:104px}
 .toast{bottom:104px}
-.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100% - 14px));z-index:80;display:grid;grid-template-columns:repeat(7,1fr);align-items:end;gap:1px;padding:8px 5px 7px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#050f33,#0b3fa8 55%,#155eef);border:2px solid rgba(255,210,62,.8);box-shadow:0 16px 34px rgba(5,15,51,.42)}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100% - 18px));z-index:80;display:grid;grid-template-columns:repeat(2,1fr);align-items:end;gap:1px;padding:8px 5px 7px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#050f33,#0b3fa8 55%,#155eef);border:2px solid rgba(255,210,62,.8);box-shadow:0 16px 34px rgba(5,15,51,.42)}
 .bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:3px 0;border-radius:16px;color:#dbeafe;font-size:9.5px;font-weight:800;line-height:1.15;background:transparent}
 .bottom-nav button .nic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 5px 11px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
 .bottom-nav button .nic .icon{width:16px;height:16px}
 .bottom-nav button:active{transform:scale(.96)}
 .bottom-nav button.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,210,62,.9)}
 .bottom-nav button.on .nic{outline:2px solid #ffd23e;outline-offset:2px}
-.bottom-nav .c-users{background:linear-gradient(135deg,#7cc7ff,#1d6fe0)}
-.bottom-nav .c-plans{background:linear-gradient(135deg,#ffe27a,#f5a623)}
-.bottom-nav .c-deposits{background:linear-gradient(135deg,#2ee6a8,#00a86b)}
 .bottom-nav .c-dash{background:radial-gradient(circle at 35% 28%,#7cc7ff,#155eef 70%)}
-.bottom-nav .c-payments{background:linear-gradient(135deg,#ff5c9e,#e2136e)}
-.bottom-nav .c-txns{background:linear-gradient(135deg,#c86dd7,#8c3494)}
-.bottom-nav .c-settings{background:linear-gradient(135deg,#8fa3c8,#26355c)}
+.bottom-nav button .nic.c-menu{background:linear-gradient(135deg,#ffe27a,#f5a623);color:#071a4d}
 .bottom-nav button[data-v="dash"]{min-height:62px;margin-top:-18px}
 .bottom-nav button[data-v="dash"] .nic{width:44px;height:44px;border:3px solid #ffd23e}
 .bottom-nav button[data-v="dash"] .nic .icon{width:22px;height:22px}
@@ -429,24 +424,19 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="qp-foot-head">
         <div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
         <div><b>QuickPay এডমিন</b><small>ইউজার · প্ল্যান · ডিপোজিট · পেমেন্ট — সব control এক জায়গায়</small></div>
-        <span class="qp-foot-ver">v4.7</span>
+        <span class="qp-foot-ver">v4.8</span>
       </div>
       <div class="qp-foot-grid"><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ffd23e,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg></span><b>Backup রাখুন</b><small>নিয়মিত backup নামান</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ff7eb6,#e2136e)"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><b>Key গোপন রাখুন</b><small>কারো সঙ্গে ভাগ নয়</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#2ee6a8,#00a86b)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><b>নিরাপদ প্যানেল</b><small>শুধু এডমিনের জন্য</small></div></div>
-      <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>দরকারি বাটন নিচে আছে, বাকি সব বাটন উপরের মেনু চাপলে সাইড মেনুতে পাবেন। বড় বদলের আগে Database backup নামিয়ে রাখুন।</span></div>
+      <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>নিচে শুধু হোম আর মেনু বাটন আছে, বাকি সব বাটন মেনু চাপলে সাইড মেনুতে পাবেন। বড় বদলের আগে Database backup নামিয়ে রাখুন।</span></div>
       <div class="qp-foot-line"><span>QuickPay · এডমিন প্যানেল</span></div>
     </div>
   </footer>
 </div>
 </main>
 
-<nav class="bottom-nav" id="bottomNav" style="display:none" aria-label="নিচের দরকারি বাটন">
-  <button data-v="users" onclick="go('users')"><span class="nic c-users"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span><span>ইউজার</span></button>
-  <button data-v="plans" onclick="go('plans')"><span class="nic c-plans"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span>প্ল্যান</span></button>
-  <button data-v="deposits" onclick="go('deposits')"><span class="nic c-deposits"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span><span>ডিপোজিট</span></button>
-  <button class="on" data-v="dash" onclick="go('dash')"><span class="nic c-dash"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span>ড্যাশবোর্ড</span></button>
-  <button data-v="payments" onclick="go('payments')"><span class="nic c-payments"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span><span>পেমেন্ট</span></button>
-  <button data-v="txns" onclick="go('txns')"><span class="nic c-txns"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><span>লেনদেন</span></button>
-  <button data-v="settings" onclick="go('settings')"><span class="nic c-settings"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span><span>সেটিংস</span></button>
+<nav class="bottom-nav" id="bottomNav" style="display:none" aria-label="নিচে হোম ও মেনু বাটন">
+  <button class="on" data-v="dash" onclick="go('dash')"><span class="nic c-dash"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><span>হোম</span></button>
+  <button onclick="toggleSide(true)" aria-label="সাইড মেনু খুলুন"><span class="nic c-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></span><span>মেনু</span></button>
 </nav>
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
 <aside class="sidebar" id="nav">
