@@ -71,6 +71,8 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
 .bars div{flex:1;background:linear-gradient(180deg,#12c25e,#067a3a);border-radius:6px 6px 0 0;min-height:4px;position:relative}
 .bars span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);white-space:nowrap}
 .search{display:flex;gap:8px}.search input{flex:1}
+#adminTabs button{font-size:11.5px;padding:7px 1px}
+.btn.small.del{padding:7px 9px}
 .mut{color:var(--muted);font-size:12px}
 </style>
 </head>
@@ -199,14 +201,25 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
     <div class="toggle" id="adminTabs">
       <button class="on" data-t="users" onclick="adminTab('users')">👥 ইউজার</button>
       <button data-t="deposits" onclick="adminTab('deposits')">💳 ডিপোজিট</button>
+      <button data-t="payments" onclick="adminTab('payments')">🧾 পেমেন্ট</button>
+      <button data-t="txns" onclick="adminTab('txns')">📒 লেনদেন</button>
       <button data-t="settings" onclick="adminTab('settings')">⚙️ সেটিংস</button>
     </div>
     <div id="at-users">
       <div class="search"><input id="userQ" placeholder="নাম / ID / username খুঁজুন">
         <button class="btn small" onclick="loadUsers()">খুঁজুন</button></div>
-      <div style="height:10px"></div><div class="card" id="userList"><div class="empty">—</div></div>
+      <div class="mut" style="margin:8px 2px">🗑️ ইউজার ডিলিট করলে তার ব্যালেন্সসহ সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে, ফেরত আসবে না।</div>
+      <div class="card" id="userList"><div class="empty">—</div></div>
     </div>
-    <div id="at-deposits" style="display:none"><div class="card" id="adminDepList"><div class="empty">—</div></div></div>
+    <div id="at-deposits" style="display:none">
+      <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
+      <div class="card" id="adminDepList"><div class="empty">—</div></div></div>
+    <div id="at-payments" style="display:none">
+      <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
+      <div class="card" id="adminPayList"><div class="empty">—</div></div></div>
+    <div id="at-txns" style="display:none">
+      <div class="mut" style="margin:0 2px 8px">🗑️ ডিলিট করলে শুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।</div>
+      <div class="card" id="adminTxnList"><div class="empty">—</div></div></div>
     <div id="at-settings" style="display:none">
       <div class="card" id="adminSettings"></div>
       <div class="card"><b>📢 ব্রডকাস্ট মেসেজ</b>
@@ -359,7 +372,7 @@ async function saveSettings(){
 async function openAdmin(){
   const r = await api("/api/admin/dashboard");
   if (!r.ok){ toast("⚠️ " + r.error); return; }
-  adminData = r; go("admin"); renderAdmin(); loadUsers(); loadAdminDeps();
+  adminData = r; go("admin"); renderAdmin(); loadUsers(); loadAdminDeps(); loadAdminPays(); loadAdminTxns();
 }
 function renderAdmin(){
   const s = adminData.stats;
@@ -391,7 +404,7 @@ function renderAdmin(){
 }
 function adminTab(t){
   document.querySelectorAll("#adminTabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
-  ["users","deposits","settings"].forEach(x => $("at-"+x).style.display = x===t ? "block" : "none");
+  ["users","deposits","payments","txns","settings"].forEach(x => $("at-"+x).style.display = x===t ? "block" : "none");
 }
 async function loadUsers(){
   const r = await api("/api/admin/users", {q:$("userQ").value});
@@ -402,7 +415,8 @@ async function loadUsers(){
       <small>ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · ${esc(u.plan)}</small></div>
       <div style="text-align:right"><div class="amt">${tk(u.balance)}</div>
       <button class="btn small ghost" onclick="userBalance('${u.tg_id}')">💰</button>
-      <button class="btn small ${u.banned?"":"red"}" onclick="userBan('${u.tg_id}')">${u.banned?"আনব্যান":"ব্যান"}</button></div>
+      <button class="btn small ${u.banned?"":"red"}" onclick="userBan('${u.tg_id}')">${u.banned?"আনব্যান":"ব্যান"}</button>
+      <button class="btn small red del" onclick="userDelete('${u.tg_id}')">🗑️</button></div>
     </div>`).join("") : '<div class="empty">ইউজার নেই</div>';
 }
 async function userBalance(id){
@@ -428,11 +442,57 @@ async function loadAdminDeps(){
         ? `<button class="btn small" onclick="decideDep(${d.id},'approve')">✅</button>
            <button class="btn small red" onclick="decideDep(${d.id},'reject')">❌</button>`
         : st[d.status]}
+      <button class="btn small red del" onclick="deleteDep(${d.id})">🗑️</button>
     </div>`).join("") : '<div class="empty">ডিপোজিট নেই</div>';
 }
 async function decideDep(id, action){
   const r = await api("/api/admin/deposit/decide", {id, action});
   toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminDeps(); openAdminSoft(); }
+}
+/* ---- ডিলিট: শুধু এডমিন, confirm ছাড়া হবে না ---- */
+async function userDelete(id){
+  if (!confirm("⚠️ ID " + id + " ইউজার ডিলিট করবেন?\nতার ব্যালেন্সসহ সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে, ফেরত আসবে না।")) return;
+  const r = await api("/api/admin/user/delete", {tg_id:id});
+  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  if (r.ok){ loadUsers(); loadAdminDeps(); loadAdminPays(); loadAdminTxns(); openAdminSoft(); }
+}
+async function deleteDep(id){
+  if (!confirm("এই ডিপোজিট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
+  const r = await api("/api/admin/deposit/delete", {id});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminDeps(); openAdminSoft(); }
+}
+async function loadAdminPays(){
+  const r = await api("/api/admin/payments");
+  if (!r.ok) return;
+  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', paid:'<span class="pill">পেইড</span>'};
+  $("adminPayList").innerHTML = r.payments.length ? r.payments.map(p => `
+    <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">🧾</div>
+      <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
+      <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
+      ${st[p.status] || ""}
+      <button class="btn small red del" onclick="deletePay('${esc(p.id)}')">🗑️</button>
+    </div>`).join("") : '<div class="empty">পেমেন্ট নেই</div>';
+}
+async function deletePay(id){
+  if (!confirm("এই পেমেন্ট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
+  const r = await api("/api/admin/payment/delete", {id});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminPays(); openAdminSoft(); }
+}
+async function loadAdminTxns(){
+  const r = await api("/api/admin/transactions");
+  if (!r.ok) return;
+  $("adminTxnList").innerHTML = r.transactions.length ? r.transactions.map(t => `
+    <div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${t.amount>=0?"📥":"📤"}</div>
+      <div class="main"><b>${esc(t.name || t.tg_id)} · ${esc(t.note || t.type)}</b>
+      <small>${new Date(t.created*1000).toLocaleString("bn-BD")}${t.trx_id?" · "+esc(t.trx_id):""}</small></div>
+      <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div>
+      <button class="btn small red del" onclick="deleteTxn(${t.id})">🗑️</button>
+    </div>`).join("") : '<div class="empty">লেনদেন নেই</div>';
+}
+async function deleteTxn(id){
+  if (!confirm("এই লেনদেন ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
+  const r = await api("/api/admin/transaction/delete", {id});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) loadAdminTxns();
 }
 async function openAdminSoft(){
   const r = await api("/api/admin/dashboard");

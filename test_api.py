@@ -201,6 +201,42 @@ try:
     assert code == 404, (code, r)
     print("✅ Payment page demo + পেজ থেকে যাচাই + double credit বন্ধ")
 
+    # এডমিন ডিলিট: শুধু এডমিন, history সরবে কিন্তু ব্যালেন্স বদলাবে না
+    for path, payload in (("/api/admin/user/delete", {"tg_id": "333"}),
+                          ("/api/admin/deposit/delete", {"id": dep_id}),
+                          ("/api/admin/payment/delete", {"id": pid3}),
+                          ("/api/admin/transaction/delete", {"id": 1}),
+                          ("/api/admin/payments", {}),
+                          ("/api/admin/transactions", {})):
+        code, r = call(path, payload, demo(222))
+        assert code == 403, (path, code, r)
+    _, me = call("/api/me", headers=demo(222))
+    bal = me["user"]["balance"]
+    _, txns = call("/api/admin/transactions", headers=demo(111))
+    txn_id = [t for t in txns["transactions"] if t["tg_id"] == "222"][0]["id"]
+    code, r = call("/api/admin/transaction/delete", {"id": txn_id}, demo(111))
+    assert r["ok"], r
+    _, txns = call("/api/admin/transactions", headers=demo(111))
+    assert all(t["id"] != txn_id for t in txns["transactions"]), txns
+    code, r = call("/api/admin/deposit/delete", {"id": dep_id}, demo(111))
+    assert r["ok"], r
+    _, deps = call("/api/admin/deposits", headers=demo(111))
+    assert all(d["id"] != dep_id for d in deps["deposits"]), deps
+    code, r = call("/api/admin/payment/delete", {"id": pid3}, demo(111))
+    assert r["ok"], r
+    code, r = get("/api/pay/" + pid3)
+    assert code == 404, (code, r)
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal, me["user"]  # ডিলিটে ব্যালেন্স বদলায়নি
+    # এডমিন নিজেকে/এডমিনকে ডিলিট করতে পারবে না, সাধারণ ইউজার পারবে
+    code, r = call("/api/admin/user/delete", {"tg_id": "111"}, demo(111))
+    assert not r["ok"], r
+    code, r = call("/api/admin/user/delete", {"tg_id": "333"}, demo(111))
+    assert r["ok"], r
+    _, users = call("/api/admin/users", {"q": "333"}, demo(111))
+    assert all(u["tg_id"] != "333" for u in users["users"]), users
+    print("✅ এডমিন ডিলিট (ইউজার/ডিপোজিট/পেমেন্ট/লেনদেন) + ব্যালেন্স অপরিবর্তিত")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()

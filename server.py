@@ -436,8 +436,14 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/users": self.admin_users,
             "/api/admin/user/balance": self.admin_user_balance,
             "/api/admin/user/ban": self.admin_user_ban,
+            "/api/admin/user/delete": self.admin_user_delete,
             "/api/admin/deposits": self.admin_deposits,
             "/api/admin/deposit/decide": self.admin_deposit_decide,
+            "/api/admin/deposit/delete": self.admin_deposit_delete,
+            "/api/admin/payments": self.admin_payments,
+            "/api/admin/payment/delete": self.admin_payment_delete,
+            "/api/admin/transactions": self.admin_transactions,
+            "/api/admin/transaction/delete": self.admin_transaction_delete,
             "/api/admin/settings/save": self.admin_settings_save,
             "/api/admin/broadcast": self.admin_broadcast,
         }
@@ -849,6 +855,26 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             c.close()
 
+    def admin_user_delete(self, body):
+        """ইউজার + তার সব ডিপোজিট/পেমেন্ট/লেনদেন মুছে যাবে। এডমিন মোছা যাবে না।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            tg_id = str(body.get("tg_id", ""))
+            if is_admin(tg_id):
+                return self.send_json({"ok": False, "error": "এডমিনকে ডিলিট করা যাবে না"})
+            if not c.execute("SELECT 1 FROM users WHERE tg_id=?", (tg_id,)).fetchone():
+                return self.send_json({"ok": False, "error": "ইউজার পাওয়া যায়নি"})
+            c.execute("BEGIN IMMEDIATE")
+            for tbl in ("transactions", "deposits", "payments", "sms_trx"):
+                c.execute(f"DELETE FROM {tbl} WHERE tg_id=?", (tg_id,))
+            c.execute("DELETE FROM users WHERE tg_id=?", (tg_id,))
+            c.commit()
+            self.send_json({"ok": True, "msg": "🗑️ ইউজার ডিলিট হয়েছে"})
+        finally:
+            c.close()
+
     def admin_deposits(self, body):
         c = db()
         try:
@@ -881,6 +907,70 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             tg_api("sendMessage", {"chat_id": dep["tg_id"], "text": note})
             self.send_json({"ok": True, "msg": msg})
+        finally:
+            c.close()
+
+    # ডিলিট মানে শুধু history থেকে সরানো — কারো ব্যালেন্স বদলাবে না।
+    def admin_deposit_delete(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            cur = c.execute("DELETE FROM deposits WHERE id=?", (body.get("id"),))
+            c.commit()
+            if cur.rowcount != 1:
+                return self.send_json({"ok": False, "error": "ডিপোজিট পাওয়া যায়নি"})
+            self.send_json({"ok": True, "msg": "🗑️ ডিপোজিট ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
+        finally:
+            c.close()
+
+    def admin_payments(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            rows = [dict(r) for r in c.execute(
+                "SELECT p.*, u.name, u.username FROM payments p "
+                "LEFT JOIN users u ON u.tg_id=p.tg_id ORDER BY p.created DESC LIMIT 100")]
+            self.send_json({"ok": True, "payments": rows})
+        finally:
+            c.close()
+
+    def admin_payment_delete(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            cur = c.execute("DELETE FROM payments WHERE id=?", (str(body.get("id", "")),))
+            c.commit()
+            if cur.rowcount != 1:
+                return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"})
+            self.send_json({"ok": True, "msg": "🗑️ পেমেন্ট ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
+        finally:
+            c.close()
+
+    def admin_transactions(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            rows = [dict(r) for r in c.execute(
+                "SELECT t.*, u.name, u.username FROM transactions t "
+                "LEFT JOIN users u ON u.tg_id=t.tg_id ORDER BY t.id DESC LIMIT 100")]
+            self.send_json({"ok": True, "transactions": rows})
+        finally:
+            c.close()
+
+    def admin_transaction_delete(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            cur = c.execute("DELETE FROM transactions WHERE id=?", (body.get("id"),))
+            c.commit()
+            if cur.rowcount != 1:
+                return self.send_json({"ok": False, "error": "লেনদেন পাওয়া যায়নি"})
+            self.send_json({"ok": True, "msg": "🗑️ লেনদেন ডিলিট হয়েছে (ব্যালেন্স বদলায়নি)"})
         finally:
             c.close()
 
