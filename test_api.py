@@ -371,6 +371,17 @@ try:
     assert code == 401, (code, r)
     print("✅ হোমে method বাটন নেই, প্রোফাইলে setup+pic, user ছবি endpoint ঠিক")
 
+    # বাটন নিচে না, সাইডে: bottom nav নেই, burger দিয়ে side menu খুলবে
+    assert '<nav class="nav"' not in home, "bottom nav রয়ে গেছে"
+    assert 'class="sidebar" id="nav"' in home and 'id="overlay"' in home, "side menu নেই"
+    assert 'id="burgerBtn"' in home and "toggleSide(true)" in home \
+        and "toggleSide(false)" in home, "burger দিয়ে side menu খোলা/বন্ধ নেই"
+    for _v in ("home", "plan", "deposit", "api", "settings"):
+        assert f'data-v="{_v}"' in home, f"side menu-তে {_v} বাটন নেই"
+    assert "side-btn" in home and "c-plan" in home and "c-deposit" in home \
+        and "c-profile" in home, "side menu-র ছোট colorful বাটন নেই"
+    print("✅ বাটন সাইডে: bottom nav নেই, burger দিয়ে side menu")
+
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
     assert code == 401, (code, r)
