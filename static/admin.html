@@ -839,8 +839,9 @@ function renderSettings(){
     '<h3 class="sec">' + ic('mega') + ' ফোর্স জয়েন চ্যানেল</h3>' +
     inp("force_channel","জয়েন চ্যানেল (@username বা -100… ID)","text","@mychannel") +
     inp("force_channel_link","জয়েন লিংক (private চ্যানেল হলে)","text","https://t.me/+…") +
-    '<div class="mut" style="margin-top:5px">চালু থাকলে বটে ঢুকলেই আগে চ্যানেলে জয়েন করতে বলবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে, নাহলে জয়েন যাচাই হবে না।</div>' +
+    '<div class="mut" style="margin-top:5px">চালু থাকলে বটে/mini app-এ ঢুকলেই প্রতিবার চ্যানেলে জয়েন আছে কিনা যাচাই হবে। কেউ চ্যানেল ছেড়ে দিলে আবার জয়েন করতে বলবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে, নাহলে জয়েন যাচাই হবে না। সেভ করে নিচের টেস্ট বাটনে যাচাই করুন।</div>' +
     sw("force_join_on","ফোর্স জয়েন চালু") +
+    '<button class="btn small blue" onclick="forceJoinTest()">' + ic('check') + 'জয়েন যাচাই টেস্ট করুন</button>' +
     '<h3 class="sec">' + ic('gift') + ' রেফার সিস্টেম</h3>' +
     inp("referral_percent","রেফার বোনাস % (প্ল্যান কেনার উপর)","number","10") +
     inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot") +
@@ -873,6 +874,10 @@ async function removeWelcome(){
   const r = await api("/api/admin/welcome-photo", {clear:true});
   toast(r.ok ? r.msg : r.error);
   if (r.ok) load();
+}
+async function forceJoinTest(){
+  const r = await api("/api/admin/force-join-test", {});
+  toast(r.ok ? r.msg : r.error);
 }
 async function liveTest(){
   const r = await api("/api/admin/live-test", {});

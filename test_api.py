@@ -693,9 +693,33 @@ try:
     assert dash["settings"]["force_channel"] == "@myforce", dash["settings"]
     _, me = call("/api/me", headers=demo(222))
     assert me["force_join"]["required"] is False, me["force_join"]  # bot token নেই = fail-open
+    # ফোর্স জয়েন: প্রতিবার fresh check, cache নেই — leave নিলে আবার বলবে
+    code, r = call("/api/join-check", headers=demo(222))
+    assert code == 200 and r["ok"] and r["force_join"]["channel"] == "@myforce", r
+    code, r = call("/api/join-check", headers=demo(999999))
+    assert code == 200 and r["ok"], r
+    # admin টেস্ট বাটন: bot token নেই বলে যাচাই ব্যর্থের খবর আসবে,
+    # সাধারণ ইউজার টেস্ট চালাতে পারবে না
+    code, r = call("/api/admin/force-join-test", headers=demo(222))
+    assert code == 403, (code, r)
+    code, r = call("/api/admin/force-join-test", headers=demo(111))
+    assert not r["ok"] and "admin" in r["error"], r
+    _srv = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "server.py"), encoding="utf-8").read()
+    assert "_join_cache" not in _srv  # cache থাকলে leave-এর পরও ঢুকতে পারত
+    assert "send_join_gate" in _srv and '"/api/join-check"' in _srv
+    _idx = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "static", "index.html"), encoding="utf-8").read()
+    assert "visibilitychange" in _idx and "/api/join-check" in _idx
+    _adm = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "static", "admin.html"), encoding="utf-8").read()
+    assert "forceJoinTest" in _adm and "জয়েন যাচাই টেস্ট" in _adm
     call("/api/admin/settings/save",
          {"settings": {"live_channel_on": "0", "force_join_on": "0"}}, demo(111))
-    print("✅ লাইভ/ফোর্স চ্যানেল setting সেভ")
+    # বন্ধ থাকলে টেস্টে চালু করতে বলবে
+    code, r = call("/api/admin/force-join-test", headers=demo(111))
+    assert not r["ok"] and "বন্ধ" in r["error"], r
+    print("✅ লাইভ/ফোর্স চ্যানেল setting সেভ + প্রতিবার fresh জয়েন check")
 
     # SMS expiry (৫ মিনিট) + Remove: পার হলে/remove করলে আর verify হবে না
     _, me = call("/api/me", headers=demo(222))

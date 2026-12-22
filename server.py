@@ -485,12 +485,13 @@ def live_notify(c, text, event=""):
                      {"chat_id": ch, "text": text}), daemon=True).start()
 
 
-_join_cache = {}
-
-
 def force_join_status(c, tg_id, fresh=False):
-    """Force join চালু থাকলে চ্যানেলে আছে কিনা। Bot admin না হলে/API ভুল
-    হলে আটকাবে না (fail-open), নাহলে সবাই লক হয়ে যাবে।"""
+    """Force join চালু থাকলে চ্যানেলে আছে কিনা — প্রতিবারই Telegram-কে
+    fresh জিজ্ঞেস করা হয়, কোনো cache নেই। তাই কেউ চ্যানেল leave নিলে
+    পরেরবার বট/mini app-এ ঢুকলেই আবার জয়েন করতে বলবে, একবার জয়েন
+    করলেই সারাজীবন ছাড় নয়। Bot admin না হলে/API ভুল হলে আটকাবে না
+    (fail-open), নাহলে সবাই লক হয়ে যাবে — admin panel-এর টেস্ট বাটনে
+    বট admin কিনা যাচাই করা যায়।"""
     out = {"required": False, "channel": "", "link": ""}
     if setting(c, "force_join_on") != "1" or is_admin(tg_id):
         return out
@@ -500,17 +501,13 @@ def force_join_status(c, tg_id, fresh=False):
     out.update(channel=ch, link=channel_link(c, "force"))
     if not BOT_TOKEN:
         return out
-    hit = _join_cache.get((ch, str(tg_id)))
-    if hit and not fresh and now() - hit[0] < 60:
-        out["required"] = hit[1]
-        return out
     r = tg_api("getChatMember", {"chat_id": ch, "user_id": int(tg_id)})
     if not r or not r.get("ok"):
         return out
-    status = (r.get("result") or {}).get("status", "")
-    required = status in ("left", "kicked")
-    _join_cache[(ch, str(tg_id))] = (now(), required)
-    out["required"] = required
+    res = r.get("result") or {}
+    status = res.get("status", "")
+    out["required"] = status in ("left", "kicked") or (
+        status == "restricted" and not res.get("is_member"))
     return out
 
 
@@ -1034,6 +1031,21 @@ def welcome_photo_src(c):
     return ""
 
 
+def send_join_gate(chat, c, st):
+    """চ্যানেলে না থাকলে জয়েনের মেসেজ + বাটন। /start, /app, /balance,
+    callback — সব জায়গা থেকে একই মেসেজ যাবে।"""
+    site = setting(c, "site_name", "QuickPay")
+    rows = []
+    if st.get("link"):
+        rows.append([{"text": "চ্যানেলে জয়েন করুন", "url": st["link"]}])
+    rows.append([{"text": "জয়েন করেছি", "callback_data": "check_join"}])
+    tg_api("sendMessage", {"chat_id": chat,
+           "text": f"{site}\n\nআগে আমাদের চ্যানেলে জয়েন করুন, "
+                   "তারপর বট ব্যবহার করতে পারবেন।\n"
+                   "চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।",
+           "reply_markup": {"inline_keyboard": rows}})
+
+
 def send_welcome(chat, c, text, kb=None):
     """বট চালু করলে welcome picসহ মেসেজ; pic না থাকলে/ব্যর্থ হলে
     আগের মতো শুধু লেখা যাবে।"""
@@ -1098,6 +1110,17 @@ def handle_update(upd):
                              f"ধন্যবাদ!\n{site}-তে স্বাগতম।\n\nঅ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
                              kb)
             return
+        if chat and cb.get("data") in ("my_refer", "send_app"):
+            c = db()
+            try:
+                st = force_join_status(c, (cb.get("from") or {}).get("id"), fresh=True)
+                if st["required"]:
+                    tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
+                           "text": "আগে চ্যানেলে জয়েন করুন", "show_alert": True})
+                    send_join_gate(chat, c, st)
+                    return
+            finally:
+                c.close()
         if cb.get("data") == "my_refer" and chat:
             c = db()
             try:
@@ -1135,14 +1158,7 @@ def handle_update(upd):
             get_or_create_user(c, frm, payload)
             st = force_join_status(c, frm.get("id"), fresh=True)
             if st["required"]:
-                rows = []
-                if st["link"]:
-                    rows.append([{"text": "চ্যানেলে জয়েন করুন", "url": st["link"]}])
-                rows.append([{"text": "জয়েন করেছি", "callback_data": "check_join"}])
-                tg_api("sendMessage", {"chat_id": chat,
-                       "text": f"{site}\n\nআগে আমাদের চ্যানেলে জয়েন করুন, "
-                               "তারপর বট ব্যবহার করতে পারবেন।",
-                       "reply_markup": {"inline_keyboard": rows}})
+                send_join_gate(chat, c, st)
                 return
             kb = {"inline_keyboard": [
                 [{"text": "অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
@@ -1167,6 +1183,9 @@ def handle_update(upd):
             else:
                 tg_api("sendMessage", {"chat_id": chat,
                                        "text": "এই কমান্ড শুধু এডমিনের জন্য।"})
+        elif cmd in ("/app", "/balance") and \
+                (st := force_join_status(c, frm.get("id"), fresh=True))["required"]:
+            send_join_gate(chat, c, st)
         elif cmd == "/app":
             if not send_app_to_chat(chat):
                 tg_api("sendMessage", {"chat_id": chat,
@@ -1590,6 +1609,7 @@ class Handler(BaseHTTPRequestHandler):
         routes = {
             "/api/page/verify": self.api_page_verify,
             "/api/me": self.api_me,
+            "/api/join-check": self.api_join_check,
             "/api/my-photo": self.api_my_photo,
             "/api/deposit/create": self.api_deposit,
             "/api/plan/buy": self.api_plan_buy,
@@ -1627,6 +1647,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/settings/save": self.admin_settings_save,
             "/api/admin/welcome-photo": self.admin_welcome_photo,
             "/api/admin/live-test": self.admin_live_test,
+            "/api/admin/force-join-test": self.admin_force_join_test,
             "/api/admin/broadcast": self.admin_broadcast,
             "/api/admin/db/backup": self.admin_db_backup,
             "/api/admin/db/restore": self.admin_db_restore,
@@ -1711,7 +1732,7 @@ class Handler(BaseHTTPRequestHandler):
                      "on": setting(c, "referral_on", "1") == "1"}
             self.send_json({"ok": True, "settings": self.public_settings(c),
                             "usage": use, "refer": refer,
-                            "force_join": force_join_status(c, u["tg_id"]),
+                            "force_join": force_join_status(c, u["tg_id"], fresh=True),
                             "plans": get_plans(c, active_only=True),
                             "app": {"version_code": app["version_code"],
                                     "version_name": app["version_name"],
@@ -1741,7 +1762,20 @@ class Handler(BaseHTTPRequestHandler):
             c.close()
 
     def join_blocked(self, c, u):
-        return force_join_status(c, u["tg_id"])["required"]
+        return force_join_status(c, u["tg_id"], fresh=True)["required"]
+
+    def api_join_check(self, body):
+        """Mini app খোলা থাকা অবস্থায়/ফিরে এলেই হালকা fresh check —
+        চ্যানেল leave নিলে সঙ্গে সঙ্গে আবার জয়েনের পর্দা আসবে।"""
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            self.send_json({"ok": True,
+                            "force_join": force_join_status(c, u["tg_id"], fresh=True)})
+        finally:
+            c.close()
 
     def api_deposit(self, body):
         c = db()
@@ -1884,6 +1918,8 @@ class Handler(BaseHTTPRequestHandler):
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
             last = _app_send_cooldown.get(u["tg_id"], 0)
             if now() - last < 10:
                 return self.send_json({"ok": True,
@@ -1905,6 +1941,8 @@ class Handler(BaseHTTPRequestHandler):
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
             # নম্বর শুধু SMS App থেকে add/edit/delete হয়, member panel থেকে নয় —
             # তাই এখানে brand name আর Binance তথ্য সেভ হয়, নম্বর ছোঁয়া হয় না।
             updates = {"brand_name": str(body.get("brand_name", u["brand_name"]))[:60]}
@@ -1964,6 +2002,8 @@ class Handler(BaseHTTPRequestHandler):
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
             raw = body.get("callback_url")
             if raw is None:
                 raw = u["callback_url"] if "callback_url" in u.keys() else ""
@@ -1994,6 +2034,8 @@ class Handler(BaseHTTPRequestHandler):
             u = self.auth_user(c, body)
             if not u:
                 return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
             key = secrets.token_hex(20)
             c.execute("UPDATE users SET brand_key=? WHERE tg_id=?", (key, u["tg_id"]))
             c.commit()
@@ -3050,6 +3092,36 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": False, "error":
                     "টেস্ট মেসেজ যায়নি — বটকে ওই চ্যানেলের admin বানান, "
                     "চ্যানেলের নাম/ID ঠিক আছে কিনা দেখুন।"})
+        finally:
+            c.close()
+
+    def admin_force_join_test(self, body):
+        """ফোর্স জয়েন চ্যানেল টেস্ট: বট ওই চ্যানেলের মেম্বার যাচাই করতে
+        পারছে কিনা। না পারলে (বট admin না হলে) কেউ আটকাবে না, তাই
+        এডমিন এখানে যাচাই করে নেবে।"""
+        c = db()
+        try:
+            u = self.require_admin(c, body)
+            if not u:
+                return
+            ch = channel_norm(setting(c, "force_channel"))
+            if not ch:
+                return self.send_json({"ok": False, "error":
+                    "আগে জয়েন চ্যানেল বসিয়ে সেভ করুন"})
+            if setting(c, "force_join_on") != "1":
+                return self.send_json({"ok": False, "error":
+                    "ফোর্স জয়েন বন্ধ আছে — চালু করে সেভ করুন, তারপর টেস্ট করুন"})
+            r = tg_api("getChatMember", {"chat_id": ch,
+                                         "user_id": int(u["tg_id"])})
+            if r and r.get("ok"):
+                self.send_json({"ok": True, "msg":
+                    "ঠিক আছে — বট চ্যানেলের জয়েন যাচাই করতে পারছে। "
+                    "কেউ চ্যানেল ছাড়লে আবার জয়েন করতে বলবে।"})
+            else:
+                self.send_json({"ok": False, "error":
+                    "যাচাই করা যাচ্ছে না — বটকে ওই চ্যানেলের admin বানান, "
+                    "চ্যানেলের নাম/ID ঠিক আছে কিনা দেখুন। বট admin না হলে "
+                    "ফোর্স জয়েন কাজ করবে না।"})
         finally:
             c.close()
 

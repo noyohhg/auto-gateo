@@ -336,7 +336,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
   <div id="joinGate" class="card join-gate" style="display:none">
     <div class="big"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></div>
     <h3 style="margin:6px 0">আগে চ্যানেলে জয়েন করুন</h3>
-    <div class="mut" id="joinText">চ্যানেলে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না।</div>
+    <div class="mut" id="joinText">চ্যানেলে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।</div>
     <div style="height:13px"></div>
     <a id="joinLink" class="btn" href="#" target="_blank" rel="noopener" style="text-decoration:none"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg>চ্যানেলে জয়েন করুন</a>
     <div style="height:9px"></div>
@@ -790,7 +790,7 @@ function renderJoin(){
     document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
     if (j.link) $("joinLink").href = j.link;
     $("joinText").textContent = (j.channel ? j.channel + " চ্যানেলে" : "চ্যানেলে") +
-      " জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। জয়েন করে নিচের বাটন চাপুন।";
+      " জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে। জয়েন করে নিচের বাটন চাপুন।";
   }
 }
 function renderUsage(){
@@ -993,6 +993,28 @@ function goBinance(){
   setTimeout(()=>{ const c=$("binanceCard"); if(c) c.scrollIntoView({behavior:"smooth",block:"start"}); },90);
 }
 load();
+/* ফোর্স জয়েন: অ্যাপে ফিরে এলেই আবার যাচাই — চ্যানেল leave নিলে
+   সঙ্গে সঙ্গে জয়েনের পর্দা আসবে, একবার জয়েনেই ছাড় নয় */
+let joinChecking = false;
+async function checkJoin(){
+  if (joinChecking || !state.user) return;
+  joinChecking = true;
+  try {
+    const r = await api("/api/join-check");
+    if (r.ok){
+      const was = !!(state.force_join && state.force_join.required);
+      state.force_join = r.force_join;
+      renderJoin();
+      if (was && !r.force_join.required) load();
+    }
+  } catch(e) {}
+  joinChecking = false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkJoin();
+});
+window.addEventListener("focus", checkJoin);
+setInterval(() => { if (!document.hidden) checkJoin(); }, 60000);
 </script>
 </body>
 </html>
