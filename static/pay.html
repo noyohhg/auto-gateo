@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>পেমেন্ট করুন — AutoPay BD</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:#eef7f1;color:#17301f}
+  .wrap{max-width:430px;margin:0 auto;padding:14px 14px 28px}
+  .hero{background:linear-gradient(135deg,#0a8a4a,#12b76a 55%,#34d399);color:#fff;border-radius:20px;
+        padding:18px 16px;text-align:center;box-shadow:0 10px 24px rgba(10,138,74,.28)}
+  .hero .brand{font-size:14px;opacity:.92;font-weight:600}
+  .hero .amt{font-size:40px;font-weight:800;line-height:1.15;margin:4px 0 2px}
+  .hero .sub{font-size:13px;opacity:.92}
+  .demo{display:none;background:#fff3d6;border:1.5px dashed #e8a100;color:#7a5200;border-radius:14px;
+        padding:10px 12px;margin-top:12px;font-size:13.5px;font-weight:700;text-align:center;line-height:1.6}
+  .card{background:#fff;border-radius:18px;padding:15px;margin-top:12px;box-shadow:0 3px 12px rgba(20,60,35,.07)}
+  .card h3{margin:0 0 11px;font-size:15px}
+  .methods{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  .m{border:2px solid #e3eee7;background:#fbfefc;border-radius:15px;padding:11px 4px 9px;text-align:center;
+     cursor:pointer;font-family:inherit;transition:.15s}
+  .m .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 5px;color:#fff;font-weight:800;
+          display:flex;align-items:center;justify-content:center;font-size:16px}
+  .m b{font-size:13.5px;display:block}
+  .m small{font-size:10.5px;color:#7b8a80}
+  .m.sel{border-color:#0a8a4a;background:#e9f9f0;box-shadow:0 4px 12px rgba(10,138,74,.16)}
+  .bkash .dot{background:#e2136e}.nagad .dot{background:#f6921e}.rocket .dot{background:#8c3494}
+  .numbox{display:flex;align-items:center;gap:9px;background:#f2faf5;border:1.5px dashed #9fd8b8;
+          border-radius:14px;padding:11px 12px;margin-top:12px}
+  .numbox .num{flex:1;font-size:20px;font-weight:800;letter-spacing:.5px;word-break:break-all}
+  .numbox small{display:block;font-size:11.5px;color:#5f7a6a;font-weight:600}
+  .copy{background:#0a8a4a;color:#fff;border:0;border-radius:11px;padding:10px 13px;font-family:inherit;
+        font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .copy:active{transform:scale(.96)}
+  .steps{font-size:13.5px;line-height:1.9;color:#35503f}
+  .steps b{color:#0a8a4a}
+  label.f{display:block;font-size:13px;font-weight:700;margin:2px 0 7px}
+  input{width:100%;border:1.5px solid #d7e6dc;border-radius:13px;padding:13px;font-size:16px;
+        font-family:inherit;text-transform:uppercase;outline:none;background:#fbfefc}
+  input:focus{border-color:#0a8a4a;background:#fff}
+  .pay{width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px;font-family:inherit;
+       font-size:16px;font-weight:800;color:#fff;cursor:pointer;
+       background:linear-gradient(135deg,#0a8a4a,#12b76a);box-shadow:0 8px 18px rgba(10,138,74,.3)}
+  .pay:disabled{opacity:.55}
+  .msg{display:none;margin-top:11px;border-radius:12px;padding:10px 12px;font-size:13.5px;
+       font-weight:600;line-height:1.6;text-align:center}
+  .msg.err{display:block;background:#ffecec;color:#a11}
+  .msg.wait{display:block;background:#fff3d6;color:#7a5200}
+  .hint{font-size:12px;color:#7b8a80;margin-top:8px;text-align:center;line-height:1.6}
+  .foot{text-align:center;font-size:11.5px;color:#8aa294;margin-top:16px;line-height:1.7}
+  .success{display:none;text-align:center;padding:26px 16px}
+  .tick{width:86px;height:86px;margin:0 auto 14px;border-radius:50%;
+        background:linear-gradient(135deg,#0a8a4a,#22c55e);color:#fff;font-size:46px;font-weight:800;
+        display:flex;align-items:center;justify-content:center;
+        box-shadow:0 12px 28px rgba(10,138,74,.35);animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .success h2{margin:0 0 6px;font-size:22px;color:#0a8a4a}
+  .success p{margin:3px 0;font-size:14px;color:#35503f;line-height:1.7}
+  .loading{text-align:center;padding:44px 0;color:#5f7a6a;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loading" class="loading">⏳ পেমেন্ট পেজ আসছে…</div>
+
+  <div id="main" style="display:none">
+    <div class="hero">
+      <div class="brand" id="brand">AutoPay BD</div>
+      <div class="amt" id="amount">৳0</div>
+      <div class="sub">নিচের যেকোনো মাধ্যমে পেমেন্ট করুন</div>
+    </div>
+
+    <div class="demo" id="demoBox">🎭 এটা ডেমো পেজ — আসল টাকা পাঠাবেন না!<br>
+      যেকোনো TrxID (যেমন DEMO123) দিলেই সফল দেখাবে।</div>
+
+    <div class="card">
+      <h3>১) পেমেন্ট মাধ্যম বেছে নিন</h3>
+      <div class="methods" id="methods"></div>
+      <div class="numbox">
+        <div class="num"><small id="numLabel">নম্বর</small><span id="payNumber">—</span></div>
+        <button class="copy" id="copyBtn" onclick="copyNumber()">📋 কপি</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>২) টাকা পাঠান</h3>
+      <div class="steps">
+        <b>Send Money</b> করে উপরের নম্বরে ঠিক <b id="stepAmount">৳0</b> পাঠান।<br>
+        পাঠানো হলে SMS-এ একটা <b>TrxID</b> আসবে, ওটা নিচে বসান।
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>৩) TrxID দিয়ে যাচাই করুন</h3>
+      <label class="f" for="trx">TrxID</label>
+      <input id="trx" placeholder="যেমন: 9HX7K2LMNP" autocomplete="off">
+      <button class="pay" id="verifyBtn" onclick="verify()">✅ পেমেন্ট যাচাই করুন</button>
+      <div class="msg" id="msg"></div>
+      <div class="hint">SMS আসতে একটু দেরি হলে ১ মিনিট পর আবার যাচাই চাপ দিন।</div>
+    </div>
+
+    <div class="foot">🔒 নিরাপদ পেমেন্ট · <span id="payId"></span></div>
+  </div>
+
+  <div class="card success" id="success">
+    <div class="tick">✓</div>
+    <h2>পেমেন্ট সফল!</h2>
+    <p id="successText"></p>
+    <p class="hint" id="successDemo"></p>
+  </div>
+</div>
+
+<script>
+const MB = {bkash:["বিকাশ","বি"], nagad:["নগদ","ন"], rocket:["রকেট","র"]};
+const pid = location.pathname.split("/").filter(Boolean).pop() || "demo";
+let info = null, selected = "";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const taka = n => "৳" + Number(n || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function showMsg(text, kind){
+  const m = $("msg"); m.textContent = text; m.className = "msg " + kind;
+}
+function showSuccess(trx){
+  $("main").style.display = "none";
+  $("loading").style.display = "none";
+  $("success").style.display = "block";
+  $("successText").innerHTML = taka(info.amount) + " পেমেন্ট পাওয়া গেছে।<br>" +
+    (trx ? "TrxID: <b>" + esc(trx) + "</b><br>" : "") + "ধন্যবাদ! 🎉";
+  $("successDemo").textContent = info.demo ? "🎭 এটা ডেমো ছিল — আসল টাকা কাটেনি।" : "";
+}
+function pick(method){
+  selected = method;
+  document.querySelectorAll(".m").forEach(el =>
+    el.classList.toggle("sel", el.dataset.m === method));
+  const m = info.methods[method] || {};
+  $("payNumber").textContent = m.number || "নম্বর বসানো নেই";
+  $("numLabel").textContent = MB[method][0] + " নম্বর (Send Money)";
+}
+async function copyNumber(){
+  const num = (info.methods[selected] || {}).number || "";
+  try { await navigator.clipboard.writeText(num); }
+  catch(e){
+    const t = document.createElement("textarea");
+    t.value = num; document.body.appendChild(t); t.select();
+    document.execCommand("copy"); t.remove();
+  }
+  $("copyBtn").textContent = "✅ কপি হয়েছে";
+  setTimeout(() => $("copyBtn").textContent = "📋 কপি", 1600);
+}
+async function verify(){
+  const trx = $("trx").value.trim().toUpperCase();
+  if (trx.length < 6) return showMsg("⚠️ সঠিক TrxID দিন (SMS-এ যেটা এসেছে)।", "err");
+  const btn = $("verifyBtn");
+  btn.disabled = true; btn.textContent = "⏳ যাচাই হচ্ছে…";
+  try {
+    const r = await fetch("/api/pay/" + encodeURIComponent(pid) + "/verify", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({trx_id: trx, method: selected})});
+    const d = await r.json();
+    if (d.status === "paid") return showSuccess(d.trx_id || trx);
+    showMsg("⏳ " + (d.msg || d.error || "এখনো মেলেনি, একটু পর আবার চেষ্টা করুন।"), "wait");
+  } catch(e) {
+    showMsg("⚠️ নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।", "err");
+  }
+  btn.disabled = false; btn.textContent = "✅ পেমেন্ট যাচাই করুন";
+}
+async function load(){
+  try {
+    const r = await fetch("/api/pay/" + encodeURIComponent(pid));
+    info = await r.json();
+    if (!info.ok) throw new Error(info.error || "পাওয়া যায়নি");
+  } catch(e) {
+    $("loading").innerHTML = "❌ এই পেমেন্ট লিংকটা পাওয়া যায়নি।<br>লিংকটা ঠিক আছে কিনা দেখুন।";
+    return;
+  }
+  $("loading").style.display = "none";
+  if (info.status === "paid") return showSuccess(info.trx_id);
+  $("brand").textContent = info.brand_name || "AutoPay BD";
+  $("amount").textContent = taka(info.amount);
+  $("stepAmount").textContent = taka(info.amount);
+  $("payId").textContent = info.demo ? "ডেমো পেমেন্ট" : "Payment ID: " + pid;
+  if (info.demo) $("demoBox").style.display = "block";
+  const avail = Object.keys(MB).filter(m => info.methods[m] && info.methods[m].on && info.methods[m].number);
+  $("methods").innerHTML = avail.map(m =>
+    `<button class="m ${m}" data-m="${m}" onclick="pick('${m}')">
+       <span class="dot">${MB[m][1]}</span><b>${MB[m][0]}</b><small>Send Money</small>
+     </button>`).join("") || "<div class='hint'>কোনো পেমেন্ট মাধ্যম চালু নেই।</div>";
+  if (avail.length) pick(avail.includes(info.method) ? info.method : avail[0]);
+  $("main").style.display = "block";
+  // অন্য জায়গা থেকে যাচাই হয়ে গেলে নিজে নিজে সফল দেখাবে
+  if (!info.demo) setInterval(async () => {
+    try {
+      const d = await (await fetch("/api/pay/" + encodeURIComponent(pid))).json();
+      if (d.ok && d.status === "paid") showSuccess(d.trx_id);
+    } catch(e) {}
+  }, 6000);
+}
+load();
+</script>
+</body>
+</html>

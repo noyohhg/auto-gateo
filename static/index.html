@@ -147,7 +147,9 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
       <b>🌐 Payment API</b>
       <label class="f">পেমেন্ট তৈরি (POST)</label><code id="epCreate">—</code>
       <label class="f">পেমেন্ট যাচাই (POST)</label><code id="epVerify">—</code>
-      <div class="mut">Header-এ <b>BRAND-KEY</b> পাঠান। Create-এ amount + method, Verify-তে payment_id + trx_id।</div>
+      <div class="mut">Header-এ <b>BRAND-KEY</b> পাঠান। Create-এ amount + method, Verify-তে payment_id + trx_id। Create-এর উত্তরে <b>pay_url</b> আসবে — ওই লিংক কাস্টমারকে দিলেই সে পেমেন্ট পেজে টাকা পাঠিয়ে TrxID দিয়ে যাচাই করতে পারবে।</div>
+      <div style="height:10px"></div>
+      <button class="btn" onclick="window.open((state.public_url||location.origin)+'/pay/demo','_blank')">🎭 পেমেন্ট পেজ ডেমো দেখুন</button>
     </div>
     <div class="card">
       <b>📱 SMS App (অটো যাচাই)</b>

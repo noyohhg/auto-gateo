@@ -337,7 +337,19 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html", "/admin"):
             return self.serve_file("static/index.html", "text/html; charset=utf-8",
                                    head_only=True)
+        if self.pay_page_id(path):
+            return self.serve_file("static/pay.html", "text/html; charset=utf-8",
+                                   head_only=True)
         return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
+
+    @staticmethod
+    def pay_page_id(path):
+        """'/pay/<id>' হলে id, না হলে ''।"""
+        parts = [p for p in path.split("/") if p]
+        if len(parts) == 2 and parts[0] == "pay" and \
+                all(ch.isalnum() or ch in "_-" for ch in parts[1]):
+            return parts[1]
+        return ""
 
     def download_apk(self, head_only=False):
         """SMS App APK download: admin আলাদা লিংক বসালে সেটায় যাবে, না হলে
@@ -381,6 +393,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/payment/verify":
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))
             return self.payment_verify(q)
+        if path.startswith("/api/pay/"):
+            return self.pay_info(path.rsplit("/", 1)[-1])
+        if self.pay_page_id(path):
+            return self.serve_file("static/pay.html", "text/html; charset=utf-8")
         return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
 
     def serve_file(self, rel, ctype, head_only=False):
@@ -426,6 +442,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/broadcast": self.admin_broadcast,
         }
         fn = routes.get(path)
+        if not fn and path.startswith("/api/pay/") and path.endswith("/verify"):
+            pid = path[len("/api/pay/"):-len("/verify")]
+            fn = lambda b, pid=pid: self.pay_verify_public(pid, b)
         if not fn:
             return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
         try:
@@ -589,6 +608,7 @@ class Handler(BaseHTTPRequestHandler):
             number = u[method] or setting(c, method + "_number")
             self.send_json({"ok": True, "payment_id": pid, "amount": amount, "method": method,
                             "pay_to": number, "status": "pending",
+                            "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
                             "msg": f"{METHOD_BN[method]} নম্বরে ৳{amount:.2f} পাঠিয়ে TrxID দিয়ে verify করুন"})
         finally:
             c.close()
@@ -621,6 +641,74 @@ class Handler(BaseHTTPRequestHandler):
                 c.rollback()
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
                             "msg": "এখনো পেমেন্ট মেলেনি, TrxID ঠিক আছে কিনা দেখুন"})
+        finally:
+            c.close()
+
+    # ------------------------------------------------------------ payment page
+    def pay_info(self, pid):
+        """Payment page (/pay/<id>)-এর তথ্য। 'demo' হলে নমুনা তথ্য, আসল টাকা না।
+        মালিকের Brand Key/tg_id এখানে কখনো যাবে না।"""
+        if pid == "demo":
+            return self.send_json({
+                "ok": True, "demo": True, "status": "pending", "amount": 100,
+                "method": "bkash", "brand_name": "AutoPay BD (ডেমো)",
+                "methods": {m: {"number": "01700-000000", "on": True} for m in METHODS}})
+        c = db()
+        try:
+            pay = c.execute("SELECT * FROM payments WHERE id=?", (pid,)).fetchone()
+            if not pay:
+                return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"}, 404)
+            u = c.execute("SELECT * FROM users WHERE tg_id=?", (pay["tg_id"],)).fetchone()
+            methods = {}
+            for m in METHODS:
+                number = (u[m] if u else "") or setting(c, m + "_number")
+                methods[m] = {"number": number,
+                              "on": setting(c, m + "_on", "1") == "1" and bool(number)}
+            self.send_json({
+                "ok": True, "demo": False, "status": pay["status"],
+                "amount": money(pay["amount"]), "method": pay["method"],
+                "trx_id": pay["trx_id"] if pay["status"] == "paid" else "",
+                "brand_name": (u["brand_name"] if u and u["brand_name"]
+                               else setting(c, "site_name", "AutoPay BD")),
+                "methods": methods})
+        finally:
+            c.close()
+
+    def pay_verify_public(self, pid, body):
+        """Payment page থেকে TrxID যাচাই। Payment ID-টাই গোপন লিংক, তাই
+        Brand Key লাগে না; SMS মিললেই মালিকের ব্যালেন্সে একবারই যোগ হবে।"""
+        trx = str(body.get("trx_id", "")).strip().upper()
+        method = str(body.get("method", "")).lower()
+        if len(trx) < 6:
+            return self.send_json({"ok": False, "error": "সঠিক TrxID দিন"})
+        if pid == "demo":
+            return self.send_json({"ok": True, "demo": True, "status": "paid",
+                                   "amount": 100, "trx_id": trx})
+        c = db()
+        try:
+            pay = c.execute("SELECT * FROM payments WHERE id=?", (pid,)).fetchone()
+            if not pay:
+                return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"}, 404)
+            if pay["status"] == "paid":
+                return self.send_json({"ok": True, "status": "paid",
+                                       "amount": money(pay["amount"]),
+                                       "trx_id": pay["trx_id"]})
+            c.execute("BEGIN IMMEDIATE")
+            if match_sms(c, trx, pay["amount"], pay["tg_id"]):
+                cur = c.execute(
+                    "UPDATE payments SET status='paid', trx_id=?, paid_at=?, method=? "
+                    "WHERE id=? AND status='pending'",
+                    (trx, now(), method if method in METHODS else pay["method"], pid))
+                if cur.rowcount == 1:
+                    credit(c, pay["tg_id"], pay["amount"], "collection",
+                           "পেমেন্ট কালেকশন", trx)
+                c.commit()
+                return self.send_json({"ok": True, "status": "paid",
+                                       "amount": money(pay["amount"]), "trx_id": trx})
+            c.rollback()
+            self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
+                            "msg": "এখনো SMS মেলেনি। টাকা পাঠানো হলে ১ মিনিট পর আবার যাচাই করুন, "
+                                   "TrxID ঠিক আছে কিনা দেখুন।"})
         finally:
             c.close()
 

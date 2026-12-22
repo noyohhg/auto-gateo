@@ -160,6 +160,47 @@ try:
     assert not r["ok"], r
     print("✅ SMS App ডাউনলোড লিংক setting")
 
+    # Payment page: demo পেজ + আসল পেজ থেকে TrxID যাচাই, double credit বন্ধ
+    def get(path):
+        try:
+            with urllib.request.urlopen(BASE + path, timeout=5) as r:
+                return r.status, r.read().decode()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+    code, html = get("/pay/demo")
+    assert code == 200 and "পেমেন্ট" in html, (code, html[:100])
+    code, r = get("/api/pay/demo")
+    r = json.loads(r)
+    assert r["ok"] and r["demo"] and r["amount"] == 100, r
+    _, before = call("/api/me", headers=demo(222))
+    code, r = call("/api/pay/demo/verify", {"trx_id": "DEMO123", "method": "bkash"})
+    assert r["status"] == "paid" and r["demo"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == before["user"]["balance"], me["user"]  # ডেমোতে টাকা না
+    code, r = call("/api/payment/create", {"amount": 25, "method": "nagad"},
+                   {"BRAND-KEY": brand})
+    assert r["ok"] and r["pay_url"].endswith("/pay/" + r["payment_id"]), r
+    pid3 = r["payment_id"]
+    code, r = get("/api/pay/" + pid3)
+    r = json.loads(r)
+    assert r["ok"] and not r["demo"] and r["amount"] == 25 and r["status"] == "pending", r
+    assert "brand_key" not in json.dumps(r), r
+    code, r = call(f"/api/pay/{pid3}/verify", {"trx_id": "TRXPAGE001", "method": "nagad"})
+    assert r["status"] == "pending", r  # SMS আসেনি
+    call("/api/sms", {"trx_id": "TRXPAGE001", "amount": 25, "method": "nagad"},
+         {"X-SMS-Secret": my_sms})
+    code, r = call(f"/api/pay/{pid3}/verify", {"trx_id": "TRXPAGE001", "method": "nagad"})
+    assert r["status"] == "paid", r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == before["user"]["balance"] + 25, me["user"]
+    code, r = call(f"/api/pay/{pid3}/verify", {"trx_id": "TRXPAGE001", "method": "nagad"})
+    assert r["status"] == "paid", r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == before["user"]["balance"] + 25, me["user"]
+    code, r = get("/api/pay/pay_nonexistent")
+    assert code == 404, (code, r)
+    print("✅ Payment page demo + পেজ থেকে যাচাই + double credit বন্ধ")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()
