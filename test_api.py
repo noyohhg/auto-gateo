@@ -108,7 +108,26 @@ try:
     assert me["user"]["balance"] == 301, me["user"]
     # ভুল Brand Key
     code, r = call("/api/payment/create", {"amount": 10}, {"BRAND-KEY": "wrong"})
-    assert code == 401, (code, r)
+    assert code == 401 and "Brand Key" in r["error"], (code, r)
+    # Key যাচাই endpoint: ঠিক Key চলবে, ভুল চলবে না
+    code, r = call("/api/payment/key-check", {}, {"BRAND-KEY": brand})
+    assert code == 200 and r["ok"], (code, r)
+    code, r = call("/api/payment/key-check", {}, {"BRAND-KEY": "wrong"})
+    assert code == 401 and not r["ok"], (code, r)
+    # SMS Secret Key বসালে আলাদা করে বলবে, create-ও হবে না
+    code, r = call("/api/payment/create", {"amount": 10, "method": "bkash"},
+                   {"BRAND-KEY": sms_secret})
+    assert code == 401 and "SMS Secret" in r["error"], (code, r)
+    # label/space মিশিয়ে পেস্ট করা Key-ও চলবে; body/Authorization-ও চলবে
+    code, r = call("/api/payment/create", {"amount": 10, "method": "bkash"},
+                   {"BRAND-KEY": "Brand Key: " + brand + " "})
+    assert r["ok"] and r["payment_id"], (code, r)
+    code, r = call("/api/payment/key-check", {"brand_key": brand})
+    assert code == 200 and r["ok"], (code, r)
+    code, r = call("/api/payment/key-check", {},
+                   {"Authorization": "Bearer " + brand})
+    assert code == 200 and r["ok"], (code, r)
+    print("✅ Brand Key যাচাই + SMS Secret ভুল ধরা + পেস্ট করা Key পরিষ্কার")
     # Member panel লিংক: Brand Key ছাড়া, শুধু login দিয়েই তৈরি হবে;
     # বাংলা সংখ্যার amount-ও চলবে (আগে 500 error দিয়ে লিংক আটকাত)
     code, r = call("/api/payment/create-link",

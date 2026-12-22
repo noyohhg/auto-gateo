@@ -1636,6 +1636,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/app/send": self.api_app_send,
             "/api/payment/create": self.payment_create,
             "/api/payment/create-link": self.payment_create_link,
+            "/api/payment/key-check": self.payment_key_check,
+            "/api/brand/check": self.payment_key_check,
             "/api/payment/verify": lambda b: self.payment_verify(b),
             "/api/payment/decide": self.payment_decide,
             "/api/sms": self.api_sms,
@@ -2062,12 +2064,75 @@ class Handler(BaseHTTPRequestHandler):
             c.close()
 
     # ------------------------------------------------------------ payment API
+    def brand_key_raw(self, body):
+        auth = str(self.headers.get("Authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            auth = auth[7:].strip()
+        else:
+            auth = ""
+        return (self.headers.get("BRAND-KEY") or self.headers.get("X-Brand-Key")
+                or self.headers.get("API-KEY") or self.headers.get("X-Api-Key")
+                or auth or body.get("brand_key", "") or body.get("api_key", "")
+                or body.get("key", "") or "")
+
+    @staticmethod
+    def clean_brand_key(raw):
+        """কপি-পেস্টে label/space/quote মিশে গেলেও আসল Key বের হবে।
+        Brand Key সবসময় 40 অক্ষরের hex (token_hex(20))।"""
+        s = str(raw or "").strip().strip("\"'`")
+        hexrun = ""
+        best = ""
+        for ch in s:
+            if ch in "0123456789abcdefABCDEF":
+                hexrun += ch
+                if len(hexrun) > len(best):
+                    best = hexrun
+            else:
+                hexrun = ""
+        if len(best) >= 40:
+            return best[:40].lower()
+        return "".join(s.split()).strip("\"'`")
+
     def brand_user(self, c, body):
-        key = (self.headers.get("BRAND-KEY") or self.headers.get("X-Brand-Key")
-               or self.headers.get("API-KEY") or body.get("brand_key", ""))
+        raw = self.brand_key_raw(body)
+        key = self.clean_brand_key(raw)
+        self._brand_err = (
+            "Brand Key পাঠানো হয়নি — header-এ BRAND-KEY বসিয়ে আবার চেষ্টা করুন"
+            if not key else
+            "Brand Key মিলছে না — QuickPay বটের প্রোফাইল/API পেজ থেকে "
+            "Brand Key আবার কপি করে বসান (SMS Secret Key না, "
+            "পুরনো/বদলানো Key-ও চলবে না)")
         if not key:
             return None
-        return c.execute("SELECT * FROM users WHERE brand_key=? AND banned=0", (key,)).fetchone()
+        row = c.execute("SELECT * FROM users WHERE brand_key=? AND banned=0",
+                        (key,)).fetchone()
+        if row:
+            return row
+        # SMS Secret Key বসালে আলাদা করে বলে দেওয়া — দুটোই 40 hex বলে
+        # ভুল করে ওটাই বসিয়ে 401 খাওয়া সবচেয়ে সাধারণ কারণ
+        sms_row = c.execute("SELECT tg_id FROM users WHERE sms_secret=?",
+                            (key,)).fetchone()
+        if sms_row:
+            self._brand_err = (
+                "এটা SMS Secret Key, Brand Key না — QuickPay বটের "
+                "প্রোফাইল/API পেজ থেকে Brand Key কপি করে বসান")
+        return None
+
+    def payment_key_check(self, body):
+        """Bot/site-এ Brand Key বসানোর সময়ই যাচাই — ভুল Key সেভ হয়ে
+        পরে payment create-এ 401 খাবে না। কোনো গোপন তথ্য ফেরত যায় না।"""
+        c = db()
+        try:
+            u = self.brand_user(c, body)
+            if not u:
+                return self.send_json({"ok": False,
+                                       "error": getattr(self, "_brand_err",
+                                                        "Invalid Brand Key")}, 401)
+            return self.send_json({"ok": True, "status": "ok",
+                                   "brand_name": u["brand_name"] or "",
+                                   "msg": "Brand Key ঠিক আছে"})
+        finally:
+            c.close()
 
     def payment_create_link(self, body):
         """Member panel-এর অটো ডিপোজিট লিংক: Telegram login দিয়েই তৈরি
@@ -2096,7 +2161,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 u = self.brand_user(c, body)
                 if not u:
-                    return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
+                    return self.send_json({"ok": False, "error": getattr(self, "_brand_err", "Invalid Brand Key")}, 401)
             if setting(c, "autopay_on", "1") != "1":
                 return self.send_json({"ok": False, "error":
                     "অটো ডিপোজিট এখন বন্ধ আছে — এডমিন প্যানেলের সেটিংস "
@@ -2222,7 +2287,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             u = self.brand_user(c, body)
             if not u:
-                return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
+                return self.send_json({"ok": False, "error": getattr(self, "_brand_err", "Invalid Brand Key")}, 401)
             pid = str(body.get("payment_id", ""))
             trx = str(body.get("trx_id", "")).strip().upper()
             pay = c.execute("SELECT * FROM payments WHERE id=? AND tg_id=?", (pid, u["tg_id"])).fetchone()
