@@ -213,6 +213,48 @@ input,select,textarea{padding:9px 11px;background:#f7faff}
 .sheet{border-top:3px solid #ffb800}
 .pill{border:1px solid rgba(11,63,168,.14)}
 @media (max-width:760px){.qa{grid-template-columns:repeat(4,1fr)}.banner .bin{max-width:66%}}
+
+/* ===== SMM panel admin drawer style v4.5: অপশন চাপলে সাইডের বাটন ===== */
+.overlay{background:rgba(4,18,34,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.burger{width:auto;height:36px;padding:0 11px;border-radius:12px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;background:rgba(255,210,62,.22);border:1.5px solid rgba(255,210,62,.85);color:#fff}
+.burger .icon{width:18px;height:18px}
+.sidebar{width:min(304px,88vw);padding:0 12px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#0a1a30,#081426);border-right:0;border-bottom:0;box-shadow:26px 0 60px -18px rgba(0,0,0,.6);transition:transform .32s cubic-bezier(.2,.9,.25,1);scrollbar-width:none}
+.sidebar::-webkit-scrollbar{display:none}
+.side-brand{margin:0 -12px 8px;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 16px;background:linear-gradient(100deg,#0b3fa8,#155eef 55%,#38b6ff);border-bottom:3px solid #ffb800}
+.side-brand b{font-size:17px;color:#fff}
+.side-brand small{display:inline-block;margin-top:5px;background:rgba(0,0,0,.25);color:#ffe27a;border-radius:999px;padding:2px 10px;font-size:10.5px;font-weight:700;opacity:1}
+.side-x{width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.5)}
+.side-user{background:#11253f;border:1.5px solid #1d3556;border-radius:16px;padding:9px 11px;margin:4px 0 6px}
+.side-user b{color:#fff}
+.side-user small{color:#93a9c4;opacity:1}
+.side-label{margin:10px 5px 2px;padding:0;color:#9db4cf;font-size:11.5px;font-weight:700;letter-spacing:.6px;opacity:1}
+.menu-group{margin:14px 5px 8px;color:#7f9cbd;font-size:11px;font-weight:700;letter-spacing:.6px;display:flex;align-items:center;gap:9px}
+.menu-group:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.2),transparent)}
+.side-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:8px 10px;margin-bottom:7px;border-radius:15px;background:linear-gradient(180deg,#11253f,#0f2138);border:1.5px solid #1d3556;color:#fff;font-size:13px;box-shadow:0 8px 18px -14px rgba(0,0,0,.7);transition:transform .12s,border-color .12s}
+.side-btn:active{transform:scale(.98)}
+.side-btn .nic{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.side-btn .nic .icon{width:17px;height:17px}
+.side-btn .stx{flex:1;min-width:0}
+.side-btn .stx b{display:block;font-size:13px;line-height:1.3;color:#fff}
+.side-btn .stx small{display:block;font-size:10.5px;line-height:1.4;margin-top:1px;color:#93a9c4;font-weight:600}
+.side-btn:after{content:'\203A';margin-left:2px;color:#6683a6;font-size:21px;font-weight:700;line-height:1}
+.side-btn.on{background:linear-gradient(180deg,rgba(255,184,0,.22),rgba(21,94,239,.2));border-color:#ffb800;color:#fff;box-shadow:0 0 0 1px #ffb800 inset,0 10px 22px -14px rgba(255,184,0,.8);padding:8px 10px}
+.side-btn.on:after{color:#ffd23e}
+.side-foot{margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
+
+/* এডমিনেও অপশন চাপলেই সাইডের বাটন আসবে — সবসময় খোলা থাকবে না */
+.main{margin-left:0}
+.sidebar{transform:translateX(-106%)}
+.sidebar.open{transform:none}
+.burger{display:inline-flex}
+.side-btn[data-v="dash"] .nic{background:linear-gradient(135deg,#38b6ff,#155eef)}
+.side-btn[data-v="users"] .nic{background:linear-gradient(135deg,#7cc7ff,#1d6fe0)}
+.side-btn[data-v="plans"] .nic{background:linear-gradient(135deg,#ffe27a,#f5a623)}
+.side-btn[data-v="deposits"] .nic{background:linear-gradient(135deg,#2ee6a8,#00a86b)}
+.side-btn[data-v="payments"] .nic{background:linear-gradient(135deg,#ff5c9e,#e2136e)}
+.side-btn[data-v="txns"] .nic{background:linear-gradient(135deg,#c86dd7,#8c3494)}
+.side-btn[data-v="settings"] .nic{background:linear-gradient(135deg,#8fa3c8,#26355c)}
+.side-foot .side-btn .nic{background:linear-gradient(135deg,#ffd23e,#e8890c)}
 </style>
 </head>
 <body>
@@ -220,7 +262,7 @@ input,select,textarea{padding:9px 11px;background:#f7faff}
 <main class="main">
 <div class="app">
   <div class="head">
-    <button class="burger" onclick="toggleSide(true)" aria-label="মেনু"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <button class="burger" onclick="toggleSide(true)" aria-label="অপশন মেনু"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span>মেনু</span></button>
     <div>
       <div class="t"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন প্যানেল</div>
       <div class="s" id="headSub">QuickPay · full control</div>
@@ -312,18 +354,21 @@ input,select,textarea{padding:9px 11px;background:#f7faff}
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
 <aside class="sidebar" id="nav">
   <div class="side-brand"><div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-    <div><b>QuickPay</b><small>এডমিন প্যানেল</small></div>
+    <div><b>QuickPay</b><small>এডমিন প্যানেল · বট মালিক</small></div>
     <button class="side-x" onclick="toggleSide(false)" aria-label="বন্ধ করুন"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <div class="side-label">মেনু</div>
-  <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>ড্যাশবোর্ড</button>
-  <button class="side-btn" data-v="users" onclick="go('users')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>ইউজার</button>
-  <button class="side-btn" data-v="plans" onclick="go('plans')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
-  <button class="side-btn" data-v="deposits" onclick="go('deposits')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
-  <button class="side-btn" data-v="payments" onclick="go('payments')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span>পেমেন্ট</button>
-  <button class="side-btn" data-v="txns" onclick="go('txns')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>লেনদেন</button>
-  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটিংস</button>
+  <div class="side-label">কন্ট্রোল মেনু</div>
+  <div class="menu-group">পেমেন্ট ও ইউজার</div>
+  <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="stx"><b>ড্যাশবোর্ড</b><small>আজকের হিসাব ও সারসংক্ষেপ</small></span></button>
+  <button class="side-btn" data-v="users" onclick="go('users')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span><span class="stx"><b>ইউজার</b><small>ব্যালেন্স, প্ল্যান ও কন্ট্রোল</small></span></button>
+  <button class="side-btn" data-v="plans" onclick="go('plans')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span class="stx"><b>প্ল্যান</b><small>দাম, লিমিট ও মেয়াদ</small></span></button>
+  <div class="menu-group">লেনদেন</div>
+  <button class="side-btn" data-v="deposits" onclick="go('deposits')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span><span class="stx"><b>ডিপোজিট</b><small>মেম্বারদের ডিপোজিট</small></span></button>
+  <button class="side-btn" data-v="payments" onclick="go('payments')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="stx"><b>পেমেন্ট</b><small>কাস্টমার পেমেন্টের হিসাব</small></span></button>
+  <button class="side-btn" data-v="txns" onclick="go('txns')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><span class="stx"><b>লেনদেন</b><small>সব লেনদেনের তালিকা</small></span></button>
+  <div class="menu-group">সেটিং ও ডিজাইন</div>
+  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="stx"><b>সেটিংস</b><small>নম্বর, চ্যানেল ও নিয়ম</small></span></button>
   <div class="side-foot">
-    <button class="side-btn" onclick="location.href='/'"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার প্যানেল</button>
+  <button class="side-btn" onclick="location.href='/'"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><span class="stx"><b>মেম্বার প্যানেল</b><small>মেম্বারদের পেজে যান</small></span></button>
   </div>
 </aside>
 

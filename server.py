@@ -81,13 +81,14 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 15
-APP_VERSION_NAME = "4.4"
+APP_VERSION_CODE = 16
+APP_VERSION_NAME = "4.5"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন update v4.4: বাটন এখন নিচে না, সাইড মেনুতে — "
-                      "উপরে মেনু বাটনে চাপ দিলেই ছোট colorful বাটন খুলবে। "
+APP_UPDATE_MESSAGE = ("নতুন update v4.5: SMM panel admin-এর মতো সাইড মেনু — "
+                      "উপরে মেনু বাটনে চাপ দিলেই গাঢ় drawer-এ group ভাগ করা "
+                      "ছোট colorful বাটন আসবে। "
                       "আগের setup/নম্বর/history সব থেকে যাবে।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে

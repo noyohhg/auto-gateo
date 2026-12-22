@@ -227,13 +227,41 @@ h3.sec .icon,b>.icon{color:#f5a623}
 .side-btn .nic.c-eye{background:linear-gradient(135deg,#38b6ff,#1d6fe0)}
 .side-btn .nic.c-admin{background:linear-gradient(135deg,#ffd23e,#e8890c)}
 .side-foot{margin-top:auto;padding-top:11px;border-top:1px solid rgba(255,255,255,.25)}
+
+/* ===== SMM panel admin drawer style v4.5: অপশন চাপলে সাইডের বাটন ===== */
+.overlay{background:rgba(4,18,34,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.burger{width:auto;height:36px;padding:0 11px;border-radius:12px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;background:rgba(255,210,62,.22);border:1.5px solid rgba(255,210,62,.85);color:#fff}
+.burger .icon{width:18px;height:18px}
+.sidebar{width:min(304px,88vw);padding:0 12px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#0a1a30,#081426);border-right:0;border-bottom:0;box-shadow:26px 0 60px -18px rgba(0,0,0,.6);transition:transform .32s cubic-bezier(.2,.9,.25,1);scrollbar-width:none}
+.sidebar::-webkit-scrollbar{display:none}
+.side-brand{margin:0 -12px 8px;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 16px;background:linear-gradient(100deg,#0b3fa8,#155eef 55%,#38b6ff);border-bottom:3px solid #ffb800}
+.side-brand b{font-size:17px;color:#fff}
+.side-brand small{display:inline-block;margin-top:5px;background:rgba(0,0,0,.25);color:#ffe27a;border-radius:999px;padding:2px 10px;font-size:10.5px;font-weight:700;opacity:1}
+.side-x{width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.5)}
+.side-user{background:#11253f;border:1.5px solid #1d3556;border-radius:16px;padding:9px 11px;margin:4px 0 6px}
+.side-user b{color:#fff}
+.side-user small{color:#93a9c4;opacity:1}
+.side-label{margin:10px 5px 2px;padding:0;color:#9db4cf;font-size:11.5px;font-weight:700;letter-spacing:.6px;opacity:1}
+.menu-group{margin:14px 5px 8px;color:#7f9cbd;font-size:11px;font-weight:700;letter-spacing:.6px;display:flex;align-items:center;gap:9px}
+.menu-group:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.2),transparent)}
+.side-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:8px 10px;margin-bottom:7px;border-radius:15px;background:linear-gradient(180deg,#11253f,#0f2138);border:1.5px solid #1d3556;color:#fff;font-size:13px;box-shadow:0 8px 18px -14px rgba(0,0,0,.7);transition:transform .12s,border-color .12s}
+.side-btn:active{transform:scale(.98)}
+.side-btn .nic{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.side-btn .nic .icon{width:17px;height:17px}
+.side-btn .stx{flex:1;min-width:0}
+.side-btn .stx b{display:block;font-size:13px;line-height:1.3;color:#fff}
+.side-btn .stx small{display:block;font-size:10.5px;line-height:1.4;margin-top:1px;color:#93a9c4;font-weight:600}
+.side-btn:after{content:'\203A';margin-left:2px;color:#6683a6;font-size:21px;font-weight:700;line-height:1}
+.side-btn.on{background:linear-gradient(180deg,rgba(255,184,0,.22),rgba(21,94,239,.2));border-color:#ffb800;color:#fff;box-shadow:0 0 0 1px #ffb800 inset,0 10px 22px -14px rgba(255,184,0,.8);padding:8px 10px}
+.side-btn.on:after{color:#ffd23e}
+.side-foot{margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" fill="currentColor" stroke="none"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6z"/><path d="M5 21h14"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2 2"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 20h14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol><symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor" stroke="none"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.12 2.12 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5M16 5.2a3.5 3.5 0 0 1 0 5.6M17.5 15.3c1.7.7 2.7 2.2 3 4.7"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c.8-3.6 3.4-5.4 7-5.4s6.2 1.8 7 5.4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16V6"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18M3 18h18"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10c-4 0-5-1.5-5-3s1-2.5 2.5-2.5C11 4.5 12 7 12 10zm0 0c4 0 5-1.5 5-3s-1-2.5-2.5-2.5C13 4.5 12 7 12 10z"/></symbol><symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v5l11 5V5z"/><path d="M7 15v4a2 2 0 0 0 4 0M18 9a4 4 0 0 1 0 7M20.5 6.5a8 8 0 0 1 0 12"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4.5"/></symbol><symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="10" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1"/><circle cx="9.5" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="14" r=".9" fill="currentColor" stroke="none"/><path d="M9.5 17h5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h4M12.5 12h4"/></symbol><symbol id="i-signal" viewBox="0 0 24 24"><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M8.5 15.5a5 5 0 0 1 7 0M6 13a9 9 0 0 1 12 0M3.5 10.5a13 13 0 0 1 17 0"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-diamond" viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20 8.5 9l2-5M12 20l3.5-11-2-5"/></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5.5 4.5 10L12 17.5 7.5 13C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="9" r="2"/><path d="M7.5 13 4 17l4-.5M16.5 13 20 17l-4-.5M10 19c.5 1.5 3.5 1.5 4 0"/></symbol></defs></svg>
 <div class="app">
   <div class="topbar">
-    <button class="burger" id="burgerBtn" onclick="toggleSide(true)" aria-label="মেনু"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <button class="burger" id="burgerBtn" onclick="toggleSide(true)" aria-label="অপশন মেনু"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span>মেনু</span></button>
     <div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <div class="brand"><span id="siteName">QuickPay</span><small id="userLine">লোড হচ্ছে…</small></div>
     <span class="chip" id="planChip">FREE</span>
@@ -518,19 +546,20 @@ h3.sec .icon,b>.icon{color:#f5a623}
     <div class="side-avatar" id="sideAvatar"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
     <div><b id="sideUserName">ইউজার</b><small id="sideUserLine">লোড হচ্ছে…</small></div>
   </div>
-  <div class="side-label">মেনু</div>
-  <button class="side-btn on" data-v="home" onclick="go('home')"><span class="nic c-home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>হোম</button>
-  <button class="side-btn" data-v="plan" onclick="go('plan')"><span class="nic c-plan"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
-  <button class="side-btn" data-v="deposit" onclick="go('deposit')"><span class="nic c-deposit"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
-  <button class="side-btn" data-v="api" onclick="go('api')"><span class="nic c-api"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>API</button>
-  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic c-profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>প্রোফাইল</button>
-  <div class="side-label" style="margin-top:7px">শর্টকাট</div>
-  <button class="side-btn" onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span class="nic c-bolt"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>অটো ডিপোজিট</button>
-  <button class="side-btn" onclick="toggleSide(false);downloadSmsApp()"><span class="nic c-phone"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>SMS App</button>
-  <button class="side-btn" onclick="goBinance()"><span class="nic c-binance"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span>Binance</button>
-  <button class="side-btn" onclick="toggleSide(false);window.open((state&&state.public_url||location.origin)+'/pay/demo','_blank')"><span class="nic c-eye"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></span>ডেমো পেজ</button>
+  <div class="side-label">কন্ট্রোল মেনু</div>
+  <div class="menu-group">প্রধান মেনু</div>
+  <button class="side-btn on" data-v="home" onclick="go('home')"><span class="nic c-home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><span class="stx"><b>হোম</b><small>ব্যালেন্স ও সব ফিচার</small></span></button>
+  <button class="side-btn" data-v="plan" onclick="go('plan')"><span class="nic c-plan"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span class="stx"><b>প্ল্যান</b><small>লিমিট, মেয়াদ ও কেনা</small></span></button>
+  <button class="side-btn" data-v="deposit" onclick="go('deposit')"><span class="nic c-deposit"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span><span class="stx"><b>ডিপোজিট</b><small>ব্যালেন্সে টাকা যোগ করুন</small></span></button>
+  <button class="side-btn" data-v="api" onclick="go('api')"><span class="nic c-api"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span><span class="stx"><b>API</b><small>Brand Key ও পেমেন্ট লিংক</small></span></button>
+  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic c-profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><span class="stx"><b>প্রোফাইল</b><small>সেটআপ, নম্বর ও Binance</small></span></button>
+  <div class="menu-group">শর্টকাট</div>
+  <button class="side-btn" onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span class="nic c-bolt"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="stx"><b>অটো ডিপোজিট</b><small>পেমেন্ট লিংক বানান</small></span></button>
+  <button class="side-btn" onclick="toggleSide(false);downloadSmsApp()"><span class="nic c-phone"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="stx"><b>SMS App</b><small>ফোনে অ্যাপ বসান</small></span></button>
+  <button class="side-btn" onclick="goBinance()"><span class="nic c-binance"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span><span class="stx"><b>Binance</b><small>Pay ID ও API সেটআপ</small></span></button>
+  <button class="side-btn" onclick="toggleSide(false);window.open((state&&state.public_url||location.origin)+'/pay/demo','_blank')"><span class="nic c-eye"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></span><span class="stx"><b>ডেমো পেজ</b><small>পেমেন্ট পেজ দেখুন</small></span></button>
   <div class="side-foot">
-    <button class="side-btn" id="sideAdminBtn" style="display:none" onclick="openAdminPage()"><span class="nic c-admin"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>এডমিন প্যানেল</button>
+  <button class="side-btn" id="sideAdminBtn" style="display:none" onclick="openAdminPage()"><span class="nic c-admin"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span class="stx"><b>এডমিন প্যানেল</b><small>সব কন্ট্রোল এখানে</small></span></button>
   </div>
 </aside>
 <div class="toast" id="toast"></div>
@@ -647,7 +676,7 @@ function renderJoin(){
   const need = !!j.required;
   $("joinGate").style.display = need ? "block" : "none";
   $("nav").style.display = need ? "none" : "";
-  $("burgerBtn").style.display = need ? "none" : "grid";
+  $("burgerBtn").style.display = need ? "none" : "inline-flex";
   if (need) toggleSide(false);
   if (need){
     document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));

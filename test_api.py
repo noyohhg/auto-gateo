@@ -396,6 +396,21 @@ try:
     assert json.loads(r)["version_code"] >= 15, r
     print("✅ App সাইড মেনু + admin design v3 + v4.4")
 
+    # v4.5: SMM panel admin drawer style — member/admin/app তিন জায়গায়
+    for _pg, _nm in ((home, "member"), (adm, "admin")):
+        assert "SMM panel admin drawer style v4.5" in _pg, _nm
+        assert "কন্ট্রোল মেনু" in _pg and "menu-group" in _pg \
+            and 'class="stx"' in _pg, f"{_nm} drawer group/card বাটন নেই"
+        assert "<span>মেনু</span>" in _pg, f"{_nm} অপশন মেনু বাটন নেই"
+    assert ".sidebar{transform:translateX(-106%)}" in adm \
+        and ".main{margin-left:0}" in adm, "admin drawer সবসময় খোলা রয়ে গেছে"
+    assert "SMM panel admin drawer" in _main_java \
+        and "কন্ট্রোল মেনু" in _main_java and "groupLabel" in _main_java \
+        and "sideCardBg" in _main_java, "App drawer style বদলায়নি"
+    _, r = get("/api/app/version")
+    assert json.loads(r)["version_code"] >= 16, r
+    print("✅ SMM admin drawer style member/admin/app + v4.5")
+
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
     assert code == 401, (code, r)
