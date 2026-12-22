@@ -3,7 +3,10 @@ package com.autopay.sms;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -119,19 +122,60 @@ public class MainActivity extends Activity {
         showTab("home");
         enabledSw.setOnCheckedChangeListener((b, on) -> {
             Sender.prefs(this).edit().putBoolean("enabled", on).apply();
+            if (on) {
+                askNotificationPermission();
+                InstantService.startIfEnabled(this);
+                toast("⚡ Instant চালু — SMS এলেই সঙ্গে সঙ্গে verify হবে");
+            } else {
+                InstantService.stop(this);
+            }
             refreshAll();
         });
     }
 
+    /** SMS এলে/verify হলে হোম সঙ্গে সঙ্গে নিজে update হবে। */
+    private final BroadcastReceiver updateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            refreshAll();
+        }
+    };
+
     @Override
     protected void onResume() {
         super.onResume();
+        IntentFilter f = new IntentFilter(Sender.ACTION_UPDATED);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(updateReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(updateReceiver, f);
+        }
+        InstantService.startIfEnabled(this);
         refreshAll();
         if (Sender.isEnabled(this) && Sender.pendingCount(this) > 0) {
             new Thread(() -> {
                 Sender.retryPending(getApplicationContext());
                 runOnUiThread(this::refreshAll);
             }).start();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        try {
+            unregisterReceiver(updateReceiver);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Instant notification দেখাতে Android 13+ permission লাগে। */
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, 11);
         }
     }
 
@@ -585,8 +629,13 @@ public class MainActivity extends Activity {
                 + "৫. “ব্যাটারি সাশ্রয় বন্ধ করুন” → Allow করুন, না হলে ফোন "
                 + "App বন্ধ করে দিতে পারে।\n"
                 + "৬. “সংযোগ পরীক্ষা” — ✅ আসলেই setup শেষ, উপরে “✓ সংযুক্ত” দেখাবে।\n"
-                + "৭. এরপর এই ফোনে টাকা আসার SMS এলেই অটো verify হবে। "
-                + "ফোনে ইন্টারনেট থাকতে হবে।\n"
+                + "৭. এরপর এই ফোনে টাকা আসার SMS এলেই সঙ্গে সঙ্গে (১ সেকেন্ডে) "
+                + "অটো verify হবে। ফোনে ইন্টারনেট থাকতে হবে।\n"
+                + "⚡ Instant ঠিক রাখতে: উপরে “⚡ AutoPay instant চালু” "
+                + "notification-টা থাকবে — ওটা বন্ধ/সরাবেন না। Xiaomi/Redmi হলে "
+                + "Autostart ON + Battery “No restrictions” + Recent apps-এ "
+                + "App-টা lock করে রাখুন, নাহলে ফোন background-এ বন্ধ করে "
+                + "দিলে SMS ধরতে দেরি হবে।\n"
                 + "⚠️ Secret Key কাউকে দেবেন না। এই App শুধু বিকাশ/নগদ/রকেটের "
                 + "টাকা-আসা SMS পড়ে, অন্য SMS পড়ে না।", 13, INK, false);
         g.setLineSpacing(0, 1.3f);

@@ -196,7 +196,7 @@ async function load(){
       const d = await (await fetch("/api/pay/" + encodeURIComponent(pid))).json();
       if (d.ok && d.status === "paid") showSuccess(d.trx_id);
     } catch(e) {}
-  }, 6000);
+  }, 2000);
 }
 load();
 </script>

@@ -128,6 +128,28 @@ try:
     call("/api/settings/save", {"brand_name": "Test Shop"}, demo(222))
     _, me = call("/api/me", headers=demo(222))
     assert me["user"]["bkash"] == "01711111111", me["user"]
+
+    # ⚡ Instant: SMS এলেই একটা pending payment সঙ্গে সঙ্গে paid + balance,
+    # কাস্টমারের TrxID দেওয়ার অপেক্ষা না; আবার পাঠালে double credit না
+    _, me = call("/api/me", headers=demo(222))
+    bal0 = me["user"]["balance"]
+    code, r = call("/api/payment/create", {"amount": 77, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    pid_instant = r["payment_id"]
+    code, r = call("/api/sms", {"trx_id": "TRXINSTANT1", "amount": 77, "method": "bkash"},
+                   {"X-SMS-Secret": member_secret})
+    assert r["ok"] and r["verified"] and "payment" in r["matched"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal0 + 77, me["user"]
+    code, r = call("/api/sms", {"trx_id": "TRXINSTANT1", "amount": 77, "method": "bkash"},
+                   {"X-SMS-Secret": member_secret})
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal0 + 77, me["user"]
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pid_instant, "trx_id": "TRXINSTANT1"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "paid", r
+    print("✅ Instant SMS payment verify + double credit বন্ধ")
     print("✅ App থেকে নম্বর sync + panel-এ নম্বর অপরিবর্তিত")
 
     # এডমিন ডিপোজিট অনুমোদন একবারই
@@ -141,7 +163,7 @@ try:
     code, r = call("/api/admin/deposit/decide", {"id": dep_id, "action": "approve"}, demo(111))
     assert not r["ok"], r
     _, me = call("/api/me", headers=demo(222))
-    assert me["user"]["balance"] == 351, me["user"]
+    assert me["user"]["balance"] == 428  # 351 + instant 77, me["user"]
     print("✅ এডমিন অনুমোদন একবারই credit")
 
 

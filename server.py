@@ -748,7 +748,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "amount": money(pay["amount"]), "trx_id": trx})
             c.rollback()
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
-                            "msg": "এখনো SMS মেলেনি। টাকা পাঠানো হলে ১ মিনিট পর আবার যাচাই করুন, "
+                            "msg": "এখনো SMS মেলেনি। টাকা পাঠানো হলে কয়েক সেকেন্ড পর আবার যাচাই করুন, "
                                    "TrxID ঠিক আছে কিনা দেখুন।"})
         finally:
             c.close()
@@ -834,6 +834,23 @@ class Handler(BaseHTTPRequestHandler):
             if dep and (not owner or str(dep["tg_id"]) == str(owner)) \
                     and try_auto_approve(c, dep):
                 matched.append("deposit")
+            if not matched and owner and setting(c, "autopay_on", "1") == "1":
+                # ⚡ SMS এলেই সঙ্গে সঙ্গে payment-ও verify: মালিকের ঠিক একটা
+                # pending payment-এর amount মিললে ওটাই paid + balance যোগ।
+                # একাধিক মিললে ভুল এড়াতে কাস্টমারের TrxID দেওয়ার অপেক্ষা।
+                pays = c.execute(
+                    "SELECT * FROM payments WHERE tg_id=? AND status='pending' "
+                    "AND ROUND(amount,2)=? ORDER BY created DESC LIMIT 2",
+                    (owner, amount)).fetchall()
+                if len(pays) == 1 and match_sms(c, trx, amount, owner):
+                    pay = pays[0]
+                    cur = c.execute(
+                        "UPDATE payments SET status='paid', trx_id=?, paid_at=? "
+                        "WHERE id=? AND status='pending'", (trx, now(), pay["id"]))
+                    if cur.rowcount == 1:
+                        credit(c, owner, pay["amount"], "collection",
+                               "পেমেন্ট কালেকশন", trx)
+                        matched.append("payment")
             c.commit()
             verified = bool(matched)
             self.send_json({"ok": True, "verified": verified, "matched": matched,

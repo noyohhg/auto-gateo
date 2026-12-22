@@ -1,7 +1,9 @@
 package com.autopay.sms;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.PowerManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -29,6 +31,8 @@ import java.util.Calendar;
 public final class Sender {
 
     private static final String PREF = "autopay_sms";
+    /** History বদলালেই এই broadcast যায় — খোলা হোম সঙ্গে সঙ্গে update হয়। */
+    public static final String ACTION_UPDATED = "com.autopay.sms.UPDATED";
     private static final Object LOCK = new Object();
     private static final int HISTORY_MAX = 100;
 
@@ -37,6 +41,21 @@ public final class Sender {
 
     public static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+    }
+
+    /** SMS পাঠানোর সময় ফোন ঘুমিয়ে পড়বে না (সর্বোচ্চ ৩০ সেকেন্ড)। */
+    public static PowerManager.WakeLock wakeLock(Context ctx) {
+        try {
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            if (pm == null) return null;
+            PowerManager.WakeLock wl = pm.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK, "autopay:sms-instant");
+            wl.setReferenceCounted(false);
+            wl.acquire(30000);
+            return wl;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public static boolean isEnabled(Context ctx) {
@@ -120,7 +139,22 @@ public final class Sender {
     }
 
     private static void writeList(Context ctx, String key, JSONArray arr) {
-        prefs(ctx).edit().putString(key, arr.toString()).apply();
+        // commit (apply না): SMS পাঠানোর আগেই history ফোনে সেভ হয়ে থাকবে,
+        // ফোন মাঝপথে বন্ধ হলেও message হারাবে না
+        prefs(ctx).edit().putString(key, arr.toString()).commit();
+        if ("history".equals(key)) {
+            notifyUpdated(ctx);
+        }
+    }
+
+    /** খোলা App-এর হোম/list সঙ্গে সঙ্গে refresh করার খবর। */
+    public static void notifyUpdated(Context ctx) {
+        try {
+            Intent i = new Intent(ACTION_UPDATED);
+            i.setPackage(ctx.getPackageName());
+            ctx.sendBroadcast(i);
+        } catch (Exception ignored) {
+        }
     }
 
     /** History-তে নতুন entry সবার উপরে, সর্বোচ্চ ১০০টা। */
@@ -239,29 +273,33 @@ public final class Sender {
 
     private static String handle(Context ctx, SmsParser.Result r, String sender,
                                  String raw, boolean manual) {
+        JSONObject item = new JSONObject();
+        long time = System.currentTimeMillis();
+        try {
+            item.put("trx", r.trxId);
+            item.put("amount", r.amount);
+            item.put("method", r.method);
+            item.put("sender", sender == null ? "" : sender);
+            item.put("raw", raw == null ? "" : raw);
+            item.put("time", time);
+            item.put("manual", manual);
+            item.put("state", "pending");
+            item.put("status", statusBn("pending"));
+        } catch (JSONException ignored) {
+        }
         synchronized (LOCK) {
-            JSONObject item = new JSONObject();
-            long time = System.currentTimeMillis();
-            try {
-                item.put("trx", r.trxId);
-                item.put("amount", r.amount);
-                item.put("method", r.method);
-                item.put("sender", sender == null ? "" : sender);
-                item.put("raw", raw == null ? "" : raw);
-                item.put("time", time);
-                item.put("manual", manual);
-                item.put("state", "pending");
-                item.put("status", statusBn("pending"));
-            } catch (JSONException ignored) {
-            }
-            addHistory(ctx, item);
-            String state = sendOne(ctx, item);
+            addHistory(ctx, item);   // হোমে সঙ্গে সঙ্গে দেখাবে
+        }
+        // ⚡ সঙ্গে সঙ্গে server-এ পাঠাই — কোনো queue/delay না, LOCK-এর বাইরে
+        // যাতে একটায় দেরি হলেও পরের SMS আটকে না থাকে
+        String state = sendOne(ctx, item);
+        synchronized (LOCK) {
             if (state == null) {
                 JSONArray pending = readList(ctx, "pending");
                 pending.put(item);
                 writeList(ctx, "pending", pending);
                 setState(ctx, r.trxId, time, "pending");
-                return "⏳ পাঠানো যায়নি — queue-তে রাখা হয়েছে, ইন্টারনেট/setup ঠিক হলে নিজে যাবে";
+                return "⏳ পাঠানো যায়নি — queue-তে রাখা হয়েছে, ইন্টারনেট এলেই সঙ্গে সঙ্গে যাবে";
             }
             setState(ctx, r.trxId, time, state);
             return statusBn(state);
@@ -270,26 +308,55 @@ public final class Sender {
 
     /** Queue-তে থাকা SMS আবার পাঠানোর চেষ্টা (background thread-এ ডাকুন)। */
     public static int retryPending(Context ctx) {
+        JSONArray pending;
         synchronized (LOCK) {
-            JSONArray pending = readList(ctx, "pending");
-            JSONArray left = new JSONArray();
-            int sent = 0;
-            for (int i = 0; i < pending.length(); i++) {
-                JSONObject item = pending.optJSONObject(i);
-                if (item == null) {
-                    continue;
-                }
-                String state = sendOne(ctx, item);
-                if (state != null) {
-                    sent++;
+            pending = readList(ctx, "pending");
+        }
+        JSONArray left = new JSONArray();
+        int sent = 0;
+        for (int i = 0; i < pending.length(); i++) {
+            JSONObject item = pending.optJSONObject(i);
+            if (item == null) {
+                continue;
+            }
+            String state = sendOne(ctx, item);
+            if (state != null) {
+                sent++;
+                synchronized (LOCK) {
                     setState(ctx, item.optString("trx"), item.optLong("time"), state);
-                } else {
-                    left.put(item);
                 }
+            } else {
+                left.put(item);
+            }
+        }
+        synchronized (LOCK) {
+            // মাঝখানে নতুন SMS queue-তে এলে সেটা হারাবে না
+            JSONArray now = readList(ctx, "pending");
+            for (int i = 0; i < now.length(); i++) {
+                JSONObject o = now.optJSONObject(i);
+                if (o == null) continue;
+                boolean known = false;
+                for (int j = 0; j < pending.length(); j++) {
+                    JSONObject q = pending.optJSONObject(j);
+                    if (q != null && q.optLong("time") == o.optLong("time")
+                            && q.optString("trx").equals(o.optString("trx"))) {
+                        known = true;
+                        break;
+                    }
+                }
+                if (!known) left.put(o);
             }
             writeList(ctx, "pending", left);
-            return sent;
         }
+        if (sent > 0) notifyUpdated(ctx);
+        return sent;
+    }
+
+    /** সংযোগ গরম রাখা (InstantService প্রতি ৩ মিনিটে ডাকে) — আসল SMS
+     *  পাঠাতে DNS/TLS handshake-এ যেন সময় না লাগে। */
+    public static void warmPing(Context ctx) {
+        if (!isConfigured(ctx)) return;
+        post(ctx, "/api/sms/ping", new JSONObject());
     }
 
     /**
@@ -300,26 +367,43 @@ public final class Sender {
         if (!isConfigured(ctx)) {
             return null;
         }
-        try {
-            JSONObject body = new JSONObject();
-            body.put("trx_id", item.optString("trx"));
-            body.put("amount", item.optDouble("amount"));
-            body.put("method", item.optString("method"));
-            body.put("sender", item.optString("sender"));
-            body.put("phone", phoneFor(ctx, item.optString("method")));
-            body.put("raw", item.optString("raw"));
-            body.put("manual", item.optBoolean("manual"));
-            JSONObject resp = post(ctx, "/api/sms", body);
-            if (resp == null || !resp.optBoolean("ok")) {
-                return null;
+        // ⚡ সঙ্গে সঙ্গে পাঠাই; নেট এক মুহূর্তের জন্য কাঁপলে ০.৪/১ সেকেন্ড
+        // পর আবার চেষ্টা — মোট ৩ বার, তারপর queue (ইন্টারনেট ফিরলেই যাবে)
+        long[] waits = {0, 400, 1000};
+        for (long wait : waits) {
+            if (wait > 0) {
+                try {
+                    Thread.sleep(wait);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
             }
-            boolean verified = resp.optBoolean("verified")
-                    || resp.optJSONArray("matched") != null
-                    && resp.optJSONArray("matched").length() > 0;
-            return verified ? "verified" : "unverified";
-        } catch (Exception e) {
-            return null;
+            try {
+                JSONObject body = new JSONObject();
+                body.put("trx_id", item.optString("trx"));
+                body.put("amount", item.optDouble("amount"));
+                body.put("method", item.optString("method"));
+                body.put("sender", item.optString("sender"));
+                body.put("phone", phoneFor(ctx, item.optString("method")));
+                body.put("raw", item.optString("raw"));
+                body.put("manual", item.optBoolean("manual"));
+                JSONObject resp = post(ctx, "/api/sms", body);
+                if (resp == null) {
+                    continue;   // নেট সমস্যা — আবার চেষ্টা
+                }
+                if (!resp.optBoolean("ok")) {
+                    return null;   // secret ভুল জাতীয় — retry-তে লাভ নেই
+                }
+                boolean verified = resp.optBoolean("verified")
+                        || resp.optJSONArray("matched") != null
+                        && resp.optJSONArray("matched").length() > 0;
+                return verified ? "verified" : "unverified";
+            } catch (Exception e) {
+                // আবার চেষ্টা
+            }
         }
+        return null;
     }
 
     /** "সংযোগ পরীক্ষা" বাটন: server + secret ঠিক কিনা। */
@@ -343,13 +427,18 @@ public final class Sender {
             String server = prefs(ctx).getString("server", "").replaceAll("/+$", "");
             conn = (HttpURLConnection) new URL(server + path).openConnection();
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(20000);
+            // ⚡ instant: ছোট timeout, keep-alive সংযোগ আবার ব্যবহার হয়
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(8000);
             conn.setDoOutput(true);
+            conn.setUseCaches(false);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setRequestProperty("Connection", "keep-alive");
             conn.setRequestProperty("X-SMS-Secret", prefs(ctx).getString("secret", ""));
+            byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
+            conn.setFixedLengthStreamingMode(payload.length);
             try (OutputStream os = conn.getOutputStream()) {
-                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                os.write(payload);
             }
             int code = conn.getResponseCode();
             InputStream in = code >= 200 && code < 300
@@ -367,11 +456,10 @@ public final class Sender {
             }
             return new JSONObject(sb.toString());
         } catch (Exception e) {
-            return null;
-        } finally {
             if (conn != null) {
                 conn.disconnect();
             }
+            return null;
         }
     }
 }

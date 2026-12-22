@@ -1,0 +1,176 @@
+package com.autopay.sms;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkRequest;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+
+/**
+ * ⚡ Instant service: অটো পাঠানো ON থাকলে এই foreground service চলতে থাকে,
+ * তাই ফোন App-কে background-এ মেরে ফেলতে পারে না — SMS এলেই receiver
+ * সঙ্গে সঙ্গে জাগে, ১ সেকেন্ডের মধ্যে server-এ পাঠায়।
+ *
+ * আরও যা করে:
+ *  - ইন্টারনেট ফিরলেই (NetworkCallback) queue-র বাকি SMS সঙ্গে সঙ্গে পাঠায়
+ *  - প্রতি ৩০ সেকেন্ডে বাকি SMS আবার চেষ্টা করে (delay-ওয়ালা WorkManager নেই)
+ *  - প্রতি ৩ মিনিটে server-এ ছোট্ট ping দিয়ে সংযোগ গরম (warm) রাখে,
+ *    যাতে আসল SMS পাঠাতে DNS/TLS-এ সময় না লাগে
+ * Notification-টা থাকবেই (Android-এর নিয়ম) — ওটা দেখা মানেই instant চালু।
+ */
+public class InstantService extends Service {
+
+    private static final String CHANNEL = "autopay_instant";
+    private static final int NOTIF_ID = 41;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private ConnectivityManager.NetworkCallback netCallback;
+    private boolean running;
+
+    /** অটো পাঠানো ON থাকলেই service চালু করো (যেকোনো জায়গা থেকে ডাকা যায়)। */
+    public static void startIfEnabled(Context ctx) {
+        if (!Sender.isEnabled(ctx)) {
+            return;
+        }
+        try {
+            Intent i = new Intent(ctx, InstantService.class);
+            if (Build.VERSION.SDK_INT >= 26) {
+                ctx.startForegroundService(i);
+            } else {
+                ctx.startService(i);
+            }
+        } catch (Exception ignored) {
+            // background থেকে চালু আটকালে পরের বার App খুললেই চালু হবে
+        }
+    }
+
+    public static void stop(Context ctx) {
+        try {
+            ctx.stopService(new Intent(ctx, InstantService.class));
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (!Sender.isEnabled(this)) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIF_ID, buildNotification(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(NOTIF_ID, buildNotification());
+        }
+        if (!running) {
+            running = true;
+            watchNetwork();
+            handler.post(retryLoop);
+            handler.postDelayed(warmLoop, 5000);
+        }
+        // ফোন কোনো কারণে মেরে ফেললে নিজে নিজে আবার চালু হবে
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        handler.removeCallbacksAndMessages(null);
+        if (netCallback != null) {
+            try {
+                ConnectivityManager cm =
+                        (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                if (cm != null) cm.unregisterNetworkCallback(netCallback);
+            } catch (Exception ignored) {
+            }
+            netCallback = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    /** ইন্টারনেট ফিরলেই বাকি SMS সঙ্গে সঙ্গে পাঠাও — অপেক্ষা না। */
+    private void watchNetwork() {
+        try {
+            ConnectivityManager cm =
+                    (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            netCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    retryNow();
+                }
+            };
+            cm.registerNetworkCallback(new NetworkRequest.Builder().build(), netCallback);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void retryNow() {
+        if (Sender.pendingCount(this) == 0) return;
+        new Thread(() -> Sender.retryPending(getApplicationContext())).start();
+    }
+
+    /** বাকি SMS থাকলে প্রতি ৩০ সেকেন্ডে আবার চেষ্টা। */
+    private final Runnable retryLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            if (!Sender.isEnabled(InstantService.this)) {
+                stopSelf();
+                return;
+            }
+            retryNow();
+            handler.postDelayed(this, 30000);
+        }
+    };
+
+    /** সংযোগ গরম রাখা: আসল SMS এলে যেন সঙ্গে সঙ্গে যায়। */
+    private final Runnable warmLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            new Thread(() -> Sender.warmPing(getApplicationContext())).start();
+            handler.postDelayed(this, 180000);
+        }
+    };
+
+    private Notification buildNotification() {
+        NotificationManager nm =
+                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CHANNEL, "⚡ অটো verify (instant)",
+                    NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("SMS এলেই সঙ্গে সঙ্গে verify করার জন্য চালু থাকে");
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        Intent open = new Intent(this, MainActivity.class);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL)
+                : new Notification.Builder(this);
+        return b.setContentTitle("⚡ AutoPay instant চালু")
+                .setContentText("SMS এলেই সঙ্গে সঙ্গে verify হবে — এটা বন্ধ করবেন না")
+                .setSmallIcon(android.R.drawable.stat_notify_sync)
+                .setContentIntent(pi)
+                .setOngoing(true)
+                .build();
+    }
+}

@@ -12,7 +12,12 @@ public class BootReceiver extends BroadcastReceiver {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             return;
         }
-        if (!Sender.isEnabled(context) || Sender.pendingCount(context) == 0) {
+        if (!Sender.isEnabled(context)) {
+            return;
+        }
+        // ফোন চালু হলেই instant service আবার চলবে
+        InstantService.startIfEnabled(context);
+        if (Sender.pendingCount(context) == 0) {
             return;
         }
         final PendingResult pending = goAsync();

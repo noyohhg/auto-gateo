@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.telephony.SmsMessage;
 
 import java.util.LinkedHashMap;
@@ -43,6 +44,8 @@ public class SmsReceiver extends BroadcastReceiver {
             }
             bySender.computeIfAbsent(from, k -> new StringBuilder()).append(body);
         }
+        // ⚡ instant service চলমান রাখি, যাতে পরের SMS-ও সঙ্গে সঙ্গে ধরা পড়ে
+        InstantService.startIfEnabled(context);
         for (Map.Entry<String, StringBuilder> e : bySender.entrySet()) {
             String raw = e.getValue().toString();
             SmsParser.Result r = SmsParser.parse(e.getKey(), raw);
@@ -52,10 +55,13 @@ public class SmsReceiver extends BroadcastReceiver {
             final PendingResult pending = goAsync();
             final Context app = context.getApplicationContext();
             final String from = e.getKey();
+            // ⚡ সঙ্গে সঙ্গে পাঠাই; পাঠানোর সময় ফোন ঘুমাবে না
             new Thread(() -> {
+                PowerManager.WakeLock wl = Sender.wakeLock(app);
                 try {
                     Sender.handleSms(app, r, from, raw);
                 } finally {
+                    if (wl != null && wl.isHeld()) wl.release();
                     pending.finish();
                 }
             }).start();
