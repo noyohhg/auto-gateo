@@ -45,7 +45,8 @@ h3.sec{font-size:14px;margin:15px 2px 8px}
 label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);outline:none}
 input:focus,textarea:focus{border-color:var(--green)}
-.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.methods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.method .blogo{width:100%;max-width:82px;height:auto;aspect-ratio:96/40}
 .method{border:2px solid var(--line);border-radius:13px;padding:11px 4px;text-align:center;background:var(--card);font-weight:700;font-size:13px}
 .method .dot{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;display:grid;place-items:center;color:#fff;font-weight:700}
 .method.sel{border-color:var(--green);background:var(--soft)}
@@ -206,8 +207,8 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <div class="bin">
         <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বাংলাদেশে অটো পেমেন্ট</span>
         <h2>এক বটেই <em>সব কিছু</em></h2>
-        <p>বিকাশ · নগদ · রকেট — টাকা পাঠালেই SMS ধরে নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
-        <div class="bchips"><span style="background:#e2136e">bKash</span><span style="background:#f6921e">নগদ</span><span style="background:#8c3494">rocket</span><span style="background:#1d6fe0">SMS App</span></div>
+        <p>বিকাশ · নগদ · রকেট · Binance Pay — টাকা পাঠালেই নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
+        <div class="bchips"><span style="background:#e2136e">bKash</span><span style="background:#f6921e">নগদ</span><span style="background:#8c3494">rocket</span><span style="background:#f0b90b;color:#1e2329">Binance</span><span style="background:#1d6fe0">SMS App</span></div>
       </div>
       <img class="bart" src="/logo.jpg" alt="QuickPay logo">
     </div>
@@ -220,7 +221,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <button onclick="go('deposit');setMethod('bkash')"><span style="background:#e2136e">বি</span>বিকাশ</button>
       <button onclick="go('deposit');setMethod('nagad')"><span style="background:#f6921e">ন</span>নগদ</button>
       <button onclick="go('deposit');setMethod('rocket')"><span style="background:#8c3494">র</span>রকেট</button>
-      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#54648c,#26355c)"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>প্রোফাইল</button>
+      <button onclick="go('deposit');setMethod('binance')"><span style="background:#f0b90b;color:#1e2329;font-weight:800">B</span>Binance</button>
     </div>
     <div class="card steps-card">
       <b><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> কাজ কিভাবে করবেন</b>
@@ -229,7 +230,8 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>উপরের SMS App বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
       <div class="step"><div class="n">৩</div><div><b>API পেজ থেকে Secret Key বসান</b><br>API পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান।</div></div>
       <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>বিকাশ/নগদ/রকেট নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
-      <div class="step"><div class="n">৫</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে। মেসেজ ধরার ৫ মিনিটের মধ্যে verify না হলে ওই TrxID আর verify হবে না; App-এ মেসেজের নিচে Remove চাপলেও ওই মেসেজ আর verify হবে না।</div></div>
+      <div class="step"><div class="n">৫</div><div><b>Binance Pay-ও চলবে</b><br>প্রোফাইলে নিজের Binance Pay ID বসালেই কাস্টমার USDT পাঠিয়ে Order ID দিতে পারবে। API Key বসালে অটো যাচাই, না বসালে আপনি নিজে approve করবেন।</div></div>
+      <div class="step"><div class="n">৬</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে। মেসেজ ধরার ৫ মিনিটের মধ্যে verify না হলে ওই TrxID আর verify হবে না; App-এ মেসেজের নিচে Remove চাপলেও ওই মেসেজ আর verify হবে না।</div></div>
     </div>
     <div class="card" id="usageCard"></div>
     <div class="card refer" id="referCard" style="display:none"></div>
@@ -261,7 +263,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <label class="f">পরিমাণ (৳)</label>
       <input id="depAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
       <div class="quick" id="quickAmts"></div>
-      <label class="f">TrxID (পেমেন্টের পর পাওয়া)</label>
+      <label class="f" id="depTrxLabel">TrxID (পেমেন্টের পর পাওয়া)</label>
       <input id="depTrx" placeholder="যেমন 9HX7K2LMNP" style="text-transform:uppercase">
       <div style="height:13px"></div>
       <button class="btn" id="depBtn" onclick="doDeposit()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>ডিপোজিট সাবমিট করুন</button>
@@ -275,11 +277,11 @@ h3.sec .icon,b>.icon{color:#f5a623}
   <section class="view" id="v-api">
     <div class="card paylink">
       <b><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো ডিপোজিট লিংক তৈরি করুন</b>
-      <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে বিকাশ/নগদ/রকেটে টাকা পাঠিয়ে TrxID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
+      <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে বিকাশ/নগদ/রকেট/Binance Pay-তে টাকা পাঠিয়ে TrxID/Order ID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
       <label class="f">পরিমাণ (৳)</label>
       <input id="payAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
       <label class="f">মাধ্যম</label>
-      <div class="methods" id="payMethods"></div>
+      <div class="methods" id="payMethods"></div><div class="mut" id="payMethodHint" style="margin-top:7px"></div>
       <div style="height:12px"></div>
       <button class="btn" id="payLinkBtn" onclick="createPayLink()"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>লিংক তৈরি করুন</button>
       <div id="payLinkOut" style="display:none">
@@ -359,6 +361,31 @@ h3.sec .icon,b>.icon{color:#f5a623}
       <div id="myNumbers" class="mut" style="line-height:1.8">—</div>
       <div class="mut" style="margin-top:8px">নম্বর add/edit/delete শুধু <b>SMS App</b>-এর ভিতরে হবে (প্রোফাইল পেজে)। App-এ নম্বর বসালেই এখানে আর কাস্টমারের পেমেন্ট পেজে নিজে নিজে চলে আসবে।</div>
     </div>
+    <div class="card" id="binanceReviewCard" style="display:none">
+      <b><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Binance পেমেন্ট যাচাই বাকি</b>
+      <div class="mut" style="margin-top:5px">Binance app-এ টাকা এসেছে কিনা দেখে approve করুন। Approve করলেই ব্যালেন্সে টাকা যোগ হবে।</div>
+      <div id="binanceReviewList" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <b><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg> Binance Pay সেটআপ</b>
+      <div class="mut" style="margin-top:5px;line-height:1.7">
+        ১. Binance app খুলে <b>Pay</b> পেজে যান, ওখানে আপনার <b>Pay ID / UID</b> আছে — সেটা নিচে বসান।<br>
+        ২. সেভ করলেই কাস্টমারের পেমেন্ট পেজে Binance অপশন আসবে, সে USDT পাঠিয়ে Order ID দেবে।<br>
+        ৩. API Key না বসালে Order ID এলে আপনি নিজে দেখে approve করবেন। অটো যাচাই চাইলে Binance থেকে <b>read-only</b> API Key + Secret বসান (টাকা তোলার অনুমতি দেবেন না)।</div>
+      <label class="f">আমার Binance Pay ID / UID</label>
+      <input id="setBinanceId" placeholder="যেমন 123456789" autocomplete="off">
+      <label class="f">USDT rate (1 USDT = কত টাকা, খালি রাখলে এডমিনের rate)</label>
+      <input id="setBinanceRate" type="number" inputmode="decimal" placeholder="যেমন 120">
+      <label class="f">Binance API Key (ঐচ্ছিক, অটো যাচাইয়ের জন্য)</label>
+      <input id="setBinanceKey" placeholder="read-only API Key" autocomplete="off">
+      <label class="f">Binance API Secret (ঐচ্ছিক)</label>
+      <input id="setBinanceSecret" type="password" placeholder="API Secret" autocomplete="off">
+      <div class="mut" id="binanceApiState" style="margin-top:7px"></div>
+      <div style="height:11px"></div>
+      <button class="btn" onclick="saveSettings()"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Binance সেভ করুন</button>
+      <div style="height:8px"></div>
+      <button class="btn small red" id="binanceApiClear" style="display:none" onclick="clearBinanceApi()"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>API Key মুছে ফেলুন</button>
+    </div>
     <div class="card" id="adminEntry" style="display:none">
       <b><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন</b>
       <div style="height:9px"></div>
@@ -383,13 +410,14 @@ if (tg) { tg.ready(); tg.expand(); }
 const initData = tg ? tg.initData : "";
 const demoUser = new URLSearchParams(location.search).get("demo") || "";
 let state = null, cycle = "month", method = "bkash", adminData = null;
-const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f6921e","ন"], rocket:["রকেট","#8c3494","র"]};
+const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f6921e","ন"], rocket:["রকেট","#8c3494","র"], binance:["Binance","#f0b90b","B"]};
 const $ = id => document.getElementById(id);
 const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
 function brandLogo(m){
   if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
   if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
+  if(m==="binance") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Binance"><rect width="96" height="40" rx="9" fill="#1e2329"/><path d="M20 8l5 5-5 5-5-5zM11 17l5 5-5 5-5-5zM29 17l5 5-5 5-5-5zM20 26l5 5-5 5-5-5zM20 17l5 5-5 5-5-5z" fill="#f0b90b" transform="translate(-2,-3) scale(.92)"/><text x="38" y="27" font-size="14" font-weight="800" fill="#f0b90b" font-family="Arial">Binance</text></svg>`;
   return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Rocket"><rect width="96" height="40" rx="9" fill="#8c3494"/><path d="M20 7c5 5 6 12 3 19l-6 6c-1-8 0-17 3-25z" fill="#fff"/><circle cx="20" cy="17" r="3" fill="#8c3494"/><text x="31" y="27" font-size="15" font-weight="800" fill="#fff" font-family="Arial">rocket</text></svg>`;
 }
 
@@ -438,11 +466,41 @@ function render(){
     : '<div class="empty">এখনো কোনো লেনদেন নেই</div>';
   renderPlans(); renderDeposit(); renderApi();
   $("setBrand").value = u.brand_name || "";
+  $("setBinanceId").value = u.binance_pay_id || "";
+  $("setBinanceRate").value = u.binance_rate || "";
+  $("binanceApiState").innerHTML = u.binance_api_set
+    ? ic('checkc') + " API Key সেট আছে — Binance পেমেন্ট অটো যাচাই হবে। বদলাতে চাইলে নতুন Key/Secret বসিয়ে সেভ করুন।"
+    : ic('info') + " API Key বসানো নেই — Binance Order ID এলে আপনি নিজে approve করবেন।";
+  $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
+  renderBinanceReview();
   const nums = u.numbers || {};
   $("myNumbers").innerHTML = ["bkash","nagad","rocket"].map(m =>
     `<b>${MB[m][0]}:</b> ${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}`).join("<br>");
   $("adminEntry").style.display = u.is_admin ? "block" : "none";
   renderUsage(); renderRefer(); renderJoin();
+}
+function renderBinanceReview(){
+  const list = state.binance_review || [];
+  $("binanceReviewCard").style.display = list.length ? "block" : "none";
+  $("binanceReviewList").innerHTML = list.map(p => `
+    <div class="row"><div class="ic" style="background:#f0b90b33">${ic('diamond')}</div>
+      <div class="main"><b>${tk(p.amount)} · Binance</b>
+      <small>Order ID: ${esc(p.trx_id)} · ${new Date((p.submitted_at||p.created)*1000).toLocaleString("bn-BD")}</small></div>
+      <button class="btn small" onclick="decideBinance('${esc(p.id)}','approve')">${ic('check')}Approve</button>
+      <button class="btn small red" onclick="decideBinance('${esc(p.id)}','reject')">${ic('x')}বাতিল</button>
+    </div>`).join("");
+}
+async function decideBinance(id, action){
+  if (action === "approve" && !confirm("Binance app-এ টাকা এসেছে নিশ্চিত হয়ে approve করুন। ঠিক আছে?")) return;
+  const r = await api("/api/payment/decide", {payment_id:id, action});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
+}
+async function clearBinanceApi(){
+  if (!confirm("Binance API Key মুছে ফেলবেন? তারপর manual approve করতে হবে।")) return;
+  const r = await api("/api/settings/save", {brand_name:$("setBrand").value, binance_api_clear:true});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
 }
 function renderJoin(){
   const j = state.force_join || {};
@@ -518,9 +576,14 @@ function renderDeposit(){
     `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
        ${brandLogo(m)}${MB[m][0]}</button>`).join("");
   if (s[method+"_on"] !== "1") method = Object.keys(MB).find(m => s[m+"_on"]==="1") || "bkash";
+  $("depTrxLabel").textContent = method === "binance"
+    ? "Binance Order ID (পেমেন্টের পর পাওয়া)" : "TrxID (পেমেন্টের পর পাওয়া)";
+  $("depTrx").placeholder = method === "binance" ? "Binance Order ID বসান" : "যেমন 9HX7K2LMNP";
   $("payTo").innerHTML = s[method+"_number"]
-    ? `${ic('phone')} <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`
-    : `${ic('alert')} ${MB[method][0]} নম্বর এখনো সেট করা হয়নি, এডমিনকে জানান।`;
+    ? (method === "binance"
+      ? `${ic('diamond')} <b>Binance Pay ID:</b> <b>${esc(s.binance_number)}</b> — এই ID-তে USDT পাঠান (1 USDT = ৳${esc(s.binance_rate || 120)}), তারপর Order ID নিচে দিন। এডমিন যাচাই করলেই ব্যালেন্স যোগ হবে।`
+      : `${ic('phone')} <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`)
+    : `${ic('alert')} ${MB[method][0]} ${method === "binance" ? "Pay ID" : "নম্বর"} এখনো সেট করা হয়নি, এডমিনকে জানান।`;
   $("quickAmts").innerHTML = [50,100,200,500,1000].map(a =>
     `<button onclick="document.getElementById('depAmount').value=${a}">৳${a}</button>`).join("");
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
@@ -553,6 +616,11 @@ function renderPayMethods(){
   const s2 = state.settings;
   $("payMethods").innerHTML = Object.keys(MB).filter(m=>s2[m+"_on"]==="1").map(m =>
     `<button class="method ${payMethod===m?"sel":""}" onclick="payMethod='${m}';renderPayMethods()">${brandLogo(m)}${MB[m][0]}</button>`).join("");
+  $("payMethodHint").innerHTML = payMethod === "binance"
+    ? (state.user.binance_pay_id
+      ? ic('checkc') + " আপনার Binance Pay ID সেট আছে — কাস্টমার USDT পাঠিয়ে Order ID দেবে।"
+      : ic('alert') + " আগে প্রোফাইলে নিজের Binance Pay ID বসিয়ে সেভ করুন, নাহলে Binance লিংক তৈরি হবে না।")
+    : "";
 }
 async function createPayLink(){
   const amt = $("payAmount").value;
@@ -602,7 +670,10 @@ async function regenKey(){
   const r = await api("/api/brand/regenerate"); toast(r.ok ? r.msg : r.error); if (r.ok) load();
 }
 async function saveSettings(){
-  const r = await api("/api/settings/save", {brand_name:$("setBrand").value});
+  const r = await api("/api/settings/save", {brand_name:$("setBrand").value,
+    binance_pay_id:$("setBinanceId").value, binance_rate:$("setBinanceRate").value,
+    binance_api_key:$("setBinanceKey").value, binance_api_secret:$("setBinanceSecret").value});
+  if (r.ok){ $("setBinanceKey").value = ""; $("setBinanceSecret").value = ""; }
   toast(r.ok ? r.msg : r.error); if (r.ok) load();
 }
 load();

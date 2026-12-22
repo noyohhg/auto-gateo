@@ -18,7 +18,7 @@
         padding:10px 12px;margin-top:12px;font-size:13.5px;font-weight:700;text-align:center;line-height:1.6}
   .card{background:#fff;border-radius:18px;padding:15px;margin-top:12px;box-shadow:0 3px 12px rgba(10,30,80,.07)}
   .card h3{margin:0 0 11px;font-size:15px}
-  .methods{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  .methods{display:grid;grid-template-columns:1fr 1fr;gap:9px}
   .m{border:2px solid #e0e9fa;background:#fbfefc;border-radius:15px;padding:11px 4px 9px;text-align:center;
      cursor:pointer;font-family:inherit;transition:.15s}
   .m .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 5px;color:#fff;font-weight:800;
@@ -26,9 +26,9 @@
   .m b{font-size:13.5px;display:block}
   .m small{font-size:10.5px;color:#6b7a9e}
   .m.sel{border-color:#155eef;background:#e7efff;box-shadow:0 4px 12px rgba(21,94,239,.16)}
-  .bkash .dot{background:#e2136e}.nagad .dot{background:#f6921e}.rocket .dot{background:#8c3494}
+  .bkash .dot{background:#e2136e}.nagad .dot{background:#f6921e}.rocket .dot{background:#8c3494}.binance .dot{background:#f0b90b}
   .blogo{width:88px;max-width:100%;height:37px;display:block;margin:0 auto 5px;border-radius:9px}
-  .m.sel.bkash{border-color:#e2136e;background:#fdf0f6}.m.sel.nagad{border-color:#f6921e;background:#fff7ec}.m.sel.rocket{border-color:#8c3494;background:#faf0fb}
+  .m.sel.bkash{border-color:#e2136e;background:#fdf0f6}.m.sel.nagad{border-color:#f6921e;background:#fff7ec}.m.sel.rocket{border-color:#8c3494;background:#faf0fb}.m.sel.binance{border-color:#f0b90b;background:#fff8e1}
   .numbox{display:flex;align-items:center;gap:9px;background:#f0f5ff;border:1.5px dashed #9fc2f8;
           border-radius:14px;padding:11px 12px;margin-top:12px}
   .numbox .num{flex:1;font-size:20px;font-weight:800;letter-spacing:.5px;word-break:break-all}
@@ -148,7 +148,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
 
     <div class="card">
       <h3>২) টাকা পাঠান</h3>
-      <div class="steps">
+      <div class="steps" id="stepText">
         <b>Send Money</b> করে উপরের নম্বরে ঠিক <b id="stepAmount">৳0</b> পাঠান।<br>
         পাঠানো হলে SMS-এ একটা <b>TrxID</b> আসবে, ওটা নিচে বসান।
       </div>
@@ -156,11 +156,11 @@ h3.sec .icon,b>.icon{color:#f5a623}
 
     <div class="card">
       <h3>৩) TrxID দিয়ে যাচাই করুন</h3>
-      <label class="f" for="trx">TrxID</label>
+      <label class="f" for="trx" id="trxLabel">TrxID</label>
       <input id="trx" placeholder="যেমন: 9HX7K2LMNP" autocomplete="off">
       <button class="pay" id="verifyBtn" onclick="verify()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>পেমেন্ট যাচাই করুন</button>
       <div class="msg" id="msg"></div>
-      <div class="hint">SMS আসতে একটু দেরি হলে ১ মিনিট পর আবার যাচাই চাপ দিন।</div>
+      <div class="hint" id="verifyHint">SMS আসতে একটু দেরি হলে ১ মিনিট পর আবার যাচাই চাপ দিন।</div>
     </div>
 
     <div class="trust">
@@ -185,10 +185,11 @@ h3.sec .icon,b>.icon{color:#f5a623}
 </div>
 
 <script>
-const MB = {bkash:["বিকাশ","বি"], nagad:["নগদ","ন"], rocket:["রকেট","র"]};
+const MB = {bkash:["বিকাশ","বি"], nagad:["নগদ","ন"], rocket:["রকেট","র"], binance:["Binance Pay","B"]};
 function brandLogo(m){
   if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
   if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
+  if(m==="binance") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Binance"><rect width="96" height="40" rx="9" fill="#1e2329"/><path d="M20 8l5 5-5 5-5-5zM11 17l5 5-5 5-5-5zM29 17l5 5-5 5-5-5zM20 26l5 5-5 5-5-5zM20 17l5 5-5 5-5-5z" fill="#f0b90b" transform="translate(-2,-3) scale(.92)"/><text x="38" y="27" font-size="14" font-weight="800" fill="#f0b90b" font-family="Arial">Binance</text></svg>`;
   return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Rocket"><rect width="96" height="40" rx="9" fill="#8c3494"/><path d="M20 7c5 5 6 12 3 19l-6 6c-1-8 0-17 3-25z" fill="#fff"/><circle cx="20" cy="17" r="3" fill="#8c3494"/><text x="31" y="27" font-size="15" font-weight="800" fill="#fff" font-family="Arial">rocket</text></svg>`;
 }
 
@@ -238,7 +239,22 @@ function pick(method){
     el.classList.toggle("sel", el.dataset.m === method));
   const m = info.methods[method] || {};
   $("payNumber").textContent = m.number || "নম্বর বসানো নেই";
-  $("numLabel").textContent = MB[method][0] + " নম্বর (Send Money)";
+  if (method === "binance") {
+    $("numLabel").textContent = "Binance Pay ID (কপি করে Binance app-এ বসান)";
+    $("stepText").innerHTML = "Binance app খুলে <b>Pay</b> পেজে <b>Send</b>-এ যান, উপরের Pay ID বসিয়ে ঠিক <b>" +
+      Number(m.usdt || 0).toFixed(2) + " USDT</b> পাঠান (1 USDT = ৳" + (m.rate || 120) + ")।<br>" +
+      "পাঠানো হলে <b>Order ID</b> আসবে, ওটা নিচে বসান।";
+    $("trxLabel").textContent = "Binance Order ID";
+    $("trx").placeholder = "Binance Order ID বসান";
+    $("verifyHint").textContent = "Order ID দিলে অটো যাচাই হবে, অথবা মালিক দেখে approve করলেই সফল দেখাবে। এই পেজ খোলা রাখুন।";
+  } else {
+    $("numLabel").textContent = MB[method][0] + " নম্বর (Send Money)";
+    $("stepText").innerHTML = "<b>Send Money</b> করে উপরের নম্বরে ঠিক <b>" + taka(info.amount) +
+      "</b> পাঠান।<br>পাঠানো হলে SMS-এ একটা <b>TrxID</b> আসবে, ওটা নিচে বসান।";
+    $("trxLabel").textContent = "TrxID";
+    $("trx").placeholder = "যেমন: 9HX7K2LMNP";
+    $("verifyHint").textContent = "SMS আসতে একটু দেরি হলে ১ মিনিট পর আবার যাচাই চাপ দিন।";
+  }
 }
 async function copyNumber(){
   const num = (info.methods[selected] || {}).number || "";
@@ -253,7 +269,8 @@ async function copyNumber(){
 }
 async function verify(){
   const trx = $("trx").value.trim().toUpperCase();
-  if (trx.length < 6) return showMsg("সঠিক TrxID দিন (SMS-এ যেটা এসেছে)।", "err");
+  if (trx.length < 6) return showMsg(selected === "binance"
+    ? "সঠিক Binance Order ID দিন।" : "সঠিক TrxID দিন (SMS-এ যেটা এসেছে)।", "err");
   const btn = $("verifyBtn");
   btn.disabled = true; btn.innerHTML = ic("clock") + "যাচাই হচ্ছে…";
   try {
@@ -262,7 +279,8 @@ async function verify(){
       body: JSON.stringify({trx_id: trx, method: selected})});
     const d = await r.json();
     if (d.status === "paid") return showSuccess(d.trx_id || trx);
-    showMsg(d.msg || d.error || "এখনো মেলেনি, একটু পর আবার চেষ্টা করুন।", "wait");
+    showMsg(d.msg || d.error || "এখনো মেলেনি, একটু পর আবার চেষ্টা করুন।",
+            (d.status === "used" || d.status === "rejected") ? "err" : "wait");
   } catch(e) {
     showMsg("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।", "err");
   }
@@ -279,6 +297,10 @@ async function load(){
   }
   $("loading").style.display = "none";
   if (info.status === "paid") return showSuccess(info.trx_id);
+  if (info.status === "rejected") {
+    $("loading").innerHTML = ic("ban") + " এই পেমেন্ট বাতিল হয়েছে।<br>মালিকের সঙ্গে যোগাযোগ করুন।";
+    return;
+  }
   $("brand").textContent = info.brand_name || "QuickPay";
   $("amount").textContent = taka(info.amount);
   $("stepAmount").textContent = taka(info.amount);
@@ -287,7 +309,7 @@ async function load(){
   const avail = Object.keys(MB).filter(m => info.methods[m] && info.methods[m].on && info.methods[m].number);
   $("methods").innerHTML = avail.map(m =>
     `<button class="m ${m}" data-m="${m}" onclick="pick('${m}')">
-       ${brandLogo(m)}<b>${MB[m][0]}</b><small>Send Money</small>
+       ${brandLogo(m)}<b>${MB[m][0]}</b><small>${m === "binance" ? "USDT পাঠান" : "Send Money"}</small>
      </button>`).join("") || "<div class='hint'>কোনো পেমেন্ট মাধ্যম চালু নেই।</div>";
   if (avail.length) pick(avail.includes(info.method) ? info.method : avail[0]);
   if (!info.demo && info.cancel_url && /^https:\/\//.test(info.cancel_url)) {
@@ -295,6 +317,7 @@ async function load(){
     $("cancelLink").style.display = "inline-block";
   }
   $("main").style.display = "block";
+  if (info.review) showMsg("আপনার Binance Order ID যাচাইয়ের অপেক্ষায় আছে — মালিক approve করলেই এখানে সফল দেখাবে।", "wait");
   // অন্য জায়গা থেকে যাচাই হয়ে গেলে নিজে নিজে সফল দেখাবে
   if (!info.demo) setInterval(async () => {
     try {

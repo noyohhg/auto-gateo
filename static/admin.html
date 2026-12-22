@@ -284,7 +284,7 @@ if (tg) { tg.ready(); tg.expand(); }
 let initData = (tg && tg.initData) || sessionStorage.getItem("initData") || "";
 if (initData) sessionStorage.setItem("initData", initData);
 const demoUser = new URLSearchParams(location.search).get("demo") || "";
-const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"]};
+const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"], binance:["Binance Pay","#f0b90b"]};
 const $ = id => document.getElementById(id);
 const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
@@ -563,14 +563,22 @@ async function deleteDep(id){
 async function loadPays(){
   const r = await api("/api/admin/payments");
   if (!r.ok) return;
-  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', paid:'<span class="pill">পেইড</span>'};
+  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', paid:'<span class="pill">পেইড</span>', rejected:'<span class="pill bad">বাতিল</span>'};
   $("payList").innerHTML = r.payments.length ? r.payments.map(p => `
     <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">${ic('receipt')}</div>
       <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
       <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
-      ${st[p.status] || ""}
+      ${p.status==="pending" && p.review
+        ? `<button class="btn small icon-only" onclick="decidePay('${esc(p.id)}','approve')" aria-label="Binance অনুমোদন" title="Binance অনুমোদন">${ic('check')}</button>
+           <button class="btn small red icon-only" onclick="decidePay('${esc(p.id)}','reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>`
+        : st[p.status] || ""}
       <button class="btn small red icon-only" onclick="deletePay('${esc(p.id)}')" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">পেমেন্ট নেই</div>';
+}
+async function decidePay(id, action){
+  const r = await api("/api/admin/payment/decide", {payment_id:id, action});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok){ loadPays(); refreshDash(); }
 }
 async function deletePay(id){
   if (!confirm("এই পেমেন্ট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
@@ -607,6 +615,11 @@ function renderSettings(){
     inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা") +
     inp("bkash_number","বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number","নগদ নম্বর") +
     inp("rocket_number","রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
+    '<h3 class="sec">' + ic('diamond') + ' Binance Pay</h3>' +
+    inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
+    inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
+    '<div class="mut" style="margin-top:5px">চালু থাকলে মেম্বাররা নিজের Binance Pay ID বসিয়ে কাস্টমারের কাছ থেকে USDT নিতে পারবে। API Key বসালে অটো যাচাই, না বসালে মালিক নিজে approve করবে।</div>' +
+    sw("binance_on","Binance Pay চালু") +
     inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখলেই App mini bot/chat থেকে যাবে") +
     '<h3 class="sec">' + ic('signal') + ' লাইভ চ্যানেল</h3>' +
     inp("live_channel","লাইভ চ্যানেল (@username বা -100… ID)","text","@mychannel") +
@@ -630,9 +643,9 @@ function renderSettings(){
 async function saveSettings(){
   const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number",
     "min_deposit","sms_app_url","live_channel","force_channel","force_channel_link",
-    "referral_percent","bot_username"];
+    "referral_percent","bot_username","binance_number","binance_rate"];
   const sws = ["autopay_on","registration_on","maintenance","bkash_on","nagad_on","rocket_on",
-    "live_channel_on","force_join_on","referral_on"];
+    "live_channel_on","force_join_on","referral_on","binance_on"];
   const settings = {};
   keys.forEach(k => settings[k] = $("as_"+k).value);
   sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
