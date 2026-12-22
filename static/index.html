@@ -39,6 +39,10 @@ h3.sec{font-size:14px;margin:15px 2px 8px}
 .btn{display:block;width:100%;padding:11px;border-radius:12px;background:linear-gradient(135deg,#2b8cff,#0b3fa8);color:#fff;font-weight:700;font-size:14px;text-align:center}
 .btn:active{transform:scale(.99)}.btn.ghost{background:var(--soft);color:var(--green-d)}
 .btn.small{width:auto;padding:7px 13px;font-size:12.5px;border-radius:10px;display:inline-block}
+.link-row{display:flex;gap:7px;align-items:center}
+.link-row code{flex:1;min-width:0;margin:6px 0}
+.link-row input{flex:1;min-width:0}
+.link-row .btn{flex:none}
 .btn.red{background:linear-gradient(135deg,#f0565b,#d92d20)}
 .btn.appdl{padding:14px;font-size:15.5px;border-radius:14px;background:linear-gradient(135deg,#2b8cff,#1d6fe0);box-shadow:0 7px 18px rgba(29,111,224,.35)}
 .appcard{border:1.5px solid #cfe4fb;background:linear-gradient(180deg,#f2f8ff,#fff)}
@@ -428,9 +432,18 @@ body{padding-bottom:104px}
     </div>
     <div class="card">
       <b><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg> Payment API</b>
-      <label class="f">পেমেন্ট তৈরি (POST)</label><code id="epCreate">—</code>
-      <label class="f">পেমেন্ট যাচাই (POST)</label><code id="epVerify">—</code>
-      <div class="mut">Header-এ <b>BRAND-KEY</b> পাঠান। Create-এ amount + method, Verify-তে payment_id + trx_id। Create-এর উত্তরে <b>pay_url</b> আসবে — ওই লিংক কাস্টমারকে দিলেই সে পেমেন্ট পেজে টাকা পাঠিয়ে TrxID দিয়ে যাচাই করতে পারবে।</div>
+      <label class="f">পেমেন্ট তৈরি লিংক (POST)</label>
+      <div class="link-row"><code id="epCreate">—</code><button class="btn small ghost" onclick="copyText(document.getElementById('epCreate').textContent)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>কপি</button></div>
+      <label class="f">পেমেন্ট যাচাই লিংক (POST)</label>
+      <div class="link-row"><code id="epVerify">—</code><button class="btn small ghost" onclick="copyText(document.getElementById('epVerify').textContent)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>কপি</button></div>
+      <label class="f">Callback / Webhook লিংক (পেমেন্ট সফল হলেই খবর যাবে)</label>
+      <div class="link-row"><input id="callbackUrl" placeholder="https://আপনার-বট-বা-প্যানেলের-লিংক/callback" autocomplete="off"><button class="btn small ghost" onclick="copyText(document.getElementById('callbackUrl').value)"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>কপি</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn small" onclick="saveCallback()"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Callback সেভ করুন</button>
+        <button class="btn small ghost" onclick="testCallback()"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>টেস্ট পাঠান</button>
+      </div>
+      <div class="mut" style="margin-top:8px;line-height:1.7">আপনার বট/panel-এর লিংক বসিয়ে সেভ করুন — পেমেন্ট <b>paid</b> হলেই ওই লিংকে নিজে নিজে POST খবর যাবে (payment_id, amount, method, trx_id, metadata)। খবরটা আসল কিনা যাচাই করতে Header-এ <b>X-QuickPay-Signature</b> থাকবে। চাইলে পেমেন্ট তৈরির সময় আলাদা <b>callback_url</b>ও পাঠাতে পারবেন। লিংক খালি রেখে সেভ করলে callback বন্ধ হয়ে যাবে।</div>
+      <div class="mut" style="margin-top:8px">Header-এ <b>BRAND-KEY</b> পাঠান। Create-এ amount + method, Verify-তে payment_id + trx_id। Create-এর উত্তরে <b>pay_url</b> আসবে — ওই লিংক কাস্টমারকে দিলেই সে পেমেন্ট পেজে টাকা পাঠিয়ে TrxID দিয়ে যাচাই করতে পারবে।</div>
       <div style="height:10px"></div>
       <button class="btn" onclick="window.open((state.public_url||location.origin)+'/pay/demo','_blank')"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>পেমেন্ট পেজ ডেমো দেখুন</button>
     </div>
@@ -843,6 +856,7 @@ function renderApi(){
   const base = state.public_url || location.origin;
   $("epCreate").textContent = base + "/api/payment/create";
   $("epVerify").textContent = base + "/api/payment/verify";
+  $("callbackUrl").value = state.user.callback_url || "";
   $("smsServer").textContent = base;
   $("smsSecret").textContent = state.user.sms_secret || "—";
   renderAppDownload(); renderPayMethods();
@@ -883,7 +897,24 @@ function renderAppDownload(){
   document.querySelectorAll(".app-dl-note").forEach(n =>
     n.textContent = "সর্বশেষ version v" + v + " · বাটনে tap করলেই বটের chat-এ App ফাইল আসবে, ওখান থেকে install করুন।");
 }
-function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("কপি হয়েছে"); }
+function copyText(t){
+  t = String(t || "").trim();
+  if (!t || t === "—"){ toast("আগে লিংক বসান"); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(t);
+  toast("কপি হয়েছে");
+}
+async function saveCallback(){
+  const r = await api("/api/settings/save", {callback_url:$("callbackUrl").value});
+  toast(r.ok ? ($("callbackUrl").value.trim() ? "Callback লিংক সেভ হয়েছে" : "Callback বন্ধ করা হয়েছে") : r.error);
+  if (r.ok){ await load(); go("api"); }
+}
+async function testCallback(){
+  const url = $("callbackUrl").value.trim();
+  if (!url){ toast("আগে Callback লিংক বসান"); return; }
+  toast("টেস্ট খবর পাঠানো হচ্ছে…");
+  const r = await api("/api/callback/test", {callback_url:url});
+  toast(r.ok ? r.msg : r.error);
+}
 async function downloadSmsApp(){
   // Chrome/browser-এ যাবে না — বট নিজেই chat-এ App ফাইল পাঠিয়ে দেবে
   toast("App বটের chat-এ পাঠানো হচ্ছে…");

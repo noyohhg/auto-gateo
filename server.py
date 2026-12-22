@@ -17,10 +17,12 @@ Env:
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
 import secrets
+import socket
 import sqlite3
 import threading
 import time
@@ -226,10 +228,12 @@ def init_db():
         c.execute("ALTER TABLE users ADD COLUMN numbers_json TEXT DEFAULT ''")
     # Binance Pay: মেম্বারের নিজের Pay ID/UID + USDT rate + (ঐচ্ছিক)
     # read-only API key/secret — secret encrypted থাকে, কখনো বাইরে যায় না
+    # callback_url: পেমেন্ট paid হলে মেম্বারের নিজের বট/panel-এ খবর যাবে
     for col, ddl in (("binance_pay_id", "TEXT DEFAULT ''"),
                      ("binance_rate", "REAL DEFAULT 0"),
                      ("binance_api_key", "TEXT DEFAULT ''"),
-                     ("binance_api_secret", "TEXT DEFAULT ''")):
+                     ("binance_api_secret", "TEXT DEFAULT ''"),
+                     ("callback_url", "TEXT DEFAULT ''")):
         if col not in ucols:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
     # payment page থেকে বট/panel-এ ফেরার লিংক (autopay-return: success/cancel URL)
@@ -243,6 +247,12 @@ def init_db():
         c.execute("ALTER TABLE payments ADD COLUMN review INTEGER DEFAULT 0")
     if "submitted_at" not in pcols:
         c.execute("ALTER TABLE payments ADD COLUMN submitted_at INTEGER DEFAULT 0")
+    # প্রতি পেমেন্টের নিজের callback লিংক (create-এ দিলে) + পাঠানো হয়েছে কিনা,
+    # যাতে paid খবর একবারই যায়, fail হলে আবার চেষ্টা হয়
+    if "callback_url" not in pcols:
+        c.execute("ALTER TABLE payments ADD COLUMN callback_url TEXT DEFAULT ''")
+    if "callback_sent" not in pcols:
+        c.execute("ALTER TABLE payments ADD COLUMN callback_sent INTEGER DEFAULT 0")
     scols = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)")}
     if "tg_id" not in scols:
         c.execute("ALTER TABLE sms_trx ADD COLUMN tg_id TEXT DEFAULT ''")
@@ -732,6 +742,149 @@ def settle_payment_paid(c, pay, trx_id, method):
     count_txn(c, pay["tg_id"])
     return True
 
+
+# ------------------------------------------------------------ callback
+# মেম্বার API পেজে নিজের Callback/Webhook লিংক বসালে পেমেন্ট paid
+# হলেই ওই লিংকে POST যাবে — মেম্বারের বট/panel তখন নিজে নিজে
+# কাস্টমারকে সার্ভিস/ব্যালেন্স দিয়ে দিতে পারবে, verify ডাকার অপেক্ষা না।
+CALLBACK_ERR = ("Callback লিংক ঠিক নেই — https:// দিয়ে শুরু হওয়া "
+                "আপনার বট/panel-এর আসল লিংক বসান")
+
+
+def valid_callback_url(v):
+    """ঠিক থাকলে লিংক, খালি হলে '', ভুল হলে None।
+    শুধু https (local test-এ ALLOW_DEMO থাকলে localhost http চলবে),
+    ভিতরের/private ঠিকানায় server কখনো POST পাঠাবে না।"""
+    url = str(v or "").strip()
+    if not url:
+        return ""
+    if len(url) > 500 or any(ch.isspace() for ch in url):
+        return None
+    try:
+        p = urllib.parse.urlparse(url)
+        host = (p.hostname or "").lower()
+        _ = p.port  # ভুল port হলে এখানেই error
+    except Exception:
+        return None
+    if not host or p.username or p.password:
+        return None
+    local = host in ("localhost", "127.0.0.1", "::1")
+    if p.scheme == "http" and ALLOW_DEMO and local:
+        return url
+    if p.scheme != "https" or local or host.endswith(".local"):
+        return None
+    try:
+        ip = ipaddress.ip_address(host)
+        if not ip.is_global:
+            return None
+    except ValueError:
+        pass  # সাধারণ domain নাম
+    return url
+
+
+def _callback_host_public(url):
+    """Domain-টা আসলেই বাইরের ঠিকানায় যায় কিনা (ভিতরের server-এ
+    POST পাঠিয়ে দেওয়া আটকাতে)।"""
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    if ALLOW_DEMO and host in ("localhost", "127.0.0.1", "::1"):
+        return True
+    try:
+        infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+    except Exception:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        try:
+            if not ipaddress.ip_address(info[4][0]).is_global:
+                return False
+        except Exception:
+            return False
+    return True
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def send_callback_http(url, payload, brand_key):
+    """Callback লিংকে POST। ফেরত: (সফল কিনা, HTTP status বা 0)।
+    Header-এ Brand Key দিয়ে বানানো signature যাবে, যাতে মেম্বারের
+    panel যাচাই করতে পারে খবরটা সত্যিই QuickPay থেকে এসেছে।"""
+    if valid_callback_url(url) != url or not _callback_host_public(url):
+        return False, 0
+    body = json.dumps(payload, ensure_ascii=False,
+                      separators=(",", ":")).encode()
+    sig = hmac.new(str(brand_key or "").encode(), body,
+                   hashlib.sha256).hexdigest()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json",
+        "User-Agent": "QuickPay-Callback/1.0",
+        "X-QuickPay-Event": str(payload.get("event", "")),
+        "X-QuickPay-Signature": "sha256=" + sig})
+    try:
+        opener = urllib.request.build_opener(_NoRedirect)
+        with opener.open(req, timeout=8) as r:
+            r.read(4096)
+            return 200 <= r.status < 300, r.status
+    except urllib.error.HTTPError as e:
+        return False, e.code
+    except Exception:
+        return False, 0
+
+
+def dispatch_payment_callback(payment_id):
+    """Paid পেমেন্টের খবর মেম্বারের callback লিংকে একবারই পাঠায়।
+    Fail হলে চিহ্ন তুলে দেয়, যাতে পরের verify-তে আবার চেষ্টা হয়।"""
+    c = db()
+    try:
+        pay = c.execute("SELECT * FROM payments WHERE id=?",
+                        (payment_id,)).fetchone()
+        if not pay or pay["status"] != "paid":
+            return False
+        owner = c.execute("SELECT * FROM users WHERE tg_id=?",
+                          (pay["tg_id"],)).fetchone()
+        url = ((pay["callback_url"] if "callback_url" in pay.keys() else "")
+               or (owner["callback_url"] if owner
+                   and "callback_url" in owner.keys() else "") or "")
+        url = valid_callback_url(url)
+        if not url:
+            return False
+        c.execute("BEGIN IMMEDIATE")
+        cur = c.execute(
+            "UPDATE payments SET callback_sent=1 WHERE id=? "
+            "AND status='paid' AND COALESCE(callback_sent,0)=0", (payment_id,))
+        c.commit()
+        if cur.rowcount != 1:
+            return False  # আগেই পাঠানো হয়েছে
+        try:
+            meta = json.loads(pay["metadata"] or "")
+        except Exception:
+            meta = ""
+        payload = {"event": "payment.paid", "status": "paid",
+                   "payment_id": pay["id"], "amount": money(pay["amount"]),
+                   "method": pay["method"] or "", "trx_id": pay["trx_id"] or "",
+                   "metadata": meta, "created": pay["created"],
+                   "paid_at": pay["paid_at"] or 0}
+        ok, _status = send_callback_http(
+            url, payload, owner["brand_key"] if owner else "")
+        if not ok:
+            c.execute("UPDATE payments SET callback_sent=0 WHERE id=?",
+                      (payment_id,))
+            c.commit()
+        return ok
+    except Exception:
+        return False
+    finally:
+        c.close()
+
+
+def queue_payment_callback(payment_id):
+    """Paid হলেই পিছনে callback পাঠাও — কাস্টমারকে অপেক্ষা করাবে না।"""
+    if payment_id:
+        threading.Thread(target=dispatch_payment_callback,
+                         args=(payment_id,), daemon=True).start()
 
 
 _photo_cache = {}
@@ -1368,6 +1521,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/deposit/create": self.api_deposit,
             "/api/plan/buy": self.api_plan_buy,
             "/api/settings/save": self.api_settings_save,
+            "/api/callback/test": self.api_callback_test,
             "/api/brand/regenerate": self.api_brand_regen,
             "/api/app/send": self.api_app_send,
             "/api/payment/create": self.payment_create,
@@ -1492,6 +1646,8 @@ class Handler(BaseHTTPRequestHandler):
                                      "balance": money(u["balance"]),
                                      "plan": plan_active(u), "plan_expires": u["plan_expires"],
                                      "brand_key": u["brand_key"], "brand_name": u["brand_name"],
+                                     "callback_url": (u["callback_url"]
+                                                      if "callback_url" in u.keys() else "") or "",
                                      "sms_secret": u["sms_secret"],
                                      "bkash": u["bkash"], "nagad": u["nagad"],
                                      "rocket": u["rocket"],
@@ -1670,6 +1826,11 @@ class Handler(BaseHTTPRequestHandler):
             # নম্বর শুধু SMS App থেকে add/edit/delete হয়, member panel থেকে নয় —
             # তাই এখানে brand name আর Binance তথ্য সেভ হয়, নম্বর ছোঁয়া হয় না।
             updates = {"brand_name": str(body.get("brand_name", u["brand_name"]))[:60]}
+            if "callback_url" in body:
+                cb_url = valid_callback_url(body.get("callback_url"))
+                if cb_url is None:
+                    return self.send_json({"ok": False, "error": CALLBACK_ERR})
+                updates["callback_url"] = cb_url
             if "binance_pay_id" in body:
                 pay_id = str(body.get("binance_pay_id") or "").strip()
                 if pay_id and not re.fullmatch(r"[A-Za-z0-9@._+\-]{4,60}", pay_id):
@@ -1710,6 +1871,38 @@ class Handler(BaseHTTPRequestHandler):
                       (*updates.values(), u["tg_id"]))
             c.commit()
             self.send_json({"ok": True, "msg": "সেভ হয়েছে"})
+        finally:
+            c.close()
+
+    def api_callback_test(self, body):
+        """API পেজের 'টেস্ট পাঠান' বাটন: callback লিংকে নমুনা খবর
+        পাঠিয়ে সঙ্গে সঙ্গে বলে দেবে লিংকটা কাজ করছে কিনা।"""
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            raw = body.get("callback_url")
+            if raw is None:
+                raw = u["callback_url"] if "callback_url" in u.keys() else ""
+            url = valid_callback_url(raw)
+            if not url:
+                return self.send_json({"ok": False, "error":
+                    "আগে Callback লিংক বসান — " + CALLBACK_ERR})
+            payload = {"event": "callback.test", "status": "test",
+                       "payment_id": "test", "amount": 0, "method": "",
+                       "trx_id": "", "metadata": {},
+                       "msg": "QuickPay callback টেস্ট — এই খবর পেলে "
+                              "আপনার লিংক ঠিক আছে"}
+            ok, status = send_callback_http(url, payload, u["brand_key"])
+            if ok:
+                return self.send_json({"ok": True, "status_code": status,
+                    "msg": "টেস্ট খবর পৌঁছেছে — Callback লিংক ঠিক আছে"})
+            return self.send_json({"ok": False, "status_code": status,
+                "error": "টেস্ট খবর পৌঁছায়নি"
+                         + (f" (আপনার সার্ভার {status} উত্তর দিয়েছে)"
+                            if status else " — লিংকটা চালু আছে কিনা দেখুন")
+                         + "। লিংক ঠিক করে আবার টেস্ট করুন।"})
         finally:
             c.close()
 
@@ -1764,12 +1957,18 @@ class Handler(BaseHTTPRequestHandler):
                 return v if v.startswith("https://") else ""
             success_url = _ret_url(body.get("success_url"))
             cancel_url = _ret_url(body.get("cancel_url"))
+            # callback: এই পেমেন্টের জন্য আলাদা লিংক দিলে সেটাই, না দিলে
+            # API পেজে সেভ করা মেম্বারের callback লিংকে paid খবর যাবে
+            cb_raw = body.get("callback_url", body.get("webhook_url", ""))
+            cb_url = valid_callback_url(cb_raw)
+            if cb_url is None:
+                return self.send_json({"ok": False, "error": CALLBACK_ERR})
             pid = "pay_" + secrets.token_hex(10)
-            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created,success_url,cancel_url) "
-                      "VALUES(?,?,?,?,?,?,?,?)",
+            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created,success_url,cancel_url,callback_url) "
+                      "VALUES(?,?,?,?,?,?,?,?,?)",
                       (pid, u["tg_id"], amount, method,
                        json.dumps(body.get("metadata", ""), ensure_ascii=False)[:500], now(),
-                       success_url, cancel_url))
+                       success_url, cancel_url, cb_url))
             c.commit()
             if method == "binance":
                 rate = binance_rate_of(c, u)
@@ -1778,12 +1977,14 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True, "payment_id": pid, "amount": amount,
                     "method": method, "pay_to": u["binance_pay_id"],
                     "usdt_amount": usdt, "usdt_rate": rate, "status": "pending",
+                    "callback_url": cb_url or (u["callback_url"] if "callback_url" in u.keys() else "") or "",
                     "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
                     "msg": f"Binance Pay ID-তে {usdt:.2f} USDT পাঠিয়ে Order ID "
                            f"দিয়ে verify করুন"})
             number = u[method] or setting(c, method + "_number")
             self.send_json({"ok": True, "payment_id": pid, "amount": amount, "method": method,
                             "pay_to": number, "status": "pending",
+                            "callback_url": cb_url or (u["callback_url"] if "callback_url" in u.keys() else "") or "",
                             "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
                             "msg": f"{METHOD_BN[method]} নম্বরে ৳{amount:.2f} পাঠিয়ে TrxID দিয়ে verify করুন"})
         finally:
@@ -1813,6 +2014,7 @@ class Handler(BaseHTTPRequestHandler):
                 settle_payment_paid(c, fresh, order_id, "binance")
             c.commit()
             if done or fresh["status"] == "paid":
+                queue_payment_callback(pay["id"])
                 live_notify(c, f"Binance পেমেন্ট অটো যাচাই হয়েছে\n"
                                f"{user_label(owner)}\n৳{money(pay['amount']):.2f}")
                 return "paid", "Binance পেমেন্ট যাচাই হয়েছে"
@@ -1858,6 +2060,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(meta, dict):
                 meta = {}
             if pay["status"] == "paid":
+                queue_payment_callback(pid)
                 return self.send_json({"ok": True, "status": "paid", "amount": money(pay["amount"]),
                                        "trx_id": pay["trx_id"], "metadata": meta})
             if pay["status"] == "rejected":
@@ -1890,6 +2093,7 @@ class Handler(BaseHTTPRequestHandler):
                                "পেমেন্ট কালেকশন", trx)
                         count_txn(c, u["tg_id"])
                     c.commit()
+                    queue_payment_callback(pid)
                     live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(u)}"
                                    f"\n৳{money(pay['amount']):.2f}")
                     return self.send_json({"ok": True, "status": "paid",
@@ -1970,6 +2174,7 @@ class Handler(BaseHTTPRequestHandler):
             if not pay:
                 return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"}, 404)
             if pay["status"] == "paid":
+                queue_payment_callback(pid)
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]),
                                        "trx_id": pay["trx_id"]})
@@ -2004,6 +2209,7 @@ class Handler(BaseHTTPRequestHandler):
                            "পেমেন্ট কালেকশন", trx)
                     count_txn(c, pay["tg_id"])
                 c.commit()
+                queue_payment_callback(pid)
                 live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner)}"
                                f"\n৳{money(pay['amount']):.2f}")
                 return self.send_json({"ok": True, "status": "paid",
@@ -2120,6 +2326,7 @@ class Handler(BaseHTTPRequestHandler):
                 expires_at = sms_expires_at(row)
             blocked = sms_blocked_reason(c, trx, owner)
             matched = []
+            matched_pid = ""
             dep = c.execute("SELECT * FROM deposits WHERE trx_id=? AND status='pending'",
                             (trx,)).fetchone()
             if dep and (not owner or str(dep["tg_id"]) == str(owner)) \
@@ -2146,7 +2353,10 @@ class Handler(BaseHTTPRequestHandler):
                                "পেমেন্ট কালেকশন", trx)
                         count_txn(c, owner)
                         matched.append("payment")
+                        matched_pid = pay["id"]
             c.commit()
+            if matched_pid:
+                queue_payment_callback(matched_pid)
             if "payment" in matched:
                 live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner_row)}"
                                f"\n৳{amount:.2f}")

@@ -111,6 +111,101 @@ try:
     assert code == 401, (code, r)
     print("✅ Payment API create/verify + double credit বন্ধ")
 
+    # Callback/Webhook: API পেজে লিংক সেভ + টেস্ট + paid হলে খবর একবারই
+    import threading as _th
+    from http.server import BaseHTTPRequestHandler as _BH, HTTPServer as _HS
+    _, _me_cb = call("/api/me", headers=demo(224))
+    brand_cb = _me_cb["user"]["brand_key"]
+    cb_hits = []
+    class _Cb(_BH):
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            cb_hits.append((self.path, dict(self.headers),
+                            json.loads(self.rfile.read(n).decode() or "{}")))
+            self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+        def log_message(self, *a):
+            pass
+    _cb_srv = _HS(("127.0.0.1", 18101), _Cb)
+    _th.Thread(target=_cb_srv.serve_forever, daemon=True).start()
+    # ভুল লিংক সেভ হবে না (http / ভিতরের ঠিকানা)
+    for bad in ("http://example.com/cb", "https://127.0.0.1/cb",
+                "https://localhost/cb", "example.com/cb"):
+        code, r = call("/api/settings/save", {"callback_url": bad}, demo(224))
+        assert not r["ok"], (bad, r)
+    code, r = call("/api/settings/save",
+                   {"callback_url": "http://127.0.0.1:18101/cb"}, demo(224))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(224))
+    assert me["user"]["callback_url"] == "http://127.0.0.1:18101/cb", me["user"]
+    # টেস্ট বাটন: নমুনা খবর + signature header যাবে
+    code, r = call("/api/callback/test", {}, demo(224))
+    assert r["ok"], r
+    assert cb_hits and cb_hits[-1][2]["event"] == "callback.test", cb_hits
+    assert cb_hits[-1][1].get("X-Quickpay-Signature", "").startswith("sha256="), cb_hits[-1][1]
+    # paid হলেই callback, আবার verify-তে দ্বিতীয়বার না
+    code, r = call("/api/payment/create",
+                   {"amount": 33, "method": "bkash",
+                    "metadata": {"dep": "cb1"}}, {"BRAND-KEY": brand_cb})
+    assert r["ok"] and r["callback_url"] == "http://127.0.0.1:18101/cb", r
+    pid_cb = r["payment_id"]
+    call("/api/sms", {"trx_id": "TRXCB00001", "amount": 33, "method": "bkash"},
+         {"X-SMS-Secret": sms_secret})
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pid_cb, "trx_id": "TRXCB00001"},
+                   {"BRAND-KEY": brand_cb})
+    assert r["status"] == "paid", r
+    for _ in range(50):
+        if any(h[2].get("payment_id") == pid_cb for h in cb_hits):
+            break
+        time.sleep(0.1)
+    paid_hits = [h for h in cb_hits if h[2].get("payment_id") == pid_cb]
+    assert len(paid_hits) == 1, cb_hits
+    assert paid_hits[0][2]["event"] == "payment.paid", paid_hits
+    assert paid_hits[0][2]["amount"] == 33, paid_hits
+    assert paid_hits[0][2]["trx_id"] == "TRXCB00001", paid_hits
+    assert paid_hits[0][2]["metadata"] == {"dep": "cb1"}, paid_hits
+    call("/api/payment/verify", {"payment_id": pid_cb, "trx_id": "TRXCB00001"},
+         {"BRAND-KEY": brand_cb})
+    time.sleep(0.6)
+    assert len([h for h in cb_hits if h[2].get("payment_id") == pid_cb]) == 1, cb_hits
+    # create-এ আলাদা callback_url দিলে ওই লিংকেই যাবে
+    code, r = call("/api/payment/create",
+                   {"amount": 34, "method": "bkash",
+                    "callback_url": "http://127.0.0.1:18101/cb2"},
+                   {"BRAND-KEY": brand_cb})
+    assert r["ok"], r
+    pid_cb2 = r["payment_id"]
+    call("/api/sms", {"trx_id": "TRXCB00002", "amount": 34, "method": "bkash"},
+         {"X-SMS-Secret": sms_secret})
+    code, r = call("/api/payment/verify",
+                   {"payment_id": pid_cb2, "trx_id": "TRXCB00002"},
+                   {"BRAND-KEY": brand_cb})
+    assert r["status"] == "paid", r
+    for _ in range(50):
+        if any(h[0] == "/cb2" for h in cb_hits):
+            break
+        time.sleep(0.1)
+    assert any(h[0] == "/cb2" and h[2].get("payment_id") == pid_cb2
+               for h in cb_hits), cb_hits
+    # ভুল callback দিয়ে create বন্ধ, খালি সেভে callback বন্ধ
+    code, r = call("/api/payment/create",
+                   {"amount": 35, "callback_url": "https://10.0.0.1/cb"},
+                   {"BRAND-KEY": brand_cb})
+    assert not r["ok"], r
+    call("/api/settings/save", {"callback_url": ""}, demo(224))
+    _, me = call("/api/me", headers=demo(224))
+    assert me["user"]["callback_url"] == "", me["user"]
+    _cb_srv.shutdown()
+    # API পেজে callback ঘর + প্রতিটা লিংকের পাশে copy বাটন
+    _html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "static", "index.html"), encoding="utf-8").read()
+    for _needle in ('id="callbackUrl"', "saveCallback()", "testCallback()",
+                    "copyText(document.getElementById('epCreate').textContent)",
+                    "copyText(document.getElementById('epVerify').textContent)",
+                    "copyText(document.getElementById('callbackUrl').value)"):
+        assert _needle in _html, _needle
+    print("✅ Callback লিংক সেভ/টেস্ট/paid খবর একবারই + copy বাটন")
+
     # App থেকে নম্বর sync: একাধিক নম্বর, প্রথমটা payment page-এর, ভুল secret বন্ধ
     _, me = call("/api/me", headers=demo(222))
     member_secret = me["user"]["sms_secret"]
