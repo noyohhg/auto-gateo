@@ -625,7 +625,7 @@ def handle_update(upd):
                     [{"text": "🎁 রেফার লিংক", "callback_data": "my_refer"}],
                 ]} if PUBLIC_URL else None
                 tg_api("sendMessage", {"chat_id": chat,
-                       "text": f"✅ ধন্যবাদ! ⚡ {site}-তে স্বাগতম।",
+                       "text": f"✅ ধন্যবাদ!\n⚡ {site}-তে স্বাগতম।\n━━━━━━━━━━━━\n🚀 অ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
                        **({"reply_markup": kb} if kb else {})})
             return
         if cb.get("data") == "my_refer" and chat:
@@ -639,7 +639,7 @@ def handle_update(upd):
                 c.close()
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
             tg_api("sendMessage", {"chat_id": chat, "text":
-                   "🎁 আপনার রেফার লিংক:\n" + (link or "লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
+                   "🎁 আপনার রেফার লিংক\n━━━━━━━━━━━━\n" + (link or "লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
                    + f"\n\nবন্ধু এই লিংকে এসে প্ল্যান কিনলে আপনি {pct}% বোনাস পাবেন।"})
             return
         if cb.get("data") == "send_app" and chat:
@@ -670,7 +670,7 @@ def handle_update(upd):
                     rows.append([{"text": "📢 চ্যানেলে জয়েন করুন", "url": st["link"]}])
                 rows.append([{"text": "✅ জয়েন করেছি", "callback_data": "check_join"}])
                 tg_api("sendMessage", {"chat_id": chat,
-                       "text": f"⚡ {site}\n\n📢 আগে আমাদের চ্যানেলে জয়েন করুন, "
+                       "text": f"⚡ {site}\n━━━━━━━━━━━━\n📢 আগে আমাদের চ্যানেলে জয়েন করুন, "
                                "তারপর বট ব্যবহার করতে পারবেন।",
                        "reply_markup": {"inline_keyboard": rows}})
                 return
@@ -680,14 +680,20 @@ def handle_update(upd):
                 [{"text": "🎁 রেফার লিংক", "callback_data": "my_refer"}],
             ]} if PUBLIC_URL else None
             tg_api("sendMessage", {"chat_id": chat,
-                                   "text": f"⚡ {site}\n\n{welcome}",
+                                   "text": f"⚡ {site}\n━━━━━━━━━━━━\n{welcome}\n\n"
+                                   "🚀 মেম্বার কিভাবে শুরু করবেন:\n"
+                                   "১) অ্যাপ খুলুন — অ্যাকাউন্ট নিজে তৈরি, ফ্রি প্ল্যান চালু\n"
+                                   "২) 📱 SMS App নিন বাটনে App নামিয়ে install করুন\n"
+                                   "৩) অ্যাপের API পেজ থেকে Secret Key App-এ বসান\n"
+                                   "৪) App-এ বিকাশ/নগদ/রকেট নম্বর যোগ করুন\n"
+                                   "৫) ⚡ অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন",
                                    **({"reply_markup": kb} if kb else {})})
         elif cmd == "/admin":
             if is_admin(frm.get("id")):
                 kb = {"inline_keyboard": [[
                     {"text": "👑 এডমিন প্যানেল খুলুন",
                      "web_app": {"url": PUBLIC_URL + "/admin"}}]]} if PUBLIC_URL else None
-                tg_api("sendMessage", {"chat_id": chat, "text": "👑 এডমিন প্যানেল",
+                tg_api("sendMessage", {"chat_id": chat, "text": "👑 এডমিন প্যানেল\n━━━━━━━━━━━━\nসব কন্ট্রোল এক জায়গায় — ইউজার, প্ল্যান, ডিপোজিট, সেটিংস।",
                                        **({"reply_markup": kb} if kb else {})})
             else:
                 tg_api("sendMessage", {"chat_id": chat,
@@ -699,7 +705,7 @@ def handle_update(upd):
         elif cmd == "/balance":
             u = get_or_create_user(c, frm)
             bal = money(u["balance"]) if u else 0
-            tg_api("sendMessage", {"chat_id": chat, "text": f"💰 আপনার ব্যালেন্স: ৳{bal:.2f}"})
+            tg_api("sendMessage", {"chat_id": chat, "text": f"💰 আপনার ব্যালেন্স\n━━━━━━━━━━━━\n৳{bal:.2f}"})
     finally:
         c.close()
 

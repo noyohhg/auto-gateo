@@ -26,6 +26,8 @@
   .m small{font-size:10.5px;color:#7b8a80}
   .m.sel{border-color:#0a8a4a;background:#e9f9f0;box-shadow:0 4px 12px rgba(10,138,74,.16)}
   .bkash .dot{background:#e2136e}.nagad .dot{background:#f6921e}.rocket .dot{background:#8c3494}
+  .blogo{width:88px;max-width:100%;height:37px;display:block;margin:0 auto 5px;border-radius:9px}
+  .m.sel.bkash{border-color:#e2136e;background:#fdf0f6}.m.sel.nagad{border-color:#f6921e;background:#fff7ec}.m.sel.rocket{border-color:#8c3494;background:#faf0fb}
   .numbox{display:flex;align-items:center;gap:9px;background:#f2faf5;border:1.5px dashed #9fd8b8;
           border-radius:14px;padding:11px 12px;margin-top:12px}
   .numbox .num{flex:1;font-size:20px;font-weight:800;letter-spacing:.5px;word-break:break-all}
@@ -66,7 +68,7 @@
 
   <div id="main" style="display:none">
     <div class="hero">
-      <div style="width:52px;height:52px;margin:0 auto 8px;border-radius:15px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".55" stop-color="#0a9d4d"/><stop offset="1" stop-color="#056b33"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgc)"/><circle cx="24" cy="24" r="15.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4"/><path d="M27.5 9 15 26.5h7.2L19.8 39 33 21h-7.4z" fill="#fff"/><circle cx="36.5" cy="11.5" r="4.6" fill="#ffd23e"/><text x="36.5" y="15" font-size="8" font-weight="800" text-anchor="middle" fill="#7a5200">৳</text></svg></div>
+      <div style="width:56px;height:56px;margin:0 auto 8px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
     <div class="brand" id="brand">AutoPay BD</div>
       <div class="amt" id="amount">৳0</div>
       <div class="sub">নিচের যেকোনো মাধ্যমে পেমেন্ট করুন</div>
@@ -119,6 +121,12 @@
 
 <script>
 const MB = {bkash:["বিকাশ","বি"], nagad:["নগদ","ন"], rocket:["রকেট","র"]};
+function brandLogo(m){
+  if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
+  if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
+  return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Rocket"><rect width="96" height="40" rx="9" fill="#8c3494"/><path d="M20 7c5 5 6 12 3 19l-6 6c-1-8 0-17 3-25z" fill="#fff"/><circle cx="20" cy="17" r="3" fill="#8c3494"/><text x="31" y="27" font-size="15" font-weight="800" fill="#fff" font-family="Arial">rocket</text></svg>`;
+}
+
 const pid = location.pathname.split("/").filter(Boolean).pop() || "demo";
 let info = null, selected = "";
 
@@ -212,7 +220,7 @@ async function load(){
   const avail = Object.keys(MB).filter(m => info.methods[m] && info.methods[m].on && info.methods[m].number);
   $("methods").innerHTML = avail.map(m =>
     `<button class="m ${m}" data-m="${m}" onclick="pick('${m}')">
-       <span class="dot">${MB[m][1]}</span><b>${MB[m][0]}</b><small>Send Money</small>
+       ${brandLogo(m)}<b>${MB[m][0]}</b><small>Send Money</small>
      </button>`).join("") || "<div class='hint'>কোনো পেমেন্ট মাধ্যম চালু নেই।</div>";
   if (avail.length) pick(avail.includes(info.method) ? info.method : avail[0]);
   if (!info.demo && info.cancel_url && /^https:\/\//.test(info.cancel_url)) {

@@ -86,12 +86,24 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
 .plan .meta span{font-size:11px;font-weight:700;background:var(--soft);color:var(--green-d);padding:3px 9px;border-radius:99px}
 .refer{background:linear-gradient(135deg,#fff7e0,#fff);border:1.5px solid #ffe1a1}
 .join-gate{text-align:center;padding:22px 15px}.join-gate .big{font-size:42px}
+.blogo{width:82px;height:34px;display:block;margin:0 auto 5px;border-radius:9px}
+.blogo.mini{width:46px;height:19px;margin:0}
+.method{padding:9px 3px}.method .dot{display:none}
+.steps-card{border:1.5px solid #bfe8cf;background:linear-gradient(180deg,#f0fbf4,#fff)}
+.step{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step .n{width:26px;height:26px;flex:none;border-radius:50%;background:linear-gradient(135deg,#12c25e,#067a3a);color:#fff;font-weight:800;display:grid;place-items:center;font-size:13px}
+.step b{font-size:13px}.step div{font-size:12.5px;color:var(--muted);line-height:1.55}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:11px}
+.qa button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 2px;font-size:11px;font-weight:700;box-shadow:var(--shadow)}
+.qa button span{display:block;font-size:19px;margin-bottom:3px}
+.paylink{border:1.5px solid #ffd9a1;background:linear-gradient(180deg,#fffaf0,#fff)}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".55" stop-color="#0a9d4d"/><stop offset="1" stop-color="#056b33"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lga)"/><circle cx="24" cy="24" r="15.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4"/><path d="M27.5 9 15 26.5h7.2L19.8 39 33 21h-7.4z" fill="#fff"/><circle cx="36.5" cy="11.5" r="4.6" fill="#ffd23e"/><text x="36.5" y="15" font-size="8" font-weight="800" text-anchor="middle" fill="#7a5200">৳</text></svg></div>
+    <div class="logo"><svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="AutoPay logo"><defs><linearGradient id="lgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d24"/><stop offset=".55" stop-color="#067a3a"/><stop offset="1" stop-color="#12c25e"/></linearGradient><linearGradient id="lgy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lgx)"/><circle cx="24" cy="24" r="16" fill="none" stroke="url(#lgy)" stroke-width="2.6"/><path d="M27.8 8.5 14.5 27h7.6l-2.3 12.5L33.5 21h-7.8z" fill="url(#lgy)"/></svg></div>
     <div class="brand"><span id="siteName">AutoPay BD</span><small id="userLine">লোড হচ্ছে…</small></div>
     <span class="chip" id="planChip">FREE</span>
   </div>
@@ -127,6 +139,21 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
     </div>
     <button class="btn" onclick="go('deposit')">➕ ডিপোজিট করুন</button>
     <div style="height:11px"></div>
+    <div class="qa">
+      <button onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span>⚡</span>অটো ডিপোজিট</button>
+      <button onclick="downloadSmsApp()"><span>📱</span>SMS App</button>
+      <button onclick="go('api')"><span>🔑</span>API / Key</button>
+      <button onclick="go('plan')"><span>👑</span>প্ল্যান</button>
+    </div>
+    <div class="card steps-card">
+      <b>🚀 মেম্বার কিভাবে শুরু করবেন</b>
+      <div style="height:6px"></div>
+      <div class="step"><div class="n">১</div><div><b>বটে ঢুকলেই অ্যাকাউন্ট তৈরি</b><br>আলাদা রেজিস্ট্রেশন লাগবে না, ফ্রি প্ল্যান নিজে চালু হয়ে গেছে।</div></div>
+      <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>নিচের নীল বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
+      <div class="step"><div class="n">৩</div><div><b>API পেজ থেকে Secret Key বসান</b><br>API পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান।</div></div>
+      <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>বিকাশ/নগদ/রকেট নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
+      <div class="step"><div class="n">৫</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে।</div></div>
+    </div>
     <div class="card" id="usageCard"></div>
     <div class="card refer" id="referCard" style="display:none"></div>
     <div class="card appcard">
@@ -169,6 +196,24 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
 
   <!-- API -->
   <section class="view" id="v-api">
+    <div class="card paylink">
+      <b>⚡ অটো ডিপোজিট লিংক তৈরি করুন</b>
+      <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে বিকাশ/নগদ/রকেটে টাকা পাঠিয়ে TrxID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
+      <label class="f">পরিমাণ (৳)</label>
+      <input id="payAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
+      <label class="f">মাধ্যম</label>
+      <div class="methods" id="payMethods"></div>
+      <div style="height:12px"></div>
+      <button class="btn" id="payLinkBtn" onclick="createPayLink()">⚡ লিংক তৈরি করুন</button>
+      <div id="payLinkOut" style="display:none">
+        <label class="f">আপনার পেমেন্ট লিংক</label>
+        <code id="payLinkUrl">—</code>
+        <div style="display:flex;gap:8px">
+          <button class="btn small" onclick="copyText(document.getElementById('payLinkUrl').textContent)">📋 লিংক কপি</button>
+          <button class="btn small ghost" onclick="openPayLink()">👀 পেজ দেখুন</button>
+        </div>
+      </div>
+    </div>
     <div class="card">
       <b>🔑 Brand Key</b>
       <code id="brandKey">—</code>
@@ -245,6 +290,13 @@ const demoUser = new URLSearchParams(location.search).get("demo") || "";
 let state = null, cycle = "month", method = "bkash", adminData = null;
 const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f6921e","ন"], rocket:["রকেট","#8c3494","র"]};
 const $ = id => document.getElementById(id);
+function brandLogo(m){
+  if(m==="bkash") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="bKash"><rect width="96" height="40" rx="9" fill="#e2136e"/><path d="M13 27c7-1 13-6 16-14-5 4-9 5-13 5 4-3 6-7 7-11-6 5-10 12-10 20z" fill="#fff"/><circle cx="27" cy="12" r="2.6" fill="#fff"/><text x="34" y="27" font-size="16" font-weight="800" fill="#fff" font-family="Arial">bKash</text></svg>`;
+  if(m==="nagad") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Nagad"><rect width="96" height="40" rx="9" fill="#f6921e"/><circle cx="19" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="52 18" stroke-linecap="round"/><text x="35" y="27" font-size="16" font-weight="800" fill="#fff">নগদ</text></svg>`;
+  return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Rocket"><rect width="96" height="40" rx="9" fill="#8c3494"/><path d="M20 7c5 5 6 12 3 19l-6 6c-1-8 0-17 3-25z" fill="#fff"/><circle cx="20" cy="17" r="3" fill="#8c3494"/><text x="31" y="27" font-size="15" font-weight="800" fill="#fff" font-family="Arial">rocket</text></svg>`;
+}
+
+let payMethod="bkash", lastPayUrl="";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tk = n => "৳" + Number(n || 0).toFixed(2);
 function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); }
@@ -364,7 +416,7 @@ function renderDeposit(){
   const s = state.settings;
   $("methods").innerHTML = Object.keys(MB).filter(m => s[m+"_on"]==="1").map(m =>
     `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
-       <div class="dot" style="background:${MB[m][1]}">${MB[m][2]}</div>${MB[m][0]}</button>`).join("");
+       ${brandLogo(m)}${MB[m][0]}</button>`).join("");
   if (s[method+"_on"] !== "1") method = Object.keys(MB).find(m => s[m+"_on"]==="1") || "bkash";
   $("payTo").innerHTML = s[method+"_number"]
     ? `📱 <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`
@@ -395,8 +447,32 @@ function renderApi(){
   $("epVerify").textContent = base + "/api/payment/verify";
   $("smsServer").textContent = base;
   $("smsSecret").textContent = state.user.sms_secret || "—";
-  renderAppDownload();
+  renderAppDownload(); renderPayMethods();
 }
+function renderPayMethods(){
+  const s2 = state.settings;
+  $("payMethods").innerHTML = Object.keys(MB).filter(m=>s2[m+"_on"]==="1").map(m =>
+    `<button class="method ${payMethod===m?"sel":""}" onclick="payMethod='${m}';renderPayMethods()">${brandLogo(m)}${MB[m][0]}</button>`).join("");
+}
+async function createPayLink(){
+  const amt = $("payAmount").value;
+  if(!amt || Number(amt)<=0){ toast("⚠️ আগে টাকার পরিমাণ দিন"); return; }
+  const btn=$("payLinkBtn"); btn.disabled=true; btn.textContent="⏳ লিংক তৈরি হচ্ছে…";
+  try{
+    const r = await fetch("/api/payment/create",{method:"POST",
+      headers:{"Content-Type":"application/json","BRAND-KEY":state.user.brand_key},
+      body:JSON.stringify({amount:amt, method:payMethod})});
+    const d = await r.json();
+    if(d.ok && d.pay_url){
+      lastPayUrl = d.pay_url.startsWith("/") ? (state.public_url||location.origin)+d.pay_url : d.pay_url;
+      $("payLinkUrl").textContent = lastPayUrl;
+      $("payLinkOut").style.display="block";
+      toast("✅ লিংক তৈরি হয়েছে, কপি করে কাস্টমারকে দিন");
+    } else toast("⚠️ " + (d.error || "লিংক তৈরি হয়নি"));
+  }catch(e){ toast("⚠️ নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন"); }
+  btn.disabled=false; btn.textContent="⚡ লিংক তৈরি করুন";
+}
+function openPayLink(){ if(lastPayUrl) window.open(lastPayUrl,"_blank"); }
 function renderAppDownload(){
   const v = (state && state.app && state.app.version_name) || "3.4";
   document.querySelectorAll(".app-dl-btn").forEach(b =>
