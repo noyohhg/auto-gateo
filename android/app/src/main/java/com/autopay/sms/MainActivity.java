@@ -11,7 +11,12 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.Outline;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -41,22 +46,22 @@ import java.util.Locale;
 
 /**
  * AutoPay SMS — Baniq Pay app-এর মতো নীল design:
- *   🏠 হোম        — logo + সংযুক্ত badge, শুভেচ্ছা card, আজকের ডিপোজিট/
- *                    verify/miss টাকার হিসাব, "পেমেন্টের খবর" list + filter
- *   ➕ মেসেজ যোগ  — manually message যোগ, নিজের মনমতো TrxID তৈরি করে বসানো
- *   ◷ হিস্ট্রি     — সব মেসেজ, সফল/ফেল/অপেক্ষায় filter, মোট হিসাব
- *   👤 প্রোফাইল   — Server URL, Secret Key, বিকাশ/নগদ/রকেট নম্বর, permission
+ *    হোম        — logo + সংযুক্ত badge, শুভেচ্ছা card, আজকের ডিপোজিট/
+ *                    verify/miss টাকার হিসাব, "পেমেন্টের খবর"list + filter
+ *    মেসেজ যোগ  — manually message যোগ, নিজের মনমতো TrxID তৈরি করে বসানো
+ *    হিস্ট্রি     — সব মেসেজ, সফল/ফেল/অপেক্ষায় filter, মোট হিসাব
+ *    প্রোফাইল   — Server URL, Secret Key, বিকাশ/নগদ/রকেট নম্বর, permission
  * নিচে bottom nav, সব লেখা বাংলা, ছোট সাজানো সাদা card।
  */
 public class MainActivity extends Activity {
 
     private static final int REQ_SMS = 10;
-    private static final int BLUE = Color.rgb(29, 64, 232);
-    private static final int BLUE_DARK = Color.rgb(21, 47, 190);
-    private static final int BLUE_SOFT = Color.rgb(224, 231, 255);
+    private static final int BLUE = Color.rgb(22, 163, 74);
+    private static final int BLUE_DARK = Color.rgb(13, 110, 52);
+    private static final int BLUE_SOFT = Color.rgb(220, 245, 228);
     private static final int INK = Color.rgb(17, 24, 39);
     private static final int MUTED = Color.rgb(107, 114, 128);
-    private static final int BG = Color.rgb(238, 242, 251);
+    private static final int BG = Color.rgb(237, 247, 240);
     private static final int GREEN = Color.rgb(22, 163, 74);
     private static final int GREEN_BG = Color.rgb(220, 252, 231);
     private static final int ORANGE = Color.rgb(217, 119, 6);
@@ -82,7 +87,7 @@ public class MainActivity extends Activity {
     private final String[] methods = {"bkash", "nagad", "rocket"};
     private final EditText[] addNumberEts = new EditText[3];
     private EditText manualPasteEt, manualTrxEt, manualAmountEt;
-    private Button chipBkash, chipNagad, chipRocket;
+    private LinearLayout chipBkash, chipNagad, chipRocket;
     private Switch enabledSw;
     private String manualMethod = "bkash";
     private String filter = "all";
@@ -91,7 +96,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(BLUE);
+        getWindow().setStatusBarColor(BLUE_DARK);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -125,7 +130,7 @@ public class MainActivity extends Activity {
             if (on) {
                 askNotificationPermission();
                 InstantService.startIfEnabled(this);
-                toast("⚡ Instant চালু — SMS এলেই সঙ্গে সঙ্গে verify হবে");
+                toast("Instant চালু — SMS এলেই সঙ্গে সঙ্গে verify হবে");
             } else {
                 InstantService.stop(this);
             }
@@ -152,7 +157,7 @@ public class MainActivity extends Activity {
         }
         InstantService.startIfEnabled(this);
         refreshAll();
-        // 🔄 নতুন version থাকলে "আপডেট করুন" popup (session-এ একবার)
+        //  নতুন version থাকলে "আপডেট করুন"popup (session-এ একবার)
         UpdateChecker.check(this, false);
         if (Sender.isEnabled(this) && Sender.pendingCount(this) > 0) {
             new Thread(() -> {
@@ -186,26 +191,34 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(16), dp(14), dp(16), dp(10));
+        head.setPadding(dp(18), dp(18), dp(18), dp(22));
+        GradientDrawable banner = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(20, 160, 74), Color.rgb(10, 105, 48)});
+        float r = dp(28);
+        banner.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+        head.setBackground(banner);
 
-        TextView logo = text("A", 24, Color.WHITE, true);
-        logo.setGravity(Gravity.CENTER);
-        logo.setBackground(rounded(BLUE, 14));
-        logo.setLayoutParams(new LinearLayout.LayoutParams(dp(50), dp(50)));
-        head.addView(logo);
+        LinearLayout logoBox = new LinearLayout(this);
+        logoBox.setGravity(Gravity.CENTER);
+        logoBox.setBackground(rounded(Color.WHITE, 16));
+        logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(54)));
+        logoBox.addView(iconView(R.drawable.ic_bolt, Color.rgb(245, 179, 1), 32));
+        head.addView(logoBox);
 
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.setPadding(dp(12), 0, 0, 0);
+        names.setPadding(dp(13), 0, 0, 0);
         names.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        names.addView(text("AutoPay Pay", 19, INK, true));
+        names.addView(text("AutoPay", 21, Color.WHITE, true));
         String model = Build.MODEL == null ? "" : Build.MODEL.toUpperCase(Locale.ROOT);
-        names.addView(text(model, 12, MUTED, false));
+        names.addView(text("SMS App \u00b7 " + model, 12,
+                Color.rgb(205, 240, 218), false));
         head.addView(names);
 
         connectPill = new Button(this);
-        connectPill.setText("✓ সংযুক্ত");
+        connectPill.setText("সংযুক্ত");
         connectPill.setTextSize(13f);
         connectPill.setTypeface(Typeface.DEFAULT_BOLD);
         connectPill.setAllCaps(false);
@@ -217,29 +230,39 @@ public class MainActivity extends Activity {
 
     // ============================================================ bottom nav
     private View buildBottomNav() {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(14), dp(6), dp(14), dp(14));
+        wrap.setBackgroundColor(BG);
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(Color.WHITE);
-        nav.setPadding(dp(8), dp(8), dp(8), dp(10));
-        nav.addView(navItem("home", "⌂", "হোম"));
-        nav.addView(navItem("add", "＋", "মেসেজ যোগ"));
-        nav.addView(navItem("hist", "◷", "হিস্ট্রি"));
-        nav.addView(navItem("profile", "👤", "প্রোফাইল"));
-        return nav;
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable grad = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(24, 168, 78), Color.rgb(11, 112, 51)});
+        grad.setCornerRadius(dp(30));
+        nav.setBackground(grad);
+        nav.setPadding(dp(8), dp(8), dp(8), dp(8));
+        nav.setElevation(dp(6));
+        nav.addView(navItem("home", R.drawable.ic_home, "হোম"));
+        nav.addView(navItem("add", R.drawable.ic_plus, "মেসেজ যোগ"));
+        nav.addView(navItem("hist", R.drawable.ic_history, "হিস্ট্রি"));
+        nav.addView(navItem("profile", R.drawable.ic_user, "প্রোফাইল"));
+        wrap.addView(nav);
+        return wrap;
     }
 
-    private LinearLayout navItem(String key, String icon, String label) {
+    private LinearLayout navItem(String key, int iconRes, String label) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
         item.setTag(key);
+        item.setPadding(dp(4), dp(6), dp(4), dp(6));
         item.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ic = text(icon, 19, MUTED, true);
-        ic.setGravity(Gravity.CENTER);
-        ic.setPadding(dp(18), dp(3), dp(18), dp(3));
+        ImageView ic = iconView(iconRes, Color.WHITE, 23);
         item.addView(ic);
-        TextView lb = text(label, 11.5f, MUTED, true);
+        TextView lb = text(label, 11.5f, Color.WHITE, true);
         lb.setGravity(Gravity.CENTER);
         item.addView(lb);
         item.setOnClickListener(v -> showTab(key));
@@ -255,11 +278,12 @@ public class MainActivity extends Activity {
         profilePage.setVisibility("profile".equals(key) ? View.VISIBLE : View.GONE);
         for (LinearLayout item : navItems) {
             boolean active = key.equals(item.getTag());
-            TextView ic = (TextView) item.getChildAt(0);
+            ImageView ic = (ImageView) item.getChildAt(0);
             TextView lb = (TextView) item.getChildAt(1);
-            ic.setTextColor(active ? BLUE : MUTED);
-            ic.setBackground(active ? rounded(BLUE_SOFT, 16) : null);
-            lb.setTextColor(active ? BLUE : MUTED);
+            ic.setColorFilter(active ? BLUE_DARK : Color.WHITE,
+                    PorterDuff.Mode.SRC_IN);
+            lb.setTextColor(active ? BLUE_DARK : Color.WHITE);
+            item.setBackground(active ? rounded(Color.WHITE, 22) : null);
         }
         refreshAll();
     }
@@ -296,13 +320,15 @@ public class MainActivity extends Activity {
         switchRow.addView(enabledSw);
         greet.addView(switchRow);
         page.addView(greet);
+        page.addView(featureRow());
+        page.addView(logoRow());
 
         // আজকের টাকার হিসাব
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        statDeposit = statCard(stats, "💰 মোট ডিপোজিট", BLUE);
-        statVerifyTaka = statCard(stats, "✅ Verify টাকা", GREEN);
-        statMissTaka = statCard(stats, "🟠 Miss টাকা", ORANGE);
+        statDeposit = statCard(stats, R.drawable.ic_wallet, "মোট ডিপোজিট", BLUE);
+        statVerifyTaka = statCard(stats, R.drawable.ic_check, "Verify টাকা", GREEN);
+        statMissTaka = statCard(stats, R.drawable.ic_alert, "Miss টাকা", ORANGE);
         page.addView(stats);
 
         LinearLayout statusCard = cardBox(18);
@@ -311,20 +337,20 @@ public class MainActivity extends Activity {
         statusCard.addView(statusTv);
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnRow.addView(smallButton("✅ সংযোগ পরীক্ষা", v -> ping()));
-        btnRow.addView(smallButton("🔄 বাকি পাঠান", v -> retry()));
+        btnRow.addView(smallButton("সংযোগ পরীক্ষা", v -> ping()));
+        btnRow.addView(smallButton("বাকি পাঠান", v -> retry()));
         statusCard.addView(btnRow);
         page.addView(statusCard);
 
         // SMS permission না থাকলে বড় সতর্ক card — এক tap-এ permission
         permCard = cardBox(18);
         permCard.setBackground(rounded(RED_BG, 18));
-        TextView permWarn = text("⚠️ SMS permission দেওয়া হয়নি — permission ছাড়া "
+        TextView permWarn = text("SMS permission দেওয়া হয়নি — permission ছাড়া "
                 + "টাকা আসার SMS ধরা যাবে না, অটো verify হবে না।", 13.5f, RED, true);
         permWarn.setLineSpacing(0, 1.3f);
         permCard.addView(permWarn);
-        permCard.addView(bigButton("📩 SMS permission দিন", v -> askSmsPermission()));
-        permCard.addView(smallButton("⚙️ ফোনের Settings থেকে দিন",
+        permCard.addView(bigButton("SMS permission দিন", v -> askSmsPermission()));
+        permCard.addView(smallButton("ফোনের Settings থেকে দিন",
                 v -> showPermissionSteps()));
         page.addView(permCard);
 
@@ -338,7 +364,7 @@ public class MainActivity extends Activity {
         return page;
     }
 
-    private TextView statCard(LinearLayout parent, String label, int color) {
+    private TextView statCard(LinearLayout parent, int iconRes, String label, int color) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
@@ -348,6 +374,12 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(dp(3), dp(4), dp(3), dp(8));
         box.setLayoutParams(lp);
+        LinearLayout iconCircle = new LinearLayout(this);
+        iconCircle.setGravity(Gravity.CENTER);
+        iconCircle.setBackground(rounded(BLUE_SOFT, 20));
+        iconCircle.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
+        iconCircle.addView(iconView(iconRes, color, 20));
+        box.addView(iconCircle);
         TextView num = text("৳০", 16, color, true);
         num.setGravity(Gravity.CENTER);
         num.setSingleLine(true);
@@ -365,7 +397,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(2), 0, dp(8));
         row.addView(filterPill("সব", "all"));
-        row.addView(filterPill("সফল ✓", "verified"));
+        row.addView(filterPill("সফল", "verified"));
         row.addView(filterPill("অপেক্ষায়", "pending"));
         row.addView(filterPill("ফেল", "unverified"));
         return row;
@@ -399,7 +431,7 @@ public class MainActivity extends Activity {
     // ============================================================ মেসেজ যোগ
     private LinearLayout buildAdd() {
         LinearLayout page = page();
-        page.addView(sectionTitle("➕ Manually মেসেজ যোগ করুন"));
+        page.addView(sectionTitle("Manually মেসেজ যোগ করুন"));
         LinearLayout manual = cardBox(20);
         manual.addView(text("SMS আসেনি বা নিজে TrxID বানিয়ে জমা দিতে চাইলে এখানে যোগ করুন। "
                 + "এই TrxID সার্ভারে জমা থাকবে — ওই ID দিয়ে পরে verify হবে।",
@@ -408,9 +440,9 @@ public class MainActivity extends Activity {
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
         chips.setPadding(0, dp(10), 0, dp(2));
-        chipBkash = chip("বিকাশ", BKASH, v -> setManualMethod("bkash"));
-        chipNagad = chip("নগদ", NAGAD, v -> setManualMethod("nagad"));
-        chipRocket = chip("রকেট", ROCKET, v -> setManualMethod("rocket"));
+        chipBkash = chip("bkash", "বিকাশ", BKASH, v -> setManualMethod("bkash"));
+        chipNagad = chip("nagad", "নগদ", NAGAD, v -> setManualMethod("nagad"));
+        chipRocket = chip("rocket", "রকেট", ROCKET, v -> setManualMethod("rocket"));
         chips.addView(chipBkash);
         chips.addView(chipNagad);
         chips.addView(chipRocket);
@@ -420,7 +452,7 @@ public class MainActivity extends Activity {
         manualTrxEt = field("যেমন: ABC123XYZ9",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         manual.addView(manualTrxEt);
-        manual.addView(smallButton("🎲 নিজে TrxID তৈরি করুন", v -> generateTrx()));
+        manual.addView(smallButton("নিজে TrxID তৈরি করুন", v -> generateTrx()));
 
         manual.addView(label("টাকার পরিমাণ (৳)"));
         manualAmountEt = field("যেমন: 100",
@@ -432,31 +464,43 @@ public class MainActivity extends Activity {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         manualPasteEt.setMinLines(2);
         manual.addView(manualPasteEt);
-        manual.addView(smallButton("🔍 SMS থেকে TrxID বের করুন", v -> parsePasted()));
+        manual.addView(smallButton("SMS থেকে TrxID বের করুন", v -> parsePasted()));
 
-        manual.addView(bigButton("📤 যোগ করে সার্ভারে পাঠান", v -> sendManual()));
+        manual.addView(bigButton("যোগ করে সার্ভারে পাঠান", v -> sendManual()));
         page.addView(manual);
         return page;
     }
 
-    private Button chip(String s, int color, View.OnClickListener click) {
-        Button b = new Button(this);
-        b.setText(s);
-        b.setTextSize(13f);
-        b.setAllCaps(false);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
+    /** বিকাশ/নগদ/রকেট আসল logo pic-সহ বেছে নেওয়ার card। */
+    private LinearLayout chip(String method, String s, int color,
+                              View.OnClickListener click) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER);
         b.setTag(color);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
-        lp.setMargins(dp(3), dp(4), dp(3), dp(4));
+        b.setPadding(dp(6), dp(10), dp(6), dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
+        b.addView(logoView(method, 52));
+        TextView lb = text(s, 13, color, true);
+        lb.setGravity(Gravity.CENTER);
+        lb.setPadding(0, dp(6), 0, 0);
+        b.addView(lb);
         b.setOnClickListener(click);
         return b;
     }
 
-    private void styleChip(Button b, boolean active) {
+    private void styleChip(LinearLayout b, boolean active) {
         int color = (Integer) b.getTag();
-        b.setTextColor(active ? Color.WHITE : color);
-        b.setBackground(rounded(active ? color : Color.WHITE, 20));
+        GradientDrawable bg = rounded(active
+                ? Color.argb(28, Color.red(color), Color.green(color),
+                        Color.blue(color))
+                : Color.WHITE, 18);
+        bg.setStroke(dp(active ? 2 : 1), active ? color
+                : Color.rgb(219, 231, 221));
+        b.setBackground(bg);
     }
 
     private void setManualMethod(String method) {
@@ -475,13 +519,13 @@ public class MainActivity extends Activity {
             sb.append(chars.charAt(rnd.nextInt(chars.length())));
         }
         manualTrxEt.setText(sb.toString());
-        toast("🎲 TrxID তৈরি: " + sb + " — চাইলে নিজের মতো বদলে নিন");
+        toast("TrxID তৈরি: " + sb + " — চাইলে নিজের মতো বদলে নিন");
     }
 
     private void parsePasted() {
         String raw = manualPasteEt.getText().toString().trim();
         if (raw.isEmpty()) {
-            toast("⚠️ আগে SMS লেখাটা paste করুন");
+            toast("আগে SMS লেখাটা paste করুন");
             return;
         }
         SmsParser.Result r = SmsParser.parse("", raw);
@@ -489,14 +533,14 @@ public class MainActivity extends Activity {
             r = SmsParser.parse(manualMethod, raw);
         }
         if (r == null) {
-            toast("⚠️ এই লেখা থেকে TrxID/টাকা পাওয়া যায়নি — নিজে বসিয়ে দিন");
+            toast("এই লেখা থেকে TrxID/টাকা পাওয়া যায়নি — নিজে বসিয়ে দিন");
             return;
         }
         setManualMethod(r.method);
         manualTrxEt.setText(r.trxId);
         manualAmountEt.setText(String.format(Locale.ENGLISH, "%.2f", r.amount));
-        toast("✅ পাওয়া গেছে: " + SmsParser.methodBn(r.method)
-                + " ৳" + bnNum(r.amount) + " · " + r.trxId);
+        toast("পাওয়া গেছে: " + SmsParser.methodBn(r.method)
+                + "৳" + bnNum(r.amount) + " · " + r.trxId);
     }
 
     private void sendManual() {
@@ -509,21 +553,21 @@ public class MainActivity extends Activity {
             amount = 0;
         }
         if (trx.length() < 6) {
-            toast("⚠️ ঠিক TrxID বসান (কমপক্ষে ৬ অক্ষর) বা 🎲 দিয়ে তৈরি করুন");
+            toast("ঠিক TrxID বসান (কমপক্ষে ৬ অক্ষর) বা নিচের বাটনে তৈরি করুন");
             return;
         }
         if (amount <= 0) {
-            toast("⚠️ টাকার পরিমাণ বসান");
+            toast("টাকার পরিমাণ বসান");
             return;
         }
         if (!Sender.isConfigured(this)) {
-            toast("⚠️ আগে প্রোফাইলে Server URL আর Secret Key বসিয়ে সেভ করুন");
+            toast("আগে প্রোফাইলে Server URL আর Secret Key বসিয়ে সেভ করুন");
             showTab("profile");
             return;
         }
         String raw = manualPasteEt.getText().toString().trim();
         SmsParser.Result r = new SmsParser.Result(manualMethod, trx, amount);
-        toast("⏳ পাঠানো হচ্ছে…");
+        toast("পাঠানো হচ্ছে…");
         new Thread(() -> {
             String msg = Sender.addManual(getApplicationContext(), r, raw);
             runOnUiThread(() -> {
@@ -540,7 +584,7 @@ public class MainActivity extends Activity {
     // ============================================================ হিস্ট্রি
     private LinearLayout buildHistory() {
         LinearLayout page = page();
-        page.addView(sectionTitle("◷ হিস্ট্রি — সব মেসেজ"));
+        page.addView(sectionTitle("হিস্ট্রি — সব মেসেজ"));
         LinearLayout sum = cardBox(20);
         histSummary = text("", 13.5f, INK, false);
         histSummary.setLineSpacing(0, 1.35f);
@@ -563,34 +607,35 @@ public class MainActivity extends Activity {
         LinearLayout prow = new LinearLayout(this);
         prow.setOrientation(LinearLayout.HORIZONTAL);
         prow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView logo = text("A", 22, Color.WHITE, true);
-        logo.setGravity(Gravity.CENTER);
-        logo.setBackground(rounded(BLUE, 14));
-        logo.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
-        prow.addView(logo);
+        LinearLayout logoBox = new LinearLayout(this);
+        logoBox.setGravity(Gravity.CENTER);
+        logoBox.setBackground(rounded(BLUE_SOFT, 16));
+        logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
+        logoBox.addView(iconView(R.drawable.ic_bolt, Color.rgb(245, 179, 1), 30));
+        prow.addView(logoBox);
         LinearLayout pnames = new LinearLayout(this);
         pnames.setOrientation(LinearLayout.VERTICAL);
         pnames.setPadding(dp(12), 0, 0, 0);
-        pnames.addView(text("AutoPay Pay", 17, INK, true));
+        pnames.addView(text("AutoPay", 17, INK, true));
         pnames.addView(text("SMS App v" + UpdateChecker.currentVersionName(this)
                 + " \u00b7 " + Build.MODEL, 12, MUTED, false));
         prow.addView(pnames);
         prof.addView(prow);
         page.addView(prof);
 
-        page.addView(sectionTitle("🌐 সার্ভার সংযোগ"));
+        page.addView(sectionTitle("সার্ভার সংযোগ"));
         LinearLayout conn = cardBox(20);
         conn.addView(label("Server URL (মিনি অ্যাপের API পেজ থেকে কপি করুন)"));
         serverEt = field("https://আপনার-server.up.railway.app",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         conn.addView(serverEt);
-        conn.addView(label("🔑 আপনার নিজের SMS Secret Key (মিনি অ্যাপের API পেজে আছে)"));
+        conn.addView(label("আপনার নিজের SMS Secret Key (মিনি অ্যাপের API পেজে আছে)"));
         secretEt = field("Secret Key বসান",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         conn.addView(secretEt);
         page.addView(conn);
 
-        page.addView(sectionTitle("📱 আমার অটোপে নম্বর"));
+        page.addView(sectionTitle("আমার অটোপে নম্বর"));
         LinearLayout numbers = cardBox(20);
         numbers.addView(text("নম্বর শুধু এই App-এর ভিতরেই add/edit/delete হবে — "
                 + "মিনি অ্যাপে বসাতে হবে না। বিকাশ/নগদ/রকেটে একাধিক নম্বরও রাখা যাবে। "
@@ -601,47 +646,47 @@ public class MainActivity extends Activity {
         numbers.addView(numbersBox);
         page.addView(numbers);
 
-        page.addView(sectionTitle("📩 SMS permission"));
+        page.addView(sectionTitle("SMS permission"));
         LinearLayout perm = cardBox(20);
         permStatusTv = text("", 13.5f, INK, true);
         permStatusTv.setLineSpacing(0, 1.3f);
         perm.addView(permStatusTv);
-        perm.addView(bigButton("📩 SMS permission দিন", v -> askSmsPermission()));
-        perm.addView(smallButton("⚙️ Settings থেকে permission দিন",
+        perm.addView(bigButton("SMS permission দিন", v -> askSmsPermission()));
+        perm.addView(smallButton("Settings থেকে permission দিন",
                 v -> showPermissionSteps()));
         perm.addView(text("Allow চাপার জায়গা না এলে / ধূসর হয়ে থাকলে: ফোনের "
-                + "Settings → Apps → AutoPay SMS → উপরের ডানদিকের ⋮ → "
-                + "“Allow restricted settings” → তারপর Permissions → SMS → Allow করুন। "
-                + "Xiaomi/Redmi ফোনে আরও: Settings → Apps → AutoPay SMS → Autostart ON করুন।",
+                + "Settings > Apps > AutoPay SMS > উপরের ডানদিকের ⋮  "
+                + "“Allow restricted settings” > তারপর Permissions > SMS > Allow করুন। "
+                + "Xiaomi/Redmi ফোনে আরও: Settings > Apps > AutoPay SMS > Autostart ON করুন।",
                 12.5f, MUTED, false));
         page.addView(perm);
 
-        page.addView(bigButton("💾 সেভ করুন", v -> save()));
-        page.addView(smallButton("🔋 ব্যাটারি সাশ্রয় বন্ধ করুন", v -> askBattery()));
-        page.addView(smallButton("✅ সংযোগ পরীক্ষা করুন", v -> ping()));
-        page.addView(smallButton("🔄 App আপডেট check করুন",
+        page.addView(bigButton("সেভ করুন", v -> save()));
+        page.addView(smallButton("ব্যাটারি সাশ্রয় বন্ধ করুন", v -> askBattery()));
+        page.addView(smallButton("সংযোগ পরীক্ষা করুন", v -> ping()));
+        page.addView(smallButton("App আপডেট check করুন",
                 v -> UpdateChecker.check(this, true)));
 
-        page.addView(sectionTitle("📋 Setup ধাপ"));
+        page.addView(sectionTitle("Setup ধাপ"));
         LinearLayout guide = cardBox(20);
-        TextView g = text("১. Telegram বটের মিনি অ্যাপ → API পেজ থেকে Server URL আর "
+        TextView g = text("১. Telegram বটের মিনি অ্যাপ API পেজ থেকে Server URL আর "
                 + "আপনার SMS Secret Key কপি করে উপরে বসান।\n"
                 + "২. এই পেজে নিজের বিকাশ/নগদ/রকেট নম্বর যোগ করুন (একাধিকও পারবেন, "
-                + "✏️ দিয়ে বদল, 🗑️ দিয়ে delete)। নম্বর মিনি অ্যাপে বসাতে হবে না।\n"
+                + "edit/delete বাটন দিয়ে বদলানো যাবে)। নম্বর মিনি অ্যাপে বসাতে হবে না।\n"
                 + "৩. হোমের অটো পাঠানো switch ON করুন।\n"
-                + "৪. “SMS permission দিন” → Allow করুন। Allow না এলে উপরের "
+                + "৪. “SMS permission দিন” > Allow করুন। Allow না এলে উপরের "
                 + "restricted settings ধাপ অনুসরণ করুন।\n"
-                + "৫. “ব্যাটারি সাশ্রয় বন্ধ করুন” → Allow করুন, না হলে ফোন "
+                + "৫. “ব্যাটারি সাশ্রয় বন্ধ করুন” > Allow করুন, না হলে ফোন "
                 + "App বন্ধ করে দিতে পারে।\n"
-                + "৬. “সংযোগ পরীক্ষা” — ✅ আসলেই setup শেষ, উপরে “✓ সংযুক্ত” দেখাবে।\n"
+                + "৬. “সংযোগ পরীক্ষা” সফল আসলেই setup শেষ, উপরে “সংযুক্ত” দেখাবে।\n"
                 + "৭. এরপর এই ফোনে টাকা আসার SMS এলেই সঙ্গে সঙ্গে (১ সেকেন্ডে) "
                 + "অটো verify হবে। ফোনে ইন্টারনেট থাকতে হবে।\n"
-                + "⚡ Instant ঠিক রাখতে: উপরে “⚡ AutoPay instant চালু” "
+                + "Instant ঠিক রাখতে: উপরে “AutoPay instant চালু” "
                 + "notification-টা থাকবে — ওটা বন্ধ/সরাবেন না। Xiaomi/Redmi হলে "
                 + "Autostart ON + Battery “No restrictions” + Recent apps-এ "
                 + "App-টা lock করে রাখুন, নাহলে ফোন background-এ বন্ধ করে "
                 + "দিলে SMS ধরতে দেরি হবে।\n"
-                + "⚠️ Secret Key কাউকে দেবেন না। এই App শুধু বিকাশ/নগদ/রকেটের "
+                + "Secret Key কাউকে দেবেন না। এই App শুধু বিকাশ/নগদ/রকেটের "
                 + "টাকা-আসা SMS পড়ে, অন্য SMS পড়ে না।", 13, INK, false);
         g.setLineSpacing(0, 1.3f);
         guide.addView(g);
@@ -649,10 +694,16 @@ public class MainActivity extends Activity {
         return page;
     }
 
-    private TextView numberLabel(String s, int color) {
-        TextView t = text("● " + s, 13, color, true);
-        t.setPadding(0, dp(10), 0, dp(4));
-        return t;
+    private View numberLabel(String method, String s, int color) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(12), 0, dp(6));
+        row.addView(logoView(method, 34));
+        TextView t = text(s, 14, color, true);
+        t.setPadding(dp(10), 0, 0, 0);
+        row.addView(t);
+        return row;
     }
 
     // ============================================================ নম্বর manager
@@ -666,7 +717,7 @@ public class MainActivity extends Activity {
         int[] colors = {BKASH, NAGAD, ROCKET};
         for (int mi = 0; mi < methods.length; mi++) {
             final String method = methods[mi];
-            numbersBox.addView(numberLabel(
+            numbersBox.addView(numberLabel(method,
                     SmsParser.methodBn(method) + " নম্বর", colors[mi]));
             JSONArray arr = all.optJSONArray(method);
             if (arr == null || arr.length() == 0) {
@@ -685,27 +736,27 @@ public class MainActivity extends Activity {
                             LinearLayout.LayoutParams.WRAP_CONTENT);
                     rlp.setMargins(0, dp(3), 0, dp(3));
                     row.setLayoutParams(rlp);
-                    TextView nt = text(num + (idx == 0 ? "  ⭐ প্রথম" : ""),
+                    TextView nt = text(num + (idx == 0 ? "  (প্রথম)" : ""),
                             14.5f, INK, true);
                     nt.setLayoutParams(new LinearLayout.LayoutParams(0,
                             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                     row.addView(nt);
-                    row.addView(iconButton("✏️", v -> editNumber(method, idx, num)));
-                    row.addView(iconButton("🗑️", v -> deleteNumber(method, idx, num)));
+                    row.addView(iconButton(R.drawable.ic_edit, BLUE, v -> editNumber(method, idx, num)));
+                    row.addView(iconButton(R.drawable.ic_trash, RED, v -> deleteNumber(method, idx, num)));
                     numbersBox.addView(row);
                 }
             }
             LinearLayout addRow = new LinearLayout(this);
             addRow.setOrientation(LinearLayout.HORIZONTAL);
             addRow.setGravity(Gravity.CENTER_VERTICAL);
-            EditText et = field("নতুন " + SmsParser.methodBn(method) + " নম্বর 01XXXXXXXXX",
+            EditText et = field("নতুন " + SmsParser.methodBn(method) + "নম্বর 01XXXXXXXXX",
                     InputType.TYPE_CLASS_PHONE);
             et.setLayoutParams(new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             addNumberEts[mi] = et;
             addRow.addView(et);
             Button addBtn = new Button(this);
-            addBtn.setText("➕ যোগ");
+            addBtn.setText("যোগ করুন");
             addBtn.setTextSize(13f);
             addBtn.setTextColor(Color.WHITE);
             addBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -721,11 +772,13 @@ public class MainActivity extends Activity {
         }
     }
 
-    private Button iconButton(String s, View.OnClickListener click) {
-        Button b = new Button(this);
-        b.setText(s);
-        b.setTextSize(15f);
-        b.setAllCaps(false);
+    private ImageButton iconButton(int iconRes, int tint,
+                                   View.OnClickListener click) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(iconRes);
+        b.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
+        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        b.setPadding(dp(10), dp(8), dp(10), dp(8));
         b.setBackground(rounded(Color.WHITE, 10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(40));
         lp.setMargins(dp(4), 0, 0, 0);
@@ -746,14 +799,14 @@ public class MainActivity extends Activity {
     private void addNumber(String method, EditText et) {
         String num = cleanNumber(et.getText().toString());
         if (num.isEmpty()) {
-            toast("⚠️ ঠিক নম্বর বসান (01 দিয়ে শুরু, ১১ সংখ্যা)");
+            toast("ঠিক নম্বর বসান (01 দিয়ে শুরু, ১১ সংখ্যা)");
             return;
         }
         JSONObject all = Sender.numbers(this);
         JSONArray arr = all.optJSONArray(method);
         for (int i = 0; i < arr.length(); i++) {
             if (num.equals(arr.optString(i))) {
-                toast("⚠️ এই নম্বর আগেই যোগ করা আছে");
+                toast("এই নম্বর আগেই যোগ করা আছে");
                 return;
             }
         }
@@ -767,12 +820,12 @@ public class MainActivity extends Activity {
         et.setText(oldNum);
         et.setSelection(oldNum.length());
         new AlertDialog.Builder(this)
-                .setTitle("✏️ " + SmsParser.methodBn(method) + " নম্বর বদলান")
+                .setTitle(SmsParser.methodBn(method) + " নম্বর বদলান")
                 .setView(et)
-                .setPositiveButton("💾 সেভ", (d, w) -> {
+                .setPositiveButton("সেভ", (d, w) -> {
                     String num = cleanNumber(et.getText().toString());
                     if (num.isEmpty()) {
-                        toast("⚠️ ঠিক নম্বর বসান (01 দিয়ে শুরু, ১১ সংখ্যা)");
+                        toast("ঠিক নম্বর বসান (01 দিয়ে শুরু, ১১ সংখ্যা)");
                         return;
                     }
                     JSONObject all = Sender.numbers(this);
@@ -793,10 +846,10 @@ public class MainActivity extends Activity {
 
     private void deleteNumber(String method, int idx, String num) {
         new AlertDialog.Builder(this)
-                .setTitle("🗑️ নম্বর delete করবেন?")
-                .setMessage(SmsParser.methodBn(method) + " নম্বর " + num
-                        + " মুছে যাবে। কাস্টমার আর এই নম্বর দেখবে না।")
-                .setPositiveButton("🗑️ Delete", (d, w) -> {
+                .setTitle("নম্বর delete করবেন?")
+                .setMessage(SmsParser.methodBn(method) + "নম্বর " + num
+                        + "মুছে যাবে। কাস্টমার আর এই নম্বর দেখবে না।")
+                .setPositiveButton("Delete", (d, w) -> {
                     JSONObject all = Sender.numbers(this);
                     JSONArray arr = all.optJSONArray(method);
                     JSONArray out = new JSONArray();
@@ -820,7 +873,7 @@ public class MainActivity extends Activity {
         saveQuiet();
         Sender.saveNumbers(this, all);
         refreshNumbers();
-        toast("⏳ নম্বর সেভ হচ্ছে…");
+        toast("নম্বর সেভ হচ্ছে…");
         new Thread(() -> {
             String msg = Sender.syncNumbers(getApplicationContext());
             runOnUiThread(() -> {
@@ -845,11 +898,11 @@ public class MainActivity extends Activity {
         String server = serverEt.getText().toString().trim().replaceAll("/+$", "");
         String secret = secretEt.getText().toString().trim();
         if (!server.startsWith("https://")) {
-            toast("⚠️ Server URL https:// দিয়ে শুরু হতে হবে");
+            toast("Server URL https:// দিয়ে শুরু হতে হবে");
             return;
         }
         if (secret.isEmpty()) {
-            toast("⚠️ Secret Key বসান (মিনি অ্যাপের API পেজে আছে)");
+            toast("Secret Key বসান (মিনি অ্যাপের API পেজে আছে)");
             return;
         }
         Sender.prefs(this).edit()
@@ -857,7 +910,7 @@ public class MainActivity extends Activity {
                 .putString("secret", secret)
                 .putBoolean("enabled", enabledSw.isChecked())
                 .apply();
-        toast("⏳ সেভ হচ্ছে…");
+        toast("সেভ হচ্ছে…");
         new Thread(() -> {
             String msg = Sender.syncNumbers(getApplicationContext());
             runOnUiThread(() -> {
@@ -885,7 +938,7 @@ public class MainActivity extends Activity {
 
     private void askSmsPermission() {
         if (hasSmsPermission()) {
-            toast("✅ SMS permission আগেই দেওয়া আছে");
+            toast("SMS permission আগেই দেওয়া আছে");
             refreshAll();
             return;
         }
@@ -907,23 +960,23 @@ public class MainActivity extends Activity {
     /** Android 13+ restricted settings-সহ permission দেওয়ার পুরো ধাপ। */
     private void showPermissionSteps() {
         if (hasSmsPermission()) {
-            toast("✅ SMS permission আগেই দেওয়া আছে");
+            toast("SMS permission আগেই দেওয়া আছে");
             refreshAll();
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("📩 SMS permission দিন")
+                .setTitle("SMS permission দিন")
                 .setMessage("ধাপগুলো করুন:\n\n"
                         + "১. নিচের “Settings খুলুন” চাপ দিন।\n"
-                        + "২. Permissions → SMS → Allow করুন।\n\n"
+                        + "২. Permissions > SMS > Allow করুন।\n\n"
                         + "SMS অপশন ধূসর/বন্ধ থাকলে (Android 13+ restricted settings):\n"
                         + "৩. Settings পেজের উপরের ডানদিকের ⋮ চাপ দিন।\n"
                         + "৪. “Allow restricted settings” চাপ দিয়ে ফোনের PIN/প্যাটার্ন দিন।\n"
-                        + "৫. তারপর Permissions → SMS → Allow করুন।\n\n"
+                        + "৫. তারপর Permissions > SMS > Allow করুন।\n\n"
                         + "Xiaomi/Redmi হলে আরও: Autostart ON করুন, "
                         + "Battery saver-এ “No restrictions” দিন।\n\n"
-                        + "হয়ে গেলে App-এ ফিরে আসুন — উপরে “✓ সংযুক্ত” দেখাবে।")
-                .setPositiveButton("⚙️ Settings খুলুন", (d, w) -> openAppSettings())
+                        + "হয়ে গেলে App-এ ফিরে আসুন — উপরে “সংযুক্ত” দেখাবে।")
+                .setPositiveButton("Settings খুলুন", (d, w) -> openAppSettings())
                 .setNegativeButton("পরে করবো", null)
                 .show();
     }
@@ -934,7 +987,7 @@ public class MainActivity extends Activity {
                     Uri.parse("package:" + getPackageName()));
             startActivity(i);
         } catch (Exception e) {
-            toast("ফোনের Settings → Apps → AutoPay SMS খুলুন");
+            toast("ফোনের Settings Apps AutoPay SMS খুলুন");
         }
     }
 
@@ -943,7 +996,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, results);
         if (code == REQ_SMS) {
             if (hasSmsPermission()) {
-                toast("✅ SMS permission পাওয়া গেছে");
+                toast("SMS permission পাওয়া গেছে");
                 refreshAll();
             } else {
                 // dialog-এ Allow হয়নি — restricted settings ধাপ দেখাই
@@ -956,7 +1009,7 @@ public class MainActivity extends Activity {
     private void askBattery() {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) {
-            toast("✅ ব্যাটারি সাশ্রয় আগেই বন্ধ আছে");
+            toast("ব্যাটারি সাশ্রয় আগেই বন্ধ আছে");
             return;
         }
         try {
@@ -964,13 +1017,13 @@ public class MainActivity extends Activity {
                     Uri.parse("package:" + getPackageName()));
             startActivity(i);
         } catch (Exception e) {
-            toast("ফোনের Settings → Battery → এই App-কে Unrestricted করুন");
+            toast("ফোনের Settings Battery এই App-কে Unrestricted করুন");
         }
     }
 
     private void ping() {
         saveQuiet();
-        toast("⏳ পরীক্ষা হচ্ছে…");
+        toast("পরীক্ষা হচ্ছে…");
         new Thread(() -> {
             String msg = Sender.ping(getApplicationContext());
             runOnUiThread(() -> {
@@ -984,7 +1037,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             int sent = Sender.retryPending(getApplicationContext());
             runOnUiThread(() -> {
-                toast(sent > 0 ? "✅ " + bnNum(sent) + "টা SMS সার্ভারে গেছে"
+                toast(sent > 0 ? bnNum(sent) + "টা SMS সার্ভারে গেছে"
                         : "পাঠানোর মতো বাকি SMS নেই / পাঠানো যায়নি");
                 refreshAll();
             });
@@ -1007,13 +1060,14 @@ public class MainActivity extends Activity {
         }
         if (permStatusTv != null) {
             permStatusTv.setText(perm
-                    ? "✅ SMS permission দেওয়া আছে — টাকা আসার SMS ধরা যাবে"
-                    : "❌ SMS permission দেওয়া হয়নি — নিচের বাটনে চাপ দিয়ে Allow করুন");
+                    ? "SMS permission দেওয়া আছে — টাকা আসার SMS ধরা যাবে"
+                    : "SMS permission দেওয়া হয়নি — নিচের বাটনে চাপ দিয়ে Allow করুন");
             permStatusTv.setTextColor(perm ? GREEN : RED);
         }
-        connectPill.setText(live ? "✓ সংযুক্ত" : "○ সংযুক্ত নয়");
-        connectPill.setTextColor(live ? Color.WHITE : MUTED);
-        connectPill.setBackground(rounded(live ? BLUE : Color.WHITE, 22));
+        connectPill.setText(live ? "সংযুক্ত" : "সংযুক্ত নয়");
+        connectPill.setTextColor(live ? BLUE_DARK : Color.WHITE);
+        connectPill.setBackground(rounded(live ? Color.WHITE
+                : Color.argb(70, 255, 255, 255), 22));
 
         Calendar now = Calendar.getInstance();
         greetDate.setText(bnDate(now.getTimeInMillis()));
@@ -1025,24 +1079,24 @@ public class MainActivity extends Activity {
         statVerifyTaka.setText("৳" + bnNum(s[5]));
         statMissTaka.setText("৳" + bnNum(s[6]));
 
-        statusTv.setText((live ? "🟢 সব ঠিক আছে, অটো verify চলছে"
-                        : "🔴 এখনো পুরো চালু হয়নি")
-                + "\n• অটো পাঠানো: " + (on ? "ON ✅" : "OFF — উপরের switch চালু করুন")
-                + "\n• SMS permission: " + (perm ? "✅ দেওয়া আছে" : "❌ দেওয়া হয়নি")
-                + "\n• Server + Secret Key: " + (conf ? "✅ বসানো আছে" : "❌ বসানো হয়নি")
+        statusTv.setText((live ? "সব ঠিক আছে, অটো verify চলছে"
+                        : "এখনো পুরো চালু হয়নি")
+                + "\n• অটো পাঠানো: " + (on ? "ON" : "OFF — উপরের switch চালু করুন")
+                + "\n• SMS permission: " + (perm ? "দেওয়া আছে" : "দেওয়া হয়নি")
+                + "\n• Server + Secret Key: " + (conf ? "বসানো আছে" : "বসানো হয়নি")
                 + "\n• আজকে ধরেছে " + bnNum((int) s[0]) + "টা · সফল "
                 + bnNum((int) s[1]) + "টা · ফেল " + bnNum((int) s[2])
                 + "টা · অপেক্ষায় " + bnNum((int) s[3]) + "টা"
                 + (pending > 0 ? "\n• পাঠানো বাকি: " + bnNum(pending) + "টা SMS" : ""));
 
         double[] a = Sender.allStats(this);
-        histSummary.setText("💰 মোট ডিপোজিট ধরা: ৳" + bnNum(a[4])
+        histSummary.setText("মোট ডিপোজিট ধরা: ৳" + bnNum(a[4])
                 + " (" + bnNum((int) a[0]) + "টা মেসেজ)"
-                + "\n✅ Verify হয়েছে: ৳" + bnNum(a[5])
+                + "\n Verify হয়েছে: ৳" + bnNum(a[5])
                 + " (" + bnNum((int) a[1]) + "টা)"
-                + "\n🟠 Verify miss/ফেল: ৳" + bnNum(a[6])
+                + "\n Verify miss/ফেল: ৳" + bnNum(a[6])
                 + " (" + bnNum((int) (a[2] + a[3])) + "টা)"
-                + "\n⏳ অপেক্ষায় (পাঠানো বাকি): " + bnNum((int) a[3]) + "টা");
+                + "\n অপেক্ষায় (পাঠানো বাকি): " + bnNum((int) a[3]) + "টা");
 
         refreshLists();
     }
@@ -1115,7 +1169,10 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(text(SmsParser.methodBn(method), 16, INK, true));
+        top.addView(logoView(method, 46));
+        TextView methodTv = text(SmsParser.methodBn(method), 16, INK, true);
+        methodTv.setPadding(dp(11), 0, 0, 0);
+        top.addView(methodTv);
         TextView chip = text(methodEn(method), 11, MUTED, false);
         chip.setPadding(dp(8), dp(3), dp(8), dp(3));
         chip.setBackground(rounded(CHIP_BG, 8));
@@ -1150,7 +1207,7 @@ public class MainActivity extends Activity {
         String badgeText;
         int badgeColor, badgeBg;
         if ("verified".equals(state)) {
-            badgeText = "Stored ✓ সফল";
+            badgeText = "Stored \u00b7 সফল";
             badgeColor = GREEN;
             badgeBg = GREEN_BG;
         } else if ("unverified".equals(state)) {
@@ -1158,7 +1215,7 @@ public class MainActivity extends Activity {
             badgeColor = RED;
             badgeBg = RED_BG;
         } else {
-            badgeText = "অপেক্ষায় ⏳";
+            badgeText = "অপেক্ষায়";
             badgeColor = ORANGE;
             badgeBg = ORANGE_BG;
         }
@@ -1167,7 +1224,7 @@ public class MainActivity extends Activity {
         badge.setBackground(rounded(badgeBg, 14));
         badges.addView(badge);
         if (o.optBoolean("manual")) {
-            TextView man = text("✍️ Manual", 12, MUTED, true);
+            TextView man = text("Manual", 12, MUTED, true);
             man.setPadding(dp(12), dp(5), dp(12), dp(5));
             man.setBackground(rounded(CHIP_BG, 14));
             LinearLayout.LayoutParams manLp = new LinearLayout.LayoutParams(
@@ -1187,6 +1244,109 @@ public class MainActivity extends Activity {
         return "ROCKET";
     }
 
+    // ============================================================ drawn icon / logo
+    /** নিজে আঁকা vector icon (emoji না)। */
+    private ImageView iconView(int res, int tint, int sizeDp) {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(res);
+        iv.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return iv;
+    }
+
+    /** বিকাশ/নগদ/রকেটের আসল logo pic, গোল কোণায় কাটা। */
+    private ImageView logoView(String method, int sizeDp) {
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(LogoImages.get(method));
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        final float radius = dp(12);
+        iv.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                        radius);
+            }
+        });
+        iv.setClipToOutline(true);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return iv;
+    }
+
+    /** হোমের feature সারি — panel-এর মতো সাদা গোল icon button। */
+    private View featureRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(2), 0, dp(4));
+        row.addView(featureItem(R.drawable.ic_plus, "মেসেজ যোগ",
+                v -> showTab("add")));
+        row.addView(featureItem(R.drawable.ic_history, "হিস্ট্রি",
+                v -> showTab("hist")));
+        row.addView(featureItem(R.drawable.ic_user, "প্রোফাইল",
+                v -> showTab("profile")));
+        row.addView(featureItem(R.drawable.ic_refresh, "সংযোগ পরীক্ষা",
+                v -> ping()));
+        return row;
+    }
+
+    private View featureItem(int iconRes, String label,
+                             View.OnClickListener click) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout circle = new LinearLayout(this);
+        circle.setGravity(Gravity.CENTER);
+        GradientDrawable bg = rounded(Color.WHITE, 28);
+        bg.setStroke(dp(1), Color.rgb(219, 231, 221));
+        circle.setBackground(bg);
+        circle.setElevation(dp(2));
+        circle.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
+        circle.addView(iconView(iconRes, BLUE, 26));
+        item.addView(circle);
+        TextView lb = text(label, 11.5f, INK, true);
+        lb.setGravity(Gravity.CENTER);
+        lb.setPadding(0, dp(5), 0, 0);
+        item.addView(lb);
+        item.setOnClickListener(click);
+        return item;
+    }
+
+    /** বিকাশ/নগদ/রকেট আসল logo card সারি — চাপলেই ওই method-এ মেসেজ যোগ। */
+    private View logoRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(8), 0, dp(6));
+        String[] names = {"বিকাশ", "নগদ", "রকেট"};
+        for (int i = 0; i < methods.length; i++) {
+            final String method = methods[i];
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(dp(6), dp(12), dp(6), dp(10));
+            GradientDrawable bg = rounded(Color.WHITE, 20);
+            bg.setStroke(dp(1), Color.rgb(219, 231, 221));
+            card.setBackground(bg);
+            card.setElevation(dp(2));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            card.setLayoutParams(lp);
+            card.addView(logoView(method, 54));
+            TextView lb = text(names[i], 13, INK, true);
+            lb.setGravity(Gravity.CENTER);
+            lb.setPadding(0, dp(7), 0, 0);
+            card.addView(lb);
+            card.setOnClickListener(v -> {
+                setManualMethod(method);
+                showTab("add");
+            });
+            row.addView(card);
+        }
+        return row;
+    }
+
     // ============================================================ ছোট UI helper
     private LinearLayout page() {
         LinearLayout p = new LinearLayout(this);
@@ -1198,7 +1358,10 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(14), dp(16), dp(16));
-        box.setBackground(rounded(Color.WHITE, radius));
+        GradientDrawable cardBg = rounded(Color.WHITE, radius);
+        cardBg.setStroke(dp(1), Color.rgb(219, 231, 221));
+        box.setBackground(cardBg);
+        box.setElevation(dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1246,8 +1409,8 @@ public class MainActivity extends Activity {
         e.setTextColor(INK);
         e.setHintTextColor(Color.rgb(156, 163, 175));
         e.setPadding(dp(12), dp(11), dp(12), dp(11));
-        GradientDrawable bg = rounded(Color.rgb(248, 250, 252), 12);
-        bg.setStroke(dp(1), Color.rgb(203, 213, 225));
+        GradientDrawable bg = rounded(Color.rgb(248, 252, 249), 14);
+        bg.setStroke(dp(1), Color.rgb(203, 226, 210));
         e.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1267,8 +1430,9 @@ public class MainActivity extends Activity {
         GradientDrawable grad = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{BLUE, BLUE_DARK});
-        grad.setCornerRadius(dp(14));
+        grad.setCornerRadius(dp(24));
         b.setBackground(grad);
+        b.setElevation(dp(3));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
         lp.setMargins(0, dp(12), 0, dp(4));
@@ -1284,7 +1448,7 @@ public class MainActivity extends Activity {
         b.setTextColor(BLUE);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setAllCaps(false);
-        GradientDrawable bg = rounded(Color.WHITE, 14);
+        GradientDrawable bg = rounded(Color.WHITE, 22);
         bg.setStroke(dp(1), BLUE);
         b.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);

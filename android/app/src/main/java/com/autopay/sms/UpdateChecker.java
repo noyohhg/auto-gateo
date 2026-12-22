@@ -22,9 +22,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 🔄 App update popup system:
+ *  App update popup system:
  * App খুললেই server-এর /api/app/version check হয়। Server-এ নতুন version
- * থাকলে বাংলা popup আসে — "⬇️ এখনই আপডেট করুন" চাপলেই নতুন APK
+ * থাকলে বাংলা popup আসে — "এখনই আপডেট করুন"চাপলেই নতুন APK
  * download হয়ে install screen খোলে (একই signing key, তাই পুরনোটার
  * উপরেই update হবে, setup/নম্বর/history থেকে যাবে)।
  *
@@ -87,7 +87,7 @@ public final class UpdateChecker {
             if (info == null || !info.optBoolean("ok")) {
                 if (manual) {
                     a.runOnUiThread(() -> toast(a,
-                            "❌ আপডেট check করা যায়নি — ইন্টারনেট দেখুন"));
+                            "আপডেট check করা যায়নি — ইন্টারনেট দেখুন"));
                 }
                 return;
             }
@@ -96,7 +96,7 @@ public final class UpdateChecker {
             if (latest <= mine) {
                 if (manual) {
                     a.runOnUiThread(() -> toast(a,
-                            "✅ আপনার App-ই সর্বশেষ (v"
+                            "আপনার App-ই সর্বশেষ (v"
                                     + currentVersionName(a) + ")"));
                 }
                 return;
@@ -119,15 +119,15 @@ public final class UpdateChecker {
                                   String downloadUrl, boolean force) {
         if (a.isFinishing()) return;
         String body = "AutoPay SMS App-এর নতুন version v" + versionName
-                + " এসেছে।\nআপনার এখনকার version: v" + currentVersionName(a)
+                + "এসেছে।\nআপনার এখনকার version: v" + currentVersionName(a)
                 + "\n\n" + (msg == null || msg.isEmpty()
                         ? "আপডেট করলে সব নতুন সুবিধা পাবেন, আগের setup সব থেকে যাবে।"
                         : msg);
         AlertDialog.Builder b = new AlertDialog.Builder(a)
-                .setTitle("🔄 App আপডেট করুন")
+                .setTitle("App আপডেট করুন")
                 .setMessage(body)
                 .setCancelable(!force)
-                .setPositiveButton("⬇️ এখনই আপডেট করুন",
+                .setPositiveButton("এখনই আপডেট করুন",
                         (d, w) -> downloadAndInstall(a, downloadUrl));
         if (!force) {
             b.setNegativeButton("পরে করব", null);
@@ -140,19 +140,19 @@ public final class UpdateChecker {
         // Android 8+: এই App থেকে install-এর অনুমতি আগে লাগবে
         if (Build.VERSION.SDK_INT >= 26
                 && !a.getPackageManager().canRequestPackageInstalls()) {
-            toast(a, "⚙️ আগে “Install unknown apps” Allow করুন, তারপর আবার আপডেট চাপুন");
+            toast(a, "আগে “Install unknown apps” Allow করুন, তারপর আবার আপডেট চাপুন");
             try {
                 Intent i = new Intent(
                         Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + a.getPackageName()));
                 a.startActivity(i);
             } catch (Exception e) {
-                toast(a, "Settings → Apps → AutoPay SMS → Install unknown apps → Allow করুন");
+                toast(a, "Settings > Apps > AutoPay SMS > Install unknown apps Allow করুন");
             }
             return;
         }
         ProgressDialog pd = new ProgressDialog(a);
-        pd.setTitle("⬇️ আপডেট download হচ্ছে");
+        pd.setTitle("আপডেট download হচ্ছে");
         pd.setMessage("একটু অপেক্ষা করুন…");
         pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
         pd.setMax(100);
@@ -165,7 +165,7 @@ public final class UpdateChecker {
             a.runOnUiThread(() -> {
                 pd.dismiss();
                 if (!ok || !out.isFile() || out.length() < 10000) {
-                    toast(a, "❌ Download হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন");
+                    toast(a, "Download হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন");
                     return;
                 }
                 install(a, out);
@@ -216,9 +216,9 @@ public final class UpdateChecker {
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                     | Intent.FLAG_ACTIVITY_NEW_TASK);
             a.startActivity(i);
-            toast(a, "📦 Install চাপুন — পুরনোটার উপরেই update হবে");
+            toast(a, "Install চাপুন — পুরনোটার উপরেই update হবে");
         } catch (Exception e) {
-            toast(a, "❌ Install screen খোলা যায়নি — মিনি অ্যাপের API পেজ থেকে download করুন");
+            toast(a, "Install screen খোলা যায়নি — মিনি অ্যাপের API পেজ থেকে download করুন");
         }
     }
 

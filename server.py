@@ -78,12 +78,12 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 8
-APP_VERSION_NAME = "3.4"
+APP_VERSION_CODE = 9
+APP_VERSION_NAME = "3.5"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন আপডেট এসেছে! আপডেট করলে সব নতুন সুবিধা পাবেন, "
+APP_UPDATE_MESSAGE = ("নতুন আপডেট এসেছে! নতুন সুন্দর design আর বিকাশ/নগদ/রকেটের আসল logoসহ। "
                       "আগের setup/নম্বর/history সব থেকে যাবে।")
 
 _lock = threading.Lock()

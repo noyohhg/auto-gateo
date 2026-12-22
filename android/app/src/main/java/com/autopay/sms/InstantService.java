@@ -17,7 +17,7 @@ import android.os.IBinder;
 import android.os.Looper;
 
 /**
- * ⚡ Instant service: অটো পাঠানো ON থাকলে এই foreground service চলতে থাকে,
+ *  Instant service: অটো পাঠানো ON থাকলে এই foreground service চলতে থাকে,
  * তাই ফোন App-কে background-এ মেরে ফেলতে পারে না — SMS এলেই receiver
  * সঙ্গে সঙ্গে জাগে, ১ সেকেন্ডের মধ্যে server-এ পাঠায়।
  *
@@ -154,7 +154,7 @@ public class InstantService extends Service {
                 (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
             NotificationChannel ch = new NotificationChannel(
-                    CHANNEL, "⚡ অটো verify (instant)",
+                    CHANNEL, "অটো verify (instant)",
                     NotificationManager.IMPORTANCE_LOW);
             ch.setDescription("SMS এলেই সঙ্গে সঙ্গে verify করার জন্য চালু থাকে");
             ch.setShowBadge(false);
@@ -166,7 +166,7 @@ public class InstantService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        return b.setContentTitle("⚡ AutoPay instant চালু")
+        return b.setContentTitle("AutoPay instant চালু")
                 .setContentText("SMS এলেই সঙ্গে সঙ্গে verify হবে — এটা বন্ধ করবেন না")
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentIntent(pi)

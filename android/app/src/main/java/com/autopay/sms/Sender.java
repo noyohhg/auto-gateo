@@ -117,16 +117,16 @@ public final class Sender {
      *  প্রথম নম্বরটাই কাস্টমার payment page-এ দেখবে। */
     public static String syncNumbers(Context ctx) {
         if (!isConfigured(ctx)) {
-            return "💾 নম্বর ফোনে সেভ হয়েছে — Server URL + Secret Key বসালে server-এও যাবে";
+            return "নম্বর ফোনে সেভ হয়েছে — Server URL + Secret Key বসালে server-এও যাবে";
         }
         JSONObject resp = post(ctx, "/api/sms/numbers", numbers(ctx));
         if (resp == null) {
-            return "💾 নম্বর ফোনে সেভ হয়েছে, server-এ পাঠানো যায়নি — ইন্টারনেট দেখে আবার সেভ করুন";
+            return "নম্বর ফোনে সেভ হয়েছে, server-এ পাঠানো যায়নি — ইন্টারনেট দেখে আবার সেভ করুন";
         }
         if (resp.optBoolean("ok")) {
-            return resp.optString("msg", "✅ নম্বর সেভ হয়েছে");
+            return resp.optString("msg", "নম্বর সেভ হয়েছে");
         }
-        return "⚠️ " + resp.optString("error", "নম্বর সেভ হয়নি");
+        return resp.optString("error", "নম্বর সেভ হয়নি");
     }
 
     // ------------------------------------------------------------ queue/history
@@ -187,9 +187,9 @@ public final class Sender {
     }
 
     public static String statusBn(String state) {
-        if ("verified".equals(state)) return "✅ Verify হয়েছে";
-        if ("unverified".equals(state)) return "🟠 Server-এ গেছে, এখনো মেলেনি";
-        return "⏳ পাঠানো বাকি";
+        if ("verified".equals(state)) return "Verify হয়েছে";
+        if ("unverified".equals(state)) return "Server-এ গেছে, এখনো মেলেনি";
+        return "পাঠানো বাকি";
     }
 
     /** পুরনো version-এর entry-তে state নেই — status লেখা থেকে বুঝে নিই। */
@@ -290,7 +290,7 @@ public final class Sender {
         synchronized (LOCK) {
             addHistory(ctx, item);   // হোমে সঙ্গে সঙ্গে দেখাবে
         }
-        // ⚡ সঙ্গে সঙ্গে server-এ পাঠাই — কোনো queue/delay না, LOCK-এর বাইরে
+        //  সঙ্গে সঙ্গে server-এ পাঠাই — কোনো queue/delay না, LOCK-এর বাইরে
         // যাতে একটায় দেরি হলেও পরের SMS আটকে না থাকে
         String state = sendOne(ctx, item);
         synchronized (LOCK) {
@@ -299,7 +299,7 @@ public final class Sender {
                 pending.put(item);
                 writeList(ctx, "pending", pending);
                 setState(ctx, r.trxId, time, "pending");
-                return "⏳ পাঠানো যায়নি — queue-তে রাখা হয়েছে, ইন্টারনেট এলেই সঙ্গে সঙ্গে যাবে";
+                return "পাঠানো যায়নি — queue-তে রাখা হয়েছে, ইন্টারনেট এলেই সঙ্গে সঙ্গে যাবে";
             }
             setState(ctx, r.trxId, time, state);
             return statusBn(state);
@@ -367,7 +367,7 @@ public final class Sender {
         if (!isConfigured(ctx)) {
             return null;
         }
-        // ⚡ সঙ্গে সঙ্গে পাঠাই; নেট এক মুহূর্তের জন্য কাঁপলে ০.৪/১ সেকেন্ড
+        //  সঙ্গে সঙ্গে পাঠাই; নেট এক মুহূর্তের জন্য কাঁপলে ০.৪/১ সেকেন্ড
         // পর আবার চেষ্টা — মোট ৩ বার, তারপর queue (ইন্টারনেট ফিরলেই যাবে)
         long[] waits = {0, 400, 1000};
         for (long wait : waits) {
@@ -406,19 +406,19 @@ public final class Sender {
         return null;
     }
 
-    /** "সংযোগ পরীক্ষা" বাটন: server + secret ঠিক কিনা। */
+    /** "সংযোগ পরীক্ষা"বাটন: server + secret ঠিক কিনা। */
     public static String ping(Context ctx) {
         if (!isConfigured(ctx)) {
-            return "⚠️ আগে Server URL আর Secret Key বসিয়ে সেভ করুন";
+            return "আগে Server URL আর Secret Key বসিয়ে সেভ করুন";
         }
         JSONObject resp = post(ctx, "/api/sms/ping", new JSONObject());
         if (resp == null) {
-            return "❌ সার্ভারে পৌঁছানো যায়নি — Server URL আর ইন্টারনেট দেখুন";
+            return "সার্ভারে পৌঁছানো যায়নি — Server URL আর ইন্টারনেট দেখুন";
         }
         if (resp.optBoolean("ok")) {
-            return "✅ সংযোগ ঠিক আছে, setup শেষ!";
+            return "সংযোগ ঠিক আছে, setup শেষ!";
         }
-        return "❌ " + resp.optString("error", "Secret Key ঠিক নেই");
+        return resp.optString("error", "Secret Key ঠিক নেই");
     }
 
     private static JSONObject post(Context ctx, String path, JSONObject body) {
@@ -427,7 +427,7 @@ public final class Sender {
             String server = prefs(ctx).getString("server", "").replaceAll("/+$", "");
             conn = (HttpURLConnection) new URL(server + path).openConnection();
             conn.setRequestMethod("POST");
-            // ⚡ instant: ছোট timeout, keep-alive সংযোগ আবার ব্যবহার হয়
+            //  instant: ছোট timeout, keep-alive সংযোগ আবার ব্যবহার হয়
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(8000);
             conn.setDoOutput(true);

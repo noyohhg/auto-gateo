@@ -44,7 +44,7 @@ public class SmsReceiver extends BroadcastReceiver {
             }
             bySender.computeIfAbsent(from, k -> new StringBuilder()).append(body);
         }
-        // ⚡ instant service চলমান রাখি, যাতে পরের SMS-ও সঙ্গে সঙ্গে ধরা পড়ে
+        //  instant service চলমান রাখি, যাতে পরের SMS-ও সঙ্গে সঙ্গে ধরা পড়ে
         InstantService.startIfEnabled(context);
         for (Map.Entry<String, StringBuilder> e : bySender.entrySet()) {
             String raw = e.getValue().toString();
@@ -55,7 +55,7 @@ public class SmsReceiver extends BroadcastReceiver {
             final PendingResult pending = goAsync();
             final Context app = context.getApplicationContext();
             final String from = e.getKey();
-            // ⚡ সঙ্গে সঙ্গে পাঠাই; পাঠানোর সময় ফোন ঘুমাবে না
+            //  সঙ্গে সঙ্গে পাঠাই; পাঠানোর সময় ফোন ঘুমাবে না
             new Thread(() -> {
                 PowerManager.WakeLock wl = Sender.wakeLock(app);
                 try {
