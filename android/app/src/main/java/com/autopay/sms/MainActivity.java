@@ -1175,10 +1175,12 @@ public class MainActivity extends Activity {
                 continue;
             }
             String st = Sender.stateOf(o);
-            // ফেল filter-এ expired/remove-ও দেখাবে
+            if ("removed".equals(st)) {
+                continue;   // remove করা মেসেজ list-এ থাকবেই না
+            }
+            // ফেল filter-এ expired-ও দেখাবে
             boolean match = "all".equals(filter) || filter.equals(st)
-                    || ("unverified".equals(filter)
-                        && ("expired".equals(st) || "removed".equals(st)));
+                    || ("unverified".equals(filter) && "expired".equals(st));
             if (!match) {
                 continue;
             }
@@ -1326,8 +1328,8 @@ public class MainActivity extends Activity {
             removeBtn.setOnClickListener(v -> confirmRemove(item, wasVerified));
             bottom.addView(removeBtn);
             TextView note = text(wasVerified
-                    ? "আগেই verify হয়েছে — remove করলে টাকা ফেরত যাবে না"
-                    : "Remove করলে এই মেসেজ আর verify হবে না",
+                    ? "আগেই verify হয়েছে — remove করলে list থেকে মুছে যাবে, টাকা ফেরত যাবে না"
+                    : "Remove করলে মেসেজ list থেকে মুছে যাবে, আর verify হবে না",
                     11.5f, MUTED, false);
             note.setPadding(dp(9), 0, 0, 0);
             note.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -1343,7 +1345,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("মেসেজ remove করবেন?")
                 .setMessage("TrxID: " + item.optString("trx")
-                        + "\nRemove করলে এই মেসেজ আর verify হবে না।"
+                        + "\nRemove করলে মেসেজ list থেকে পুরো মুছে যাবে, আর verify হবে না।"
                         + (wasVerified
                            ? "\nএটা আগেই verify হয়েছে, টাকা ফেরত যাবে না।"
                            : ""))

@@ -609,6 +609,12 @@ try:
                    "manual approve নেই", "Secret শুধু"):
         assert needle in guide_html, needle
     assert "binanceReviewCard" not in guide_html
+    # Binance card প্রোফাইলের উপরেই (অটো পে সেটআপের আগে), নিয়ম দেখুন বাটনে সব নিয়ম
+    assert 'id="binanceCard"' in guide_html
+    assert guide_html.index('id="binanceCard"') < guide_html.index("অটো পে সেটআপ")
+    assert "নিয়ম দেখুন" in guide_html and 'id="binanceRules"' in guide_html
+    assert "Binance-এর সব নিয়ম" in guide_html
+    assert "list থেকে পুরো মুছে যাবে" in guide_html
     _, me3 = call("/api/me", headers=demo(333))
     brand3 = me3["user"]["brand_key"]
     code, r = call("/api/payment/create", {"amount": 500, "method": "binance"},

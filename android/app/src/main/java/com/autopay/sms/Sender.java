@@ -177,20 +177,25 @@ public final class Sender {
 
     private static void setState(Context ctx, String trx, long time, String state) {
         JSONArray h = readList(ctx, "history");
+        JSONArray out = new JSONArray();
         for (int i = 0; i < h.length(); i++) {
             JSONObject o = h.optJSONObject(i);
-            if (o != null && trx.equals(o.optString("trx")) && o.optLong("time") == time) {
+            if (o == null) {
+                continue;
+            }
+            if (trx.equals(o.optString("trx")) && o.optLong("time") == time) {
+                if ("removed".equals(state)) {
+                    continue;   // remove করা মেসেজ list-এ থাকবেই না
+                }
                 try {
                     o.put("state", state);
                     o.put("status", statusBn(state));
-                    if ("removed".equals(state)) {
-                        o.put("removed", true);
-                    }
                 } catch (JSONException ignored) {
                 }
             }
+            out.put(o);
         }
-        writeList(ctx, "history", h);
+        writeList(ctx, "history", out);
     }
 
     public static String statusBn(String state) {
@@ -229,7 +234,18 @@ public final class Sender {
 
     public static JSONArray history(Context ctx) {
         synchronized (LOCK) {
-            return readList(ctx, "history");
+            JSONArray h = readList(ctx, "history");
+            JSONArray out = new JSONArray();
+            for (int i = 0; i < h.length(); i++) {
+                JSONObject o = h.optJSONObject(i);
+                if (o != null && !"removed".equals(stateOf(o))) {
+                    out.put(o);
+                }
+            }
+            if (out.length() != h.length()) {
+                writeList(ctx, "history", out);   // পুরনো removed-ও মুছে গেল
+            }
+            return out;
         }
     }
 
@@ -261,8 +277,9 @@ public final class Sender {
             JSONArray h = readList(ctx, "history");
             for (int i = 0; i < h.length(); i++) {
                 JSONObject o = h.optJSONObject(i);
-                if (o == null || o.optLong("time") < start) {
-                    continue;
+                if (o == null || o.optLong("time") < start
+                        || "removed".equals(stateOf(o))) {
+                    continue;   // remove করা মেসেজ হিসাবেও থাকবে না
                 }
                 double amt = o.optDouble("amount");
                 total++;
@@ -275,7 +292,7 @@ public final class Sender {
                     pending++;
                     missTaka += amt;
                 } else {
-                    // unverified / expired / removed — সবই miss হিসেবে
+                    // unverified / expired — সবই miss হিসেবে
                     unverified++;
                     missTaka += amt;
                 }
@@ -332,8 +349,8 @@ public final class Sender {
     }
 
     /**
-     * Remove বাটন: মেসেজটা আর verify হবে না (background thread-এ ডাকুন)।
-     * ফোনে সঙ্গে সঙ্গে removed, queue থেকেও সরবে, server-এও খবর যাবে।
+     * Remove বাটন: মেসেজটা list থেকে পুরো মুছে যাবে, আর verify হবে না
+     * (background thread-এ ডাকুন)। queue থেকেও সরবে, server-এও খবর যাবে।
      * Server-এ পাঠানো না গেলে removals queue-তে থাকবে — ইন্টারনেট
      * ফিরলেই আবার যাবে, ততক্ষণে SMS queue থেকে পাঠানোও বন্ধ।
      */
@@ -341,20 +358,17 @@ public final class Sender {
         String trx = item.optString("trx");
         long time = item.optLong("time");
         synchronized (LOCK) {
+            // list থেকে পুরো মুছে ফেলি — remove করলে মেসেজ আর থাকবে না
             JSONArray h = readList(ctx, "history");
+            JSONArray kept = new JSONArray();
             for (int i = 0; i < h.length(); i++) {
                 JSONObject o = h.optJSONObject(i);
-                if (o != null && trx.equals(o.optString("trx"))
-                        && o.optLong("time") == time) {
-                    try {
-                        o.put("removed", true);
-                        o.put("state", "removed");
-                        o.put("status", statusBn("removed"));
-                    } catch (JSONException ignored) {
-                    }
+                if (o != null && !(trx.equals(o.optString("trx"))
+                        && o.optLong("time") == time)) {
+                    kept.put(o);
                 }
             }
-            writeList(ctx, "history", h);
+            writeList(ctx, "history", kept);
             JSONArray pending = readList(ctx, "pending");
             JSONArray left = new JSONArray();
             for (int i = 0; i < pending.length(); i++) {
@@ -366,7 +380,7 @@ public final class Sender {
             writeList(ctx, "pending", left);
         }
         if (sendRemoval(ctx, item)) {
-            return "মেসেজ remove হয়েছে — এই TrxID আর verify হবে না";
+            return "মেসেজ remove হয়েছে — list থেকে মুছে গেছে, আর verify হবে না";
         }
         synchronized (LOCK) {
             JSONArray removals = readList(ctx, "removals");
@@ -383,8 +397,8 @@ public final class Sender {
                 writeList(ctx, "removals", removals);
             }
         }
-        return "মেসেজ remove হয়েছে — server-এ খবর পাঠানো বাকি, "
-                + "ইন্টারনেট এলেই যাবে, এই TrxID আর verify হবে না";
+        return "মেসেজ remove হয়েছে — list থেকে মুছে গেছে, "
+                + "server-এ খবর ইন্টারনেট এলেই যাবে, আর verify হবে না";
     }
 
     /** Remove-এর খবর server-এ পাঠায়; গেলে true। */
