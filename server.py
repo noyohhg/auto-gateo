@@ -1,0 +1,731 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+AutoPay mini bot — Telegram mini app + bot + payment API, একটাই server।
+শুধু Python stdlib, SQLite database। Railway-তে সহজে চলে।
+
+Env:
+  BOT_TOKEN    BotFather token (code-এ কখনো না)
+  ADMIN_IDS    admin Telegram ID, কমা দিয়ে (যেমন 111,222)
+  SECRET_KEY   লম্বা random গোপন লেখা (webhook/SMS secret-এর ভিত্তি)
+  PUBLIC_URL   https://তোমার-domain (mini app + webhook-এর জন্য)
+  DB_PATH      database ফাইল (Railway volume-এ /data/data.db)
+  PORT         Railway নিজে দেয়
+  SMS_SECRET   (ঐচ্ছিক) SMS app-এর secret; না দিলে SECRET_KEY থেকে তৈরি হয়
+  ALLOW_DEMO   1 দিলে browser demo login (শুধু local test-এ, live-এ কখনো না)
+"""
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import sqlite3
+import threading
+import time
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+ADMIN_IDS = {x.strip() for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
+SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(__file__), "data.db"))
+PORT = int(os.environ.get("PORT", "8080"))
+ALLOW_DEMO = os.environ.get("ALLOW_DEMO", "") == "1"
+SMS_SECRET = os.environ.get("SMS_SECRET", "").strip() or (
+    hashlib.sha256(("sms:" + SECRET_KEY).encode()).hexdigest()[:40] if SECRET_KEY else "")
+WEBHOOK_SECRET = hashlib.sha256(("webhook:" + SECRET_KEY).encode()).hexdigest()[:32] if SECRET_KEY else "dev"
+BASE = os.path.dirname(os.path.abspath(__file__))
+METHODS = ("bkash", "nagad", "rocket")
+METHOD_BN = {"bkash": "বিকাশ", "nagad": "নগদ", "rocket": "রকেট"}
+PLANS = ("free", "pro", "premium")
+
+_lock = threading.Lock()
+
+
+def db():
+    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
+    c = sqlite3.connect(DB_PATH, timeout=15)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA journal_mode=WAL")
+    return c
+
+
+def init_db():
+    c = db()
+    c.executescript("""
+    CREATE TABLE IF NOT EXISTS users(
+      tg_id TEXT PRIMARY KEY, name TEXT DEFAULT '', username TEXT DEFAULT '',
+      balance REAL DEFAULT 0, plan TEXT DEFAULT 'free', plan_expires INTEGER DEFAULT 0,
+      brand_key TEXT DEFAULT '', brand_name TEXT DEFAULT '',
+      bkash TEXT DEFAULT '', nagad TEXT DEFAULT '', rocket TEXT DEFAULT '',
+      banned INTEGER DEFAULT 0, created INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS transactions(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, tg_id TEXT, type TEXT, amount REAL,
+      note TEXT DEFAULT '', trx_id TEXT DEFAULT '', created INTEGER);
+    CREATE TABLE IF NOT EXISTS deposits(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, tg_id TEXT, method TEXT, amount REAL,
+      trx_id TEXT UNIQUE, status TEXT DEFAULT 'pending', created INTEGER);
+    CREATE TABLE IF NOT EXISTS payments(
+      id TEXT PRIMARY KEY, tg_id TEXT, amount REAL, method TEXT DEFAULT '',
+      trx_id TEXT DEFAULT '', status TEXT DEFAULT 'pending',
+      metadata TEXT DEFAULT '', created INTEGER, paid_at INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sms_trx(
+      trx_id TEXT PRIMARY KEY, method TEXT DEFAULT '', amount REAL DEFAULT 0,
+      sender TEXT DEFAULT '', raw TEXT DEFAULT '', used INTEGER DEFAULT 0, created INTEGER);
+    CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+    """)
+    defaults = {
+        "site_name": "AutoPay BD", "min_deposit": "10",
+        "bkash_number": "", "nagad_number": "", "rocket_number": "",
+        "bkash_on": "1", "nagad_on": "1", "rocket_on": "1",
+        "autopay_on": "1", "registration_on": "1", "maintenance": "0",
+        "plan_pro_month": "299", "plan_pro_year": "2990",
+        "plan_premium_month": "599", "plan_premium_year": "5990",
+        "welcome_text": "স্বাগতম! নিচের বাটনে ট্যাপ করে অ্যাপ খুলুন।",
+    }
+    for k, v in defaults.items():
+        c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", (k, v))
+    c.commit()
+    c.close()
+
+
+def setting(c, k, default=""):
+    r = c.execute("SELECT v FROM settings WHERE k=?", (k,)).fetchone()
+    return r["v"] if r else default
+
+
+def set_setting(c, k, v):
+    c.execute("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+              (k, str(v)))
+
+
+def now():
+    return int(time.time())
+
+
+def money(x):
+    return round(float(x or 0) + 1e-9, 2)
+
+
+# ---------------------------------------------------------------- auth
+def verify_init_data(init_data):
+    """Telegram WebApp initData HMAC যাচাই। ঠিক হলে user dict, না হলে None।"""
+    if not init_data or not BOT_TOKEN:
+        return None
+    try:
+        pairs = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
+        got = pairs.pop("hash", "")
+        check = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+        secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calc = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calc, got):
+            return None
+        if now() - int(pairs.get("auth_date", 0)) > 86400:
+            return None
+        return json.loads(pairs.get("user", "{}"))
+    except Exception:
+        return None
+
+
+def get_or_create_user(c, tg):
+    tg_id = str(tg.get("id", ""))
+    if not tg_id:
+        return None
+    row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    if row is None:
+        if setting(c, "registration_on", "1") != "1" and tg_id not in ADMIN_IDS:
+            return None
+        name = (tg.get("first_name", "") + " " + tg.get("last_name", "")).strip()
+        c.execute("INSERT INTO users(tg_id,name,username,brand_key,created) VALUES(?,?,?,?,?)",
+                  (tg_id, name, tg.get("username", ""), secrets.token_hex(20), now()))
+        c.commit()
+        row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    return row
+
+
+def is_admin(tg_id):
+    return str(tg_id) in ADMIN_IDS
+
+
+def plan_active(u):
+    if u["plan"] in ("pro", "premium") and u["plan_expires"] > now():
+        return u["plan"]
+    return "free"
+
+
+# ---------------------------------------------------------------- money
+def credit(c, tg_id, amount, typ, note, trx_id=""):
+    """Caller-এর transaction-এর ভিতরে balance যোগ + history।"""
+    c.execute("UPDATE users SET balance=ROUND(balance+?,2) WHERE tg_id=?", (money(amount), tg_id))
+    c.execute("INSERT INTO transactions(tg_id,type,amount,note,trx_id,created) VALUES(?,?,?,?,?,?)",
+              (tg_id, typ, money(amount), note, trx_id, now()))
+
+
+def approve_deposit(c, dep):
+    """Pending deposit একবারই approve হবে (double credit বন্ধ)। True হলে credit হয়েছে।"""
+    cur = c.execute("UPDATE deposits SET status='approved' WHERE id=? AND status='pending'", (dep["id"],))
+    if cur.rowcount != 1:
+        return False
+    credit(c, dep["tg_id"], dep["amount"], "deposit",
+           f"{METHOD_BN.get(dep['method'], dep['method'])} ডিপোজিট", dep["trx_id"])
+    return True
+
+
+def match_sms(c, trx_id, amount):
+    """SMS-এ আসা TrxID মিললে used করে True। এক TrxID একবারই কাজ করবে।"""
+    row = c.execute("SELECT * FROM sms_trx WHERE trx_id=?", (trx_id,)).fetchone()
+    if not row or row["used"]:
+        return False
+    if money(row["amount"]) != money(amount):
+        return False
+    cur = c.execute("UPDATE sms_trx SET used=1 WHERE trx_id=? AND used=0", (trx_id,))
+    return cur.rowcount == 1
+
+
+def try_auto_approve(c, dep):
+    if setting(c, "autopay_on", "1") != "1":
+        return False
+    if match_sms(c, dep["trx_id"], dep["amount"]):
+        return approve_deposit(c, dep)
+    return False
+
+
+# ---------------------------------------------------------------- telegram
+def tg_api(method, payload):
+    if not BOT_TOKEN:
+        return None
+    try:
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/{method}",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return json.loads(r.read().decode())
+    except Exception:
+        return None
+
+
+def setup_bot():
+    if not (BOT_TOKEN and PUBLIC_URL):
+        return
+    tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
+                          "allowed_updates": ["message"]})
+    tg_api("setChatMenuButton", {"menu_button": {
+        "type": "web_app", "text": "Open App",
+        "web_app": {"url": PUBLIC_URL + "/"}}})
+
+
+def handle_update(upd):
+    msg = upd.get("message") or {}
+    chat = (msg.get("chat") or {}).get("id")
+    text = (msg.get("text") or "").strip()
+    frm = msg.get("from") or {}
+    if not chat or not text.startswith("/"):
+        return
+    cmd = text.split()[0].split("@")[0].lower()
+    c = db()
+    try:
+        site = setting(c, "site_name", "AutoPay BD")
+        welcome = setting(c, "welcome_text", "স্বাগতম!")
+        if cmd == "/start":
+            get_or_create_user(c, frm)
+            kb = {"inline_keyboard": [[
+                {"text": "🚀 অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}]]} if PUBLIC_URL else None
+            tg_api("sendMessage", {"chat_id": chat,
+                                   "text": f"⚡ {site}\n\n{welcome}",
+                                   **({"reply_markup": kb} if kb else {})})
+        elif cmd == "/admin":
+            if is_admin(frm.get("id")):
+                kb = {"inline_keyboard": [[
+                    {"text": "👑 এডমিন প্যানেল খুলুন",
+                     "web_app": {"url": PUBLIC_URL + "/?admin=1"}}]]} if PUBLIC_URL else None
+                tg_api("sendMessage", {"chat_id": chat, "text": "👑 এডমিন প্যানেল",
+                                       **({"reply_markup": kb} if kb else {})})
+            else:
+                tg_api("sendMessage", {"chat_id": chat,
+                                       "text": "⛔ এই কমান্ড শুধু এডমিনের জন্য।"})
+        elif cmd == "/balance":
+            u = get_or_create_user(c, frm)
+            bal = money(u["balance"]) if u else 0
+            tg_api("sendMessage", {"chat_id": chat, "text": f"💰 আপনার ব্যালেন্স: ৳{bal:.2f}"})
+    finally:
+        c.close()
+
+
+# ---------------------------------------------------------------- http
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send_json(self, obj, code=200):
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(n) if n else b""
+        if not raw:
+            return {}
+        try:
+            return json.loads(raw.decode())
+        except Exception:
+            return dict(urllib.parse.parse_qsl(raw.decode(errors="ignore")))
+
+    def auth_user(self, c, body):
+        """initData থেকে user; demo শুধু ALLOW_DEMO=1 হলে।"""
+        init = self.headers.get("X-Init-Data") or body.get("initData", "")
+        tg = verify_init_data(init)
+        if tg is None and ALLOW_DEMO:
+            demo = self.headers.get("X-Demo-User") or body.get("demo_user", "")
+            if demo:
+                tg = {"id": demo, "first_name": "Demo", "username": "demo"}
+        if not tg:
+            return None
+        u = get_or_create_user(c, tg)
+        if u is None or u["banned"]:
+            return None
+        return u
+
+    # ------------------------------------------------------------ GET
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path in ("/", "/index.html", "/admin"):
+            return self.serve_file("static/index.html", "text/html; charset=utf-8")
+        if path == "/health":
+            return self.send_json({"ok": True, "bot": bool(BOT_TOKEN),
+                                   "admins": len(ADMIN_IDS)})
+        if path == "/api/payment/verify":
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))
+            return self.payment_verify(q)
+        return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
+
+    def serve_file(self, rel, ctype):
+        p = os.path.join(BASE, rel)
+        if not os.path.isfile(p):
+            return self.send_json({"ok": False, "error": "ফাইল নেই"}, 404)
+        with open(p, "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    # ------------------------------------------------------------ POST
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        body = self.read_body()
+        if path.startswith("/webhook/"):
+            if not hmac.compare_digest(path.rsplit("/", 1)[-1], WEBHOOK_SECRET):
+                return self.send_json({"ok": False}, 403)
+            threading.Thread(target=handle_update, args=(body,), daemon=True).start()
+            return self.send_json({"ok": True})
+        routes = {
+            "/api/me": self.api_me,
+            "/api/deposit/create": self.api_deposit,
+            "/api/plan/buy": self.api_plan_buy,
+            "/api/settings/save": self.api_settings_save,
+            "/api/brand/regenerate": self.api_brand_regen,
+            "/api/payment/create": self.payment_create,
+            "/api/payment/verify": lambda b: self.payment_verify(b),
+            "/api/sms": self.api_sms,
+            "/api/admin/dashboard": self.admin_dashboard,
+            "/api/admin/users": self.admin_users,
+            "/api/admin/user/balance": self.admin_user_balance,
+            "/api/admin/user/ban": self.admin_user_ban,
+            "/api/admin/deposits": self.admin_deposits,
+            "/api/admin/deposit/decide": self.admin_deposit_decide,
+            "/api/admin/settings/save": self.admin_settings_save,
+            "/api/admin/broadcast": self.admin_broadcast,
+        }
+        fn = routes.get(path)
+        if not fn:
+            return self.send_json({"ok": False, "error": "পাওয়া যায়নি"}, 404)
+        try:
+            with _lock:
+                fn(body)
+        except Exception as e:
+            self.send_json({"ok": False, "error": f"সার্ভার সমস্যা: {e}"}, 500)
+
+    # ------------------------------------------------------------ member
+    def public_settings(self, c):
+        keys = ["site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
+                "bkash_on", "nagad_on", "rocket_on", "autopay_on", "maintenance",
+                "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year"]
+        return {k: setting(c, k) for k in keys}
+
+    def api_me(self, body):
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            txns = [dict(r) for r in c.execute(
+                "SELECT * FROM transactions WHERE tg_id=? ORDER BY id DESC LIMIT 30", (u["tg_id"],))]
+            deps = [dict(r) for r in c.execute(
+                "SELECT * FROM deposits WHERE tg_id=? ORDER BY id DESC LIMIT 20", (u["tg_id"],))]
+            today = c.execute(
+                "SELECT COALESCE(SUM(amount),0) s FROM payments WHERE tg_id=? AND status='paid' "
+                "AND paid_at>=?", (u["tg_id"], now() - now() % 86400)).fetchone()["s"]
+            self.send_json({"ok": True, "settings": self.public_settings(c),
+                            "user": {"tg_id": u["tg_id"], "name": u["name"],
+                                     "username": u["username"], "balance": money(u["balance"]),
+                                     "plan": plan_active(u), "plan_expires": u["plan_expires"],
+                                     "brand_key": u["brand_key"], "brand_name": u["brand_name"],
+                                     "bkash": u["bkash"], "nagad": u["nagad"],
+                                     "rocket": u["rocket"], "is_admin": is_admin(u["tg_id"])},
+                            "today_collection": money(today),
+                            "transactions": txns, "deposits": deps,
+                            "public_url": PUBLIC_URL})
+        finally:
+            c.close()
+
+    def api_deposit(self, body):
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if setting(c, "maintenance") == "1" and not is_admin(u["tg_id"]):
+                return self.send_json({"ok": False, "error": "মেইনটেন্যান্স চলছে, পরে চেষ্টা করুন"})
+            method = str(body.get("method", "")).lower()
+            amount = money(body.get("amount"))
+            trx = str(body.get("trx_id", "")).strip().upper()
+            if method not in METHODS or setting(c, method + "_on", "1") != "1":
+                return self.send_json({"ok": False, "error": "এই মেথড এখন বন্ধ"})
+            if amount < money(setting(c, "min_deposit", "10")):
+                return self.send_json({"ok": False,
+                                       "error": f"সর্বনিম্ন ডিপোজিট ৳{setting(c, 'min_deposit', '10')}"})
+            if len(trx) < 6:
+                return self.send_json({"ok": False, "error": "সঠিক TrxID দিন"})
+            if c.execute("SELECT 1 FROM deposits WHERE trx_id=?", (trx,)).fetchone():
+                return self.send_json({"ok": False, "error": "এই TrxID আগেই ব্যবহার হয়েছে"})
+            c.execute("BEGIN IMMEDIATE")
+            cur = c.execute("INSERT INTO deposits(tg_id,method,amount,trx_id,created) VALUES(?,?,?,?,?)",
+                            (u["tg_id"], method, amount, trx, now()))
+            dep = c.execute("SELECT * FROM deposits WHERE id=?", (cur.lastrowid,)).fetchone()
+            auto = try_auto_approve(c, dep)
+            c.commit()
+            self.send_json({"ok": True, "auto_approved": auto,
+                            "msg": "✅ ডিপোজিট যোগ হয়েছে!" if auto else
+                                   "⏳ ডিপোজিট পাঠানো হয়েছে, যাচাই হলে ব্যালেন্স যোগ হবে।"})
+        finally:
+            c.close()
+
+    def api_plan_buy(self, body):
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            plan = str(body.get("plan", "")).lower()
+            cycle = "year" if body.get("cycle") == "year" else "month"
+            if plan not in PLANS:
+                return self.send_json({"ok": False, "error": "প্ল্যান পাওয়া যায়নি"})
+            price = 0 if plan == "free" else money(setting(c, f"plan_{plan}_{cycle}", "0"))
+            c.execute("BEGIN IMMEDIATE")
+            fresh = c.execute("SELECT * FROM users WHERE tg_id=?", (u["tg_id"],)).fetchone()
+            if money(fresh["balance"]) < price:
+                c.rollback()
+                return self.send_json({"ok": False,
+                                       "error": f"ব্যালেন্স কম: লাগবে ৳{price:.2f}, আছে ৳{money(fresh['balance']):.2f} — আগে ডিপোজিট করুন"})
+            days = 365 if cycle == "year" else 30
+            expires = 0 if plan == "free" else max(now(), fresh["plan_expires"] if fresh["plan"] == plan else now()) + days * 86400
+            c.execute("UPDATE users SET balance=ROUND(balance-?,2), plan=?, plan_expires=? WHERE tg_id=?",
+                      (price, plan, expires, u["tg_id"]))
+            if price:
+                c.execute("INSERT INTO transactions(tg_id,type,amount,note,created) VALUES(?,?,?,?,?)",
+                          (u["tg_id"], "plan", -price, f"{plan} প্ল্যান ({cycle})", now()))
+            c.commit()
+            self.send_json({"ok": True, "msg": f"✅ {plan} প্ল্যান চালু হয়েছে!"})
+        finally:
+            c.close()
+
+    def api_settings_save(self, body):
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            c.execute("UPDATE users SET brand_name=?, bkash=?, nagad=?, rocket=? WHERE tg_id=?",
+                      (str(body.get("brand_name", ""))[:60], str(body.get("bkash", ""))[:20],
+                       str(body.get("nagad", ""))[:20], str(body.get("rocket", ""))[:20], u["tg_id"]))
+            c.commit()
+            self.send_json({"ok": True, "msg": "✅ সেভ হয়েছে"})
+        finally:
+            c.close()
+
+    def api_brand_regen(self, body):
+        c = db()
+        try:
+            u = self.auth_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            key = secrets.token_hex(20)
+            c.execute("UPDATE users SET brand_key=? WHERE tg_id=?", (key, u["tg_id"]))
+            c.commit()
+            self.send_json({"ok": True, "brand_key": key, "msg": "✅ নতুন Brand Key তৈরি, পুরনোটা বন্ধ"})
+        finally:
+            c.close()
+
+    # ------------------------------------------------------------ payment API
+    def brand_user(self, c, body):
+        key = (self.headers.get("BRAND-KEY") or self.headers.get("X-Brand-Key")
+               or self.headers.get("API-KEY") or body.get("brand_key", ""))
+        if not key:
+            return None
+        return c.execute("SELECT * FROM users WHERE brand_key=? AND banned=0", (key,)).fetchone()
+
+    def payment_create(self, body):
+        c = db()
+        try:
+            u = self.brand_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
+            if setting(c, "autopay_on", "1") != "1":
+                return self.send_json({"ok": False, "error": "অটোপে এখন বন্ধ"})
+            amount = money(body.get("amount"))
+            method = str(body.get("method", "bkash")).lower()
+            if amount <= 0 or method not in METHODS:
+                return self.send_json({"ok": False, "error": "amount/method ঠিক নেই"})
+            pid = "pay_" + secrets.token_hex(10)
+            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created) VALUES(?,?,?,?,?,?)",
+                      (pid, u["tg_id"], amount, method,
+                       json.dumps(body.get("metadata", ""), ensure_ascii=False)[:500], now()))
+            c.commit()
+            number = u[method] or setting(c, method + "_number")
+            self.send_json({"ok": True, "payment_id": pid, "amount": amount, "method": method,
+                            "pay_to": number, "status": "pending",
+                            "msg": f"{METHOD_BN[method]} নম্বরে ৳{amount:.2f} পাঠিয়ে TrxID দিয়ে verify করুন"})
+        finally:
+            c.close()
+
+    def payment_verify(self, body):
+        c = db()
+        try:
+            u = self.brand_user(c, body)
+            if not u:
+                return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
+            pid = str(body.get("payment_id", ""))
+            trx = str(body.get("trx_id", "")).strip().upper()
+            pay = c.execute("SELECT * FROM payments WHERE id=? AND tg_id=?", (pid, u["tg_id"])).fetchone()
+            if not pay:
+                return self.send_json({"ok": False, "error": "Payment পাওয়া যায়নি"}, 404)
+            if pay["status"] == "paid":
+                return self.send_json({"ok": True, "status": "paid", "amount": money(pay["amount"]),
+                                       "trx_id": pay["trx_id"]})
+            if trx:
+                c.execute("BEGIN IMMEDIATE")
+                if match_sms(c, trx, pay["amount"]):
+                    cur = c.execute("UPDATE payments SET status='paid', trx_id=?, paid_at=? "
+                                    "WHERE id=? AND status='pending'", (trx, now(), pid))
+                    if cur.rowcount == 1:
+                        credit(c, u["tg_id"], pay["amount"], "collection",
+                               "পেমেন্ট কালেকশন", trx)
+                    c.commit()
+                    return self.send_json({"ok": True, "status": "paid",
+                                           "amount": money(pay["amount"]), "trx_id": trx})
+                c.rollback()
+            self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
+                            "msg": "এখনো পেমেন্ট মেলেনি, TrxID ঠিক আছে কিনা দেখুন"})
+        finally:
+            c.close()
+
+    def api_sms(self, body):
+        """SMS app থেকে TrxID আসবে। Header: X-SMS-Secret।"""
+        secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
+        if not SMS_SECRET or not hmac.compare_digest(str(secret), SMS_SECRET):
+            return self.send_json({"ok": False, "error": "Invalid secret"}, 401)
+        trx = str(body.get("trx_id", "")).strip().upper()
+        amount = money(body.get("amount"))
+        if len(trx) < 6 or amount <= 0:
+            return self.send_json({"ok": False, "error": "trx_id/amount ঠিক নেই"})
+        c = db()
+        try:
+            c.execute("BEGIN IMMEDIATE")
+            c.execute("INSERT OR IGNORE INTO sms_trx(trx_id,method,amount,sender,raw,created) "
+                      "VALUES(?,?,?,?,?,?)",
+                      (trx, str(body.get("method", "")).lower(), amount,
+                       str(body.get("sender", ""))[:30], str(body.get("raw", ""))[:500], now()))
+            matched = []
+            dep = c.execute("SELECT * FROM deposits WHERE trx_id=? AND status='pending'",
+                            (trx,)).fetchone()
+            if dep and try_auto_approve(c, dep):
+                matched.append("deposit")
+            c.commit()
+            self.send_json({"ok": True, "matched": matched})
+        finally:
+            c.close()
+
+    # ------------------------------------------------------------ admin
+    def require_admin(self, c, body):
+        u = self.auth_user(c, body)
+        if not u or not is_admin(u["tg_id"]):
+            self.send_json({"ok": False, "error": "⛔ শুধু এডমিনের জন্য"}, 403)
+            return None
+        return u
+
+    def admin_dashboard(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            day = now() - now() % 86400
+            stats = {
+                "users": c.execute("SELECT COUNT(*) n FROM users").fetchone()["n"],
+                "total_balance": money(c.execute("SELECT COALESCE(SUM(balance),0) s FROM users").fetchone()["s"]),
+                "today_deposit": money(c.execute(
+                    "SELECT COALESCE(SUM(amount),0) s FROM deposits WHERE status='approved' AND created>=?",
+                    (day,)).fetchone()["s"]),
+                "pending_deposits": c.execute(
+                    "SELECT COUNT(*) n FROM deposits WHERE status='pending'").fetchone()["n"],
+                "today_collection": money(c.execute(
+                    "SELECT COALESCE(SUM(amount),0) s FROM payments WHERE status='paid' AND paid_at>=?",
+                    (day,)).fetchone()["s"]),
+                "week": [money(c.execute(
+                    "SELECT COALESCE(SUM(amount),0) s FROM deposits WHERE status='approved' "
+                    "AND created>=? AND created<?", (day - i * 86400, day - (i - 1) * 86400)).fetchone()["s"])
+                    for i in range(6, -1, -1)],
+            }
+            s = self.public_settings(c)
+            s.update({k: setting(c, k) for k in ("registration_on", "welcome_text")})
+            self.send_json({"ok": True, "stats": stats, "settings": s})
+        finally:
+            c.close()
+
+    def admin_users(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            q = f"%{body.get('q', '')}%"
+            rows = [dict(r) for r in c.execute(
+                "SELECT tg_id,name,username,balance,plan,plan_expires,banned,created FROM users "
+                "WHERE tg_id LIKE ? OR name LIKE ? OR username LIKE ? ORDER BY created DESC LIMIT 100",
+                (q, q, q))]
+            self.send_json({"ok": True, "users": rows})
+        finally:
+            c.close()
+
+    def admin_user_balance(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            tg_id, amount = str(body.get("tg_id", "")), money(body.get("amount"))
+            if not c.execute("SELECT 1 FROM users WHERE tg_id=?", (tg_id,)).fetchone() or amount == 0:
+                return self.send_json({"ok": False, "error": "ইউজার/পরিমাণ ঠিক নেই"})
+            c.execute("BEGIN IMMEDIATE")
+            credit(c, tg_id, amount, "admin", "এডমিন ব্যালেন্স বদল")
+            c.commit()
+            tg_api("sendMessage", {"chat_id": tg_id,
+                                   "text": f"💰 এডমিন আপনার ব্যালেন্সে ৳{amount:.2f} বদল করেছেন।"})
+            self.send_json({"ok": True, "msg": "✅ ব্যালেন্স বদল হয়েছে"})
+        finally:
+            c.close()
+
+    def admin_user_ban(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            tg_id = str(body.get("tg_id", ""))
+            if is_admin(tg_id):
+                return self.send_json({"ok": False, "error": "এডমিনকে ব্যান করা যাবে না"})
+            c.execute("UPDATE users SET banned=CASE banned WHEN 1 THEN 0 ELSE 1 END WHERE tg_id=?",
+                      (tg_id,))
+            c.commit()
+            self.send_json({"ok": True, "msg": "✅ হয়ে গেছে"})
+        finally:
+            c.close()
+
+    def admin_deposits(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            rows = [dict(r) for r in c.execute(
+                "SELECT d.*, u.name, u.username FROM deposits d LEFT JOIN users u ON u.tg_id=d.tg_id "
+                "ORDER BY (d.status='pending') DESC, d.id DESC LIMIT 100")]
+            self.send_json({"ok": True, "deposits": rows})
+        finally:
+            c.close()
+
+    def admin_deposit_decide(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            dep = c.execute("SELECT * FROM deposits WHERE id=?", (body.get("id"),)).fetchone()
+            if not dep or dep["status"] != "pending":
+                return self.send_json({"ok": False, "error": "এই ডিপোজিট আগেই সিদ্ধান্ত হয়েছে"})
+            c.execute("BEGIN IMMEDIATE")
+            if body.get("action") == "approve":
+                ok = approve_deposit(c, dep)
+                msg = "✅ অনুমোদন হয়েছে, ব্যালেন্স যোগ হয়েছে" if ok else "আগেই যোগ হয়েছে"
+                note = f"✅ আপনার ৳{money(dep['amount']):.2f} ডিপোজিট অনুমোদন হয়েছে।"
+            else:
+                c.execute("UPDATE deposits SET status='rejected' WHERE id=? AND status='pending'",
+                          (dep["id"],))
+                msg, note = "❌ বাতিল হয়েছে", f"❌ আপনার ৳{money(dep['amount']):.2f} ডিপোজিট বাতিল হয়েছে।"
+            c.commit()
+            tg_api("sendMessage", {"chat_id": dep["tg_id"], "text": note})
+            self.send_json({"ok": True, "msg": msg})
+        finally:
+            c.close()
+
+    def admin_settings_save(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            allowed = {"site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
+                       "bkash_on", "nagad_on", "rocket_on", "autopay_on", "registration_on",
+                       "maintenance", "plan_pro_month", "plan_pro_year",
+                       "plan_premium_month", "plan_premium_year", "welcome_text"}
+            for k, v in (body.get("settings") or {}).items():
+                if k in allowed:
+                    set_setting(c, k, str(v)[:300])
+            c.commit()
+            self.send_json({"ok": True, "msg": "✅ সেটিংস সেভ হয়েছে"})
+        finally:
+            c.close()
+
+    def admin_broadcast(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            text = str(body.get("text", "")).strip()
+            if not text:
+                return self.send_json({"ok": False, "error": "মেসেজ লিখুন"})
+            ids = [r["tg_id"] for r in c.execute(
+                "SELECT tg_id FROM users WHERE banned=0 LIMIT 500")]
+        finally:
+            c.close()
+
+        def send_all():
+            for tid in ids:
+                tg_api("sendMessage", {"chat_id": tid, "text": text})
+                time.sleep(0.05)
+        threading.Thread(target=send_all, daemon=True).start()
+        self.send_json({"ok": True, "msg": f"📢 {len(ids)} জনকে পাঠানো হচ্ছে"})
+
+
+def main():
+    init_db()
+    threading.Thread(target=setup_bot, daemon=True).start()
+    print(f"AutoPay চলছে port {PORT}, db {DB_PATH}, demo={ALLOW_DEMO}")
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

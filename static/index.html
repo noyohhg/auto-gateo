@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AutoPay BD</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f1;--card:#fff;--ink:#12241a;--muted:#5f7268;--line:#dcebe2;--green:#0a9d4d;--green-d:#067a3a;--soft:#e3f6ea;--bkash:#e2136e;--nagad:#f6921e;--rocket:#8c3494;--red:#e5484d;--amber:#e8a100;--blue:#1d6fe0;--shadow:0 5px 16px rgba(6,80,40,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;font-size:14px;padding-bottom:78px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.app{max-width:520px;margin:0 auto;padding:0 13px}
+.topbar{display:flex;align-items:center;gap:9px;padding:13px 2px 10px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:18px;background:linear-gradient(135deg,#12c25e,#067a3a);box-shadow:0 4px 12px rgba(10,157,77,.35)}
+.brand{font-size:17px;font-weight:700;line-height:1.1}.brand small{display:block;font-size:10.5px;color:var(--muted);font-weight:500}
+.chip{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--green-d);background:var(--soft);border:1px solid var(--line);padding:3px 9px;border-radius:99px;text-transform:uppercase}
+.view{display:none;animation:fade .2s ease}.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px;box-shadow:var(--shadow);margin-bottom:11px}
+.hero{background:linear-gradient(135deg,#0db45a,#067a3a);color:#fff;border:0}
+.hero .lbl{font-size:11.5px;opacity:.9}.hero .bal{font-size:29px;font-weight:700;line-height:1.15}
+.hero .sub{font-size:11.5px;opacity:.92}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;margin-bottom:6px}
+.stat .v{font-size:17px;font-weight:700}.stat .t{font-size:11px;color:var(--muted)}
+h3.sec{font-size:14px;margin:15px 2px 8px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex:none}
+.row .main{flex:1;min-width:0}.row .main b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .main small{color:var(--muted);font-size:11px}
+.amt{font-weight:700;font-size:13px}.plus{color:var(--green-d)}.minus{color:var(--red)}
+.pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--green-d)}
+.pill.warn{background:#fdf0d5;color:#9a6a00}.pill.bad{background:#fde3e4;color:var(--red)}
+.btn{display:block;width:100%;padding:11px;border-radius:12px;background:linear-gradient(135deg,#12c25e,#067a3a);color:#fff;font-weight:700;font-size:14px;text-align:center}
+.btn:active{transform:scale(.99)}.btn.ghost{background:var(--soft);color:var(--green-d)}
+.btn.small{width:auto;padding:7px 13px;font-size:12.5px;border-radius:10px;display:inline-block}
+.btn.red{background:linear-gradient(135deg,#f0565b,#d92d20)}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);outline:none}
+input:focus,textarea:focus{border-color:var(--green)}
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.method{border:2px solid var(--line);border-radius:13px;padding:11px 4px;text-align:center;background:var(--card);font-weight:700;font-size:13px}
+.method .dot{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;display:grid;place-items:center;color:#fff;font-weight:700}
+.method.sel{border-color:var(--green);background:var(--soft)}
+.quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.quick button{padding:6px 13px;border-radius:99px;background:var(--soft);color:var(--green-d);font-weight:700;font-size:12.5px}
+.plan{position:relative}.plan.sel{border:2px solid var(--green)}
+.plan .price{font-size:24px;font-weight:700}.plan ul{margin:8px 0;padding-left:17px;color:var(--muted);font-size:12.5px}
+.tag{position:absolute;top:11px;right:11px}
+.toggle{display:flex;background:var(--soft);border-radius:99px;padding:3px;margin-bottom:11px}
+.toggle button{flex:1;padding:7px;border-radius:99px;font-weight:700;font-size:13px;color:var(--muted)}
+.toggle button.on{background:var(--green);color:#fff}
+code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:11px;font-size:11.5px;word-break:break-all;margin:6px 0}
+.switch{position:relative;width:44px;height:25px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+.switch i{position:absolute;inset:0;background:#cbd8d0;border-radius:99px;transition:.2s}
+.switch i:after{content:"";position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.switch input:checked+i{background:var(--green)}.switch input:checked+i:after{left:22px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(494px,calc(100% - 22px));background:var(--green);border-radius:18px;display:flex;padding:6px;box-shadow:0 10px 26px rgba(6,80,40,.35);z-index:50}
+.nav button{flex:1;color:#d9f5e3;font-size:10px;font-weight:700;padding:5px 0;border-radius:13px;line-height:1.25}
+.nav button .nic{display:block;font-size:17px}
+.nav button.on{background:rgba(255,255,255,.22);color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:92px;background:#12241a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.empty{text-align:center;color:var(--muted);padding:18px 8px;font-size:13px}
+.bars{display:flex;align-items:flex-end;gap:7px;height:74px;padding-top:8px}
+.bars div{flex:1;background:linear-gradient(180deg,#12c25e,#067a3a);border-radius:6px 6px 0 0;min-height:4px;position:relative}
+.bars span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);white-space:nowrap}
+.search{display:flex;gap:8px}.search input{flex:1}
+.mut{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="logo">⚡</div>
+    <div class="brand"><span id="siteName">AutoPay BD</span><small id="userLine">লোড হচ্ছে…</small></div>
+    <span class="chip" id="planChip">FREE</span>
+  </div>
+  <div id="gate" class="card empty" style="display:none">
+    🤖 এই অ্যাপ Telegram বট থেকে খুলুন।<br>বটে /start দিয়ে “অ্যাপ খুলুন” বাটনে ট্যাপ করুন।
+  </div>
+
+  <!-- HOME -->
+  <section class="view" id="v-home">
+    <div class="card hero">
+      <div class="lbl">💰 ওয়ালেট ব্যালেন্স</div>
+      <div class="bal" id="balance">৳0.00</div>
+      <div class="sub" id="planLine">ফ্রি প্ল্যান</div>
+    </div>
+    <div class="grid2">
+      <div class="card stat"><div class="ic" style="background:#e3f6ea">📥</div>
+        <div class="v" id="todayCol">৳0</div><div class="t">আজকের কালেকশন</div></div>
+      <div class="card stat"><div class="ic" style="background:#fdf0d5">👑</div>
+        <div class="v" id="planName">Free</div><div class="t">আপনার প্ল্যান</div></div>
+    </div>
+    <button class="btn" onclick="go('deposit')">➕ ডিপোজিট করুন</button>
+    <h3 class="sec">🧾 সাম্প্রতিক লেনদেন</h3>
+    <div class="card" id="txnList"><div class="empty">লোড হচ্ছে…</div></div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="view" id="v-plan">
+    <div class="toggle">
+      <button id="cyMonth" class="on" onclick="setCycle('month')">মাসিক</button>
+      <button id="cyYear" onclick="setCycle('year')">বার্ষিক</button>
+    </div>
+    <div id="planList"></div>
+  </section>
+
+  <!-- DEPOSIT -->
+  <section class="view" id="v-deposit">
+    <div class="card">
+      <b>💳 ডিপোজিট করুন</b>
+      <label class="f">মেথড বেছে নিন</label>
+      <div class="methods" id="methods"></div>
+      <div class="mut" id="payTo" style="margin-top:9px"></div>
+      <label class="f">পরিমাণ (৳)</label>
+      <input id="depAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
+      <div class="quick" id="quickAmts"></div>
+      <label class="f">TrxID (পেমেন্টের পর পাওয়া)</label>
+      <input id="depTrx" placeholder="যেমন 9HX7K2LMNP" style="text-transform:uppercase">
+      <div style="height:13px"></div>
+      <button class="btn" id="depBtn" onclick="doDeposit()">✅ ডিপোজিট সাবমিট করুন</button>
+      <div class="mut" style="margin-top:8px">নম্বরে টাকা পাঠিয়ে TrxID দিলেই যাচাই হয়ে ব্যালেন্স যোগ হবে।</div>
+    </div>
+    <h3 class="sec">📋 ডিপোজিট হিস্ট্রি</h3>
+    <div class="card" id="depList"><div class="empty">—</div></div>
+  </section>
+
+  <!-- API -->
+  <section class="view" id="v-api">
+    <div class="card">
+      <b>🔑 Brand Key</b>
+      <code id="brandKey">—</code>
+      <div style="display:flex;gap:8px">
+        <button class="btn small ghost" onclick="copyText(state.user.brand_key)">📋 কপি</button>
+        <button class="btn small red" onclick="regenKey()">🔄 নতুন Key</button>
+      </div>
+      <div class="mut" style="margin-top:8px">⚠️ এই Key কাউকে দেবেন না। নতুন Key নিলে পুরনোটা বন্ধ হয়ে যাবে।</div>
+    </div>
+    <div class="card">
+      <b>🌐 Payment API</b>
+      <label class="f">পেমেন্ট তৈরি (POST)</label><code id="epCreate">—</code>
+      <label class="f">পেমেন্ট যাচাই (POST)</label><code id="epVerify">—</code>
+      <div class="mut">Header-এ <b>BRAND-KEY</b> পাঠান। Create-এ amount + method, Verify-তে payment_id + trx_id।</div>
+    </div>
+    <div class="card">
+      <b>📱 SMS App</b>
+      <div class="mut" style="margin-top:6px">আপনার ফোনের SMS App পেমেন্টের TrxID সার্ভারে পাঠালে ডিপোজিট/পেমেন্ট নিজে নিজে যাচাই হয়ে যাবে।</div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings">
+    <div class="card">
+      <b>⚙️ আমার সেটিংস</b>
+      <label class="f">ব্র্যান্ডের নাম</label><input id="setBrand" placeholder="আপনার শপের নাম">
+      <label class="f">বিকাশ নম্বর</label><input id="setBkash" inputmode="tel" placeholder="01XXXXXXXXX">
+      <label class="f">নগদ নম্বর</label><input id="setNagad" inputmode="tel" placeholder="01XXXXXXXXX">
+      <label class="f">রকেট নম্বর</label><input id="setRocket" inputmode="tel" placeholder="01XXXXXXXXX">
+      <div style="height:13px"></div>
+      <button class="btn" onclick="saveSettings()">💾 সেভ করুন</button>
+      <div class="mut" style="margin-top:8px">এই নম্বরগুলোতেই আপনার কাস্টমার পেমেন্ট পাঠাবে।</div>
+    </div>
+    <div class="card" id="adminEntry" style="display:none">
+      <b>👑 এডমিন</b>
+      <div style="height:9px"></div>
+      <button class="btn ghost" onclick="openAdmin()">এডমিন প্যানেল খুলুন</button>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="view" id="v-admin">
+    <div class="grid2" id="adminStats"></div>
+    <div class="card"><b>📊 গত ৭ দিনের ডিপোজিট</b><div class="bars" id="weekBars"></div></div>
+    <div class="toggle" id="adminTabs">
+      <button class="on" data-t="users" onclick="adminTab('users')">👥 ইউজার</button>
+      <button data-t="deposits" onclick="adminTab('deposits')">💳 ডিপোজিট</button>
+      <button data-t="settings" onclick="adminTab('settings')">⚙️ সেটিংস</button>
+    </div>
+    <div id="at-users">
+      <div class="search"><input id="userQ" placeholder="নাম / ID / username খুঁজুন">
+        <button class="btn small" onclick="loadUsers()">খুঁজুন</button></div>
+      <div style="height:10px"></div><div class="card" id="userList"><div class="empty">—</div></div>
+    </div>
+    <div id="at-deposits" style="display:none"><div class="card" id="adminDepList"><div class="empty">—</div></div></div>
+    <div id="at-settings" style="display:none">
+      <div class="card" id="adminSettings"></div>
+      <div class="card"><b>📢 ব্রডকাস্ট মেসেজ</b>
+        <label class="f">সব ইউজারকে পাঠানো হবে</label>
+        <textarea id="bcText" rows="3" placeholder="মেসেজ লিখুন…"></textarea>
+        <div style="height:10px"></div>
+        <button class="btn" onclick="broadcast()">📢 পাঠান</button>
+      </div>
+    </div>
+    <button class="btn ghost" onclick="go('home')">⬅ হোমে ফিরুন</button>
+  </section>
+</div>
+
+<nav class="nav" id="nav">
+  <button data-v="home" class="on" onclick="go('home')"><span class="nic">🏠</span>হোম</button>
+  <button data-v="plan" onclick="go('plan')"><span class="nic">👑</span>প্ল্যান</button>
+  <button data-v="deposit" onclick="go('deposit')"><span class="nic">💳</span>ডিপোজিট</button>
+  <button data-v="api" onclick="go('api')"><span class="nic">🔑</span>API</button>
+  <button data-v="settings" onclick="go('settings')"><span class="nic">⚙️</span>সেটিংস</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const initData = tg ? tg.initData : "";
+const demoUser = new URLSearchParams(location.search).get("demo") || "";
+let state = null, cycle = "month", method = "bkash", adminData = null;
+const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f6921e","ন"], rocket:["রকেট","#8c3494","র"]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tk = n => "৳" + Number(n || 0).toFixed(2);
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); }
+async function api(path, body={}){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json",
+    "X-Init-Data":initData, ...(demoUser?{"X-Demo-User":demoUser}:{})},
+    body: JSON.stringify(body)});
+  return r.json();
+}
+function go(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  $("v-"+v).classList.add("active");
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+  window.scrollTo(0,0);
+}
+async function load(){
+  const r = await api("/api/me");
+  if (!r.ok){ $("gate").style.display="block"; $("userLine").textContent="বট থেকে খুলুন"; return; }
+  state = r; render();
+  if (new URLSearchParams(location.search).get("admin") === "1" && r.user.is_admin) openAdmin();
+  else go("home");
+}
+function render(){
+  const u = state.user, s = state.settings;
+  $("siteName").textContent = s.site_name || "AutoPay BD";
+  document.title = s.site_name || "AutoPay BD";
+  $("userLine").textContent = (u.name || "ইউজার") + (u.username ? " · @" + u.username : "");
+  $("planChip").textContent = u.plan.toUpperCase();
+  $("balance").textContent = tk(u.balance);
+  $("todayCol").textContent = tk(state.today_collection);
+  $("planName").textContent = u.plan[0].toUpperCase() + u.plan.slice(1);
+  $("planLine").textContent = u.plan === "free" ? "ফ্রি প্ল্যান চলছে" :
+    u.plan.toUpperCase() + " প্ল্যান · মেয়াদ " + new Date(u.plan_expires*1000).toLocaleDateString("bn-BD");
+  $("txnList").innerHTML = state.transactions.length ? state.transactions.map(t =>
+    `<div class="row"><div class="ic" style="background:${t.amount>=0?"#e3f6ea":"#fde3e4"}">${t.amount>=0?"📥":"📤"}</div>
+     <div class="main"><b>${esc(t.note || t.type)}</b><small>${new Date(t.created*1000).toLocaleString("bn-BD")}${t.trx_id?" · "+esc(t.trx_id):""}</small></div>
+     <div class="amt ${t.amount>=0?"plus":"minus"}">${t.amount>=0?"+":""}${tk(t.amount)}</div></div>`).join("")
+    : '<div class="empty">এখনো কোনো লেনদেন নেই</div>';
+  renderPlans(); renderDeposit(); renderApi();
+  $("setBrand").value = u.brand_name || ""; $("setBkash").value = u.bkash || "";
+  $("setNagad").value = u.nagad || ""; $("setRocket").value = u.rocket || "";
+  $("adminEntry").style.display = u.is_admin ? "block" : "none";
+}
+function planPrice(p){ return p==="free" ? 0 : Number(state.settings[`plan_${p}_${cycle}`] || 0); }
+function renderPlans(){
+  const feats = {free:["Payment API","TrxID যাচাই","মাসে ১০০ পেমেন্ট"],
+    pro:["সব ফ্রি সুবিধা","আনলিমিটেড পেমেন্ট","SMS অটো যাচাই","অগ্রাধিকার সাপোর্ট"],
+    premium:["সব প্রো সুবিধা","কাস্টম ব্র্যান্ডিং","Webhook","VIP সাপোর্ট"]};
+  $("planList").innerHTML = ["free","pro","premium"].map(p => `
+    <div class="card plan ${state.user.plan===p?"sel":""}">
+      ${state.user.plan===p?'<span class="pill tag">চলমান</span>':""}
+      <b>${p==="free"?"🆓 ফ্রি":p==="pro"?"⭐ প্রো":"👑 প্রিমিয়াম"}</b>
+      <div class="price">${tk(planPrice(p))}<small class="mut"> / ${cycle==="month"?"মাস":"বছর"}</small></div>
+      <ul>${feats[p].map(f=>`<li>${f}</li>`).join("")}</ul>
+      <button class="btn ${state.user.plan===p?"ghost":""}" onclick="buyPlan('${p}')">
+        ${state.user.plan===p?"মেয়াদ বাড়ান":"প্ল্যান কিনুন"}</button>
+    </div>`).join("");
+}
+function setCycle(c){ cycle=c; $("cyMonth").classList.toggle("on",c==="month");
+  $("cyYear").classList.toggle("on",c==="year"); renderPlans(); }
+async function buyPlan(p){
+  const r = await api("/api/plan/buy", {plan:p, cycle});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+}
+function renderDeposit(){
+  const s = state.settings;
+  $("methods").innerHTML = Object.keys(MB).filter(m => s[m+"_on"]==="1").map(m =>
+    `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
+       <div class="dot" style="background:${MB[m][1]}">${MB[m][2]}</div>${MB[m][0]}</button>`).join("");
+  if (s[method+"_on"] !== "1") method = Object.keys(MB).find(m => s[m+"_on"]==="1") || "bkash";
+  $("payTo").innerHTML = s[method+"_number"]
+    ? `📱 <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`
+    : `⚠️ ${MB[method][0]} নম্বর এখনো সেট করা হয়নি, এডমিনকে জানান।`;
+  $("quickAmts").innerHTML = [50,100,200,500,1000].map(a =>
+    `<button onclick="document.getElementById('depAmount').value=${a}">৳${a}</button>`).join("");
+  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
+              rejected:'<span class="pill bad">বাতিল</span>'};
+  $("depList").innerHTML = state.deposits.length ? state.deposits.map(d =>
+    `<div class="row"><div class="ic" style="background:${MB[d.method][1]}22">💳</div>
+     <div class="main"><b>${MB[d.method][0]} · ${esc(d.trx_id)}</b>
+     <small>${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
+     <div style="text-align:right"><div class="amt">${tk(d.amount)}</div>${st[d.status]||""}</div></div>`).join("")
+    : '<div class="empty">এখনো ডিপোজিট নেই</div>';
+}
+function setMethod(m){ method=m; renderDeposit(); }
+async function doDeposit(){
+  const btn = $("depBtn"); btn.disabled = true; btn.textContent = "⏳ পাঠানো হচ্ছে…";
+  const r = await api("/api/deposit/create", {method, amount:$("depAmount").value, trx_id:$("depTrx").value});
+  btn.disabled = false; btn.textContent = "✅ ডিপোজিট সাবমিট করুন";
+  toast(r.ok ? r.msg : "⚠️ " + r.error);
+  if (r.ok){ $("depTrx").value=""; load(); }
+}
+function renderApi(){
+  $("brandKey").textContent = state.user.brand_key;
+  const base = state.public_url || location.origin;
+  $("epCreate").textContent = base + "/api/payment/create";
+  $("epVerify").textContent = base + "/api/payment/verify";
+}
+function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("📋 কপি হয়েছে"); }
+async function regenKey(){
+  if (!confirm("নতুন Brand Key নিলে পুরনোটা বন্ধ হয়ে যাবে। ঠিক আছে?")) return;
+  const r = await api("/api/brand/regenerate"); toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+}
+async function saveSettings(){
+  const r = await api("/api/settings/save", {brand_name:$("setBrand").value, bkash:$("setBkash").value,
+    nagad:$("setNagad").value, rocket:$("setRocket").value});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+}
+/* ---------------- admin ---------------- */
+async function openAdmin(){
+  const r = await api("/api/admin/dashboard");
+  if (!r.ok){ toast("⚠️ " + r.error); return; }
+  adminData = r; go("admin"); renderAdmin(); loadUsers(); loadAdminDeps();
+}
+function renderAdmin(){
+  const s = adminData.stats;
+  const card = (ic,bg,v,t) => `<div class="card stat"><div class="ic" style="background:${bg}">${ic}</div>
+    <div class="v">${v}</div><div class="t">${t}</div></div>`;
+  $("adminStats").innerHTML =
+    card("👥","#e3f6ea",s.users,"মোট ইউজার") + card("💰","#fdf0d5",tk(s.total_balance),"মোট ব্যালেন্স") +
+    card("📥","#e8f0fe",tk(s.today_deposit),"আজকের ডিপোজিট") +
+    card("⏳","#fde3e4",s.pending_deposits,"পেন্ডিং ডিপোজিট");
+  const max = Math.max(...s.week, 1);
+  $("weekBars").innerHTML = s.week.map(v =>
+    `<div style="height:${Math.max(6, v/max*100)}%"><span>${Math.round(v)}</span></div>`).join("");
+  const st = adminData.settings;
+  const sw = (k,label) => `<div class="row"><div class="main"><b>${label}</b></div>
+    <label class="switch"><input type="checkbox" id="as_${k}" ${st[k]==="1"?"checked":""}><i></i></label></div>`;
+  const inp = (k,label,type="text") => `<label class="f">${label}</label>
+    <input id="as_${k}" type="${type}" value="${esc(st[k] ?? "")}">`;
+  $("adminSettings").innerHTML = "<b>⚙️ সাইট সেটিংস</b>" +
+    inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা") +
+    inp("bkash_number","বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number","নগদ নম্বর") +
+    inp("rocket_number","রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
+    inp("plan_pro_month","প্রো মাসিক ৳","number") + inp("plan_pro_year","প্রো বার্ষিক ৳","number") +
+    inp("plan_premium_month","প্রিমিয়াম মাসিক ৳","number") + inp("plan_premium_year","প্রিমিয়াম বার্ষিক ৳","number") +
+    sw("autopay_on","⚡ অটোপে চালু") + sw("registration_on","📝 নতুন রেজিস্ট্রেশন") +
+    sw("maintenance","🚧 মেইনটেন্যান্স মোড") +
+    sw("bkash_on","বিকাশ চালু") + sw("nagad_on","নগদ চালু") + sw("rocket_on","রকেট চালু") +
+    '<div style="height:11px"></div><button class="btn" onclick="saveAdminSettings()">💾 সেভ করুন</button>';
+}
+function adminTab(t){
+  document.querySelectorAll("#adminTabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
+  ["users","deposits","settings"].forEach(x => $("at-"+x).style.display = x===t ? "block" : "none");
+}
+async function loadUsers(){
+  const r = await api("/api/admin/users", {q:$("userQ").value});
+  if (!r.ok) return toast("⚠️ " + r.error);
+  $("userList").innerHTML = r.users.length ? r.users.map(u => `
+    <div class="row"><div class="ic" style="background:#e3f6ea">👤</div>
+      <div class="main"><b>${esc(u.name || "—")} ${u.banned?'<span class="pill bad">ব্যান</span>':""}</b>
+      <small>ID ${esc(u.tg_id)}${u.username?" · @"+esc(u.username):""} · ${esc(u.plan)}</small></div>
+      <div style="text-align:right"><div class="amt">${tk(u.balance)}</div>
+      <button class="btn small ghost" onclick="userBalance('${u.tg_id}')">💰</button>
+      <button class="btn small ${u.banned?"":"red"}" onclick="userBan('${u.tg_id}')">${u.banned?"আনব্যান":"ব্যান"}</button></div>
+    </div>`).join("") : '<div class="empty">ইউজার নেই</div>';
+}
+async function userBalance(id){
+  const a = prompt("কত টাকা যোগ/কাটবেন? (কাটতে -50 লিখুন)");
+  if (!a) return;
+  const r = await api("/api/admin/user/balance", {tg_id:id, amount:a});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadUsers(); openAdminSoft(); }
+}
+async function userBan(id){
+  const r = await api("/api/admin/user/ban", {tg_id:id});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) loadUsers();
+}
+async function loadAdminDeps(){
+  const r = await api("/api/admin/deposits");
+  if (!r.ok) return;
+  const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
+              rejected:'<span class="pill bad">বাতিল</span>'};
+  $("adminDepList").innerHTML = r.deposits.length ? r.deposits.map(d => `
+    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">💳</div>
+      <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
+      <small>${MB[d.method][0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
+      ${d.status==="pending"
+        ? `<button class="btn small" onclick="decideDep(${d.id},'approve')">✅</button>
+           <button class="btn small red" onclick="decideDep(${d.id},'reject')">❌</button>`
+        : st[d.status]}
+    </div>`).join("") : '<div class="empty">ডিপোজিট নেই</div>';
+}
+async function decideDep(id, action){
+  const r = await api("/api/admin/deposit/decide", {id, action});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok){ loadAdminDeps(); openAdminSoft(); }
+}
+async function openAdminSoft(){
+  const r = await api("/api/admin/dashboard");
+  if (r.ok){ adminData = r; renderAdmin(); }
+}
+async function saveAdminSettings(){
+  const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number","min_deposit",
+    "plan_pro_month","plan_pro_year","plan_premium_month","plan_premium_year"];
+  const sws = ["autopay_on","registration_on","maintenance","bkash_on","nagad_on","rocket_on"];
+  const settings = {};
+  keys.forEach(k => settings[k] = $("as_"+k).value);
+  sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
+  const r = await api("/api/admin/settings/save", {settings});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) load();
+}
+async function broadcast(){
+  const r = await api("/api/admin/broadcast", {text:$("bcText").value});
+  toast(r.ok ? r.msg : "⚠️ " + r.error); if (r.ok) $("bcText").value = "";
+}
+load();
+</script>
+</body>
+</html>

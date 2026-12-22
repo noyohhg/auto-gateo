@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Local test: server চালু করে API create/verify, double credit, admin gate যাচাই।"""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+
+PORT = "18099"
+BASE = f"http://127.0.0.1:{PORT}"
+env = dict(os.environ, ALLOW_DEMO="1", ADMIN_IDS="111",
+           SECRET_KEY="testsecret12345678901234567890",
+           DB_PATH="/tmp/autopay-test.db", PORT=PORT)
+for f in ("/tmp/autopay-test.db", "/tmp/autopay-test.db-wal", "/tmp/autopay-test.db-shm"):
+    if os.path.exists(f):
+        os.remove(f)
+proc = subprocess.Popen([sys.executable, "server.py"], env=env,
+                        cwd=os.path.dirname(os.path.abspath(__file__)))
+
+
+def call(path, body=None, headers=None):
+    req = urllib.request.Request(BASE + path, method="POST",
+                                 data=json.dumps(body or {}).encode(),
+                                 headers={"Content-Type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode())
+
+
+def demo(uid):
+    return {"X-Demo-User": str(uid)}
+
+
+try:
+    for _ in range(50):
+        try:
+            urllib.request.urlopen(BASE + "/health", timeout=2)
+            break
+        except Exception:
+            time.sleep(0.1)
+
+    # মেম্বার + এডমিন তৈরি
+    _, me = call("/api/me", headers=demo(222))
+    assert me["ok"] and me["user"]["balance"] == 0, me
+    brand = me["user"]["brand_key"]
+    _, admin = call("/api/me", headers=demo(111))
+    assert admin["user"]["is_admin"], admin
+
+    # admin gate: সাধারণ ইউজার এডমিন API পাবে না
+    code, r = call("/api/admin/dashboard", headers=demo(222))
+    assert code == 403, (code, r)
+    code, r = call("/api/admin/dashboard", headers=demo(111))
+    assert code == 200 and r["ok"], (code, r)
+    print("✅ admin gate ঠিক আছে")
+
+    # ডিপোজিট: SMS আগে এলে auto approve, একবারই credit
+    import hashlib
+    sms_secret = hashlib.sha256(b"sms:testsecret12345678901234567890").hexdigest()[:40]
+    code, r = call("/api/sms", {"trx_id": "TRXTEST001", "amount": 500, "method": "bkash"},
+                   {"X-SMS-Secret": sms_secret})
+    assert r["ok"], r
+    code, r = call("/api/deposit/create",
+                   {"method": "bkash", "amount": 500, "trx_id": "TRXTEST001"}, demo(222))
+    assert r["ok"] and r["auto_approved"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 500, me["user"]
+    # একই TrxID আবার — বন্ধ
+    code, r = call("/api/deposit/create",
+                   {"method": "bkash", "amount": 500, "trx_id": "TRXTEST001"}, demo(222))
+    assert not r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 500, me["user"]
+    print("✅ ডিপোজিট auto approve + double credit বন্ধ")
+
+    # প্ল্যান কেনা: balance কাটবে
+    code, r = call("/api/plan/buy", {"plan": "pro", "cycle": "month"}, demo(222))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 201 and me["user"]["plan"] == "pro", me["user"]
+    # ব্যালেন্স কম হলে কিনতে পারবে না
+    code, r = call("/api/plan/buy", {"plan": "premium", "cycle": "year"}, demo(222))
+    assert not r["ok"], r
+    print("✅ প্ল্যান কেনা + ব্যালেন্স যাচাই")
+
+    # Payment API: create → SMS → verify paid, আবার verify-তে double credit না
+    code, r = call("/api/payment/create", {"amount": 100, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    assert r["ok"] and r["payment_id"], r
+    pid = r["payment_id"]
+    code, r = call("/api/payment/verify", {"payment_id": pid, "trx_id": "TRXPAY0001"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "pending", r
+    call("/api/sms", {"trx_id": "TRXPAY0001", "amount": 100, "method": "bkash"},
+         {"X-SMS-Secret": sms_secret})
+    code, r = call("/api/payment/verify", {"payment_id": pid, "trx_id": "TRXPAY0001"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "paid", r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 301, me["user"]
+    code, r = call("/api/payment/verify", {"payment_id": pid, "trx_id": "TRXPAY0001"},
+                   {"BRAND-KEY": brand})
+    assert r["status"] == "paid", r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 301, me["user"]
+    # ভুল Brand Key
+    code, r = call("/api/payment/create", {"amount": 10}, {"BRAND-KEY": "wrong"})
+    assert code == 401, (code, r)
+    print("✅ Payment API create/verify + double credit বন্ধ")
+
+    # এডমিন ডিপোজিট অনুমোদন একবারই
+    code, r = call("/api/deposit/create",
+                   {"method": "nagad", "amount": 50, "trx_id": "TRXMANUAL1"}, demo(222))
+    assert r["ok"] and not r["auto_approved"], r
+    _, deps = call("/api/admin/deposits", headers=demo(111))
+    dep_id = [d for d in deps["deposits"] if d["trx_id"] == "TRXMANUAL1"][0]["id"]
+    code, r = call("/api/admin/deposit/decide", {"id": dep_id, "action": "approve"}, demo(111))
+    assert r["ok"], r
+    code, r = call("/api/admin/deposit/decide", {"id": dep_id, "action": "approve"}, demo(111))
+    assert not r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == 351, me["user"]
+    print("✅ এডমিন অনুমোদন একবারই credit")
+
+    print("\n🎉 সব test পাস")
+finally:
+    proc.terminate()
