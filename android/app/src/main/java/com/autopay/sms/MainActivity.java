@@ -157,6 +157,8 @@ public class MainActivity extends Activity {
         pages.addView(addPage);
         pages.addView(histPage);
         pages.addView(profilePage);
+        // নিচের ফাঁকা জায়গায় সাজানো footer card (বাটন সাইড মেনুতেই)
+        pages.addView(footerCard());
         scroll.addView(pages);
         content.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -540,6 +542,134 @@ public class MainActivity extends Activity {
         TextView chev = text("\u203a", 21, Color.rgb(102, 131, 166), true);
         chev.setPadding(dp(4), 0, 0, 0);
         item.addView(chev);
+        return item;
+    }
+
+
+    /** v4.6 footer: নিচে সাজানো নীল-সোনালি card — logo, নাম, নিয়ম, সাহায্য।
+     *  কোনো বাটন নেই, সব বাটন সাইড মেনুতে। */
+    private LinearLayout footerCard() {
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.VERTICAL);
+        foot.setPadding(dp(15), dp(14), dp(15), dp(12));
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(5, 15, 51), Color.rgb(11, 63, 168),
+                        Color.rgb(21, 94, 239)});
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(2), Color.rgb(255, 184, 0));
+        foot.setBackground(bg);
+        foot.setElevation(dp(4));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        flp.setMargins(0, dp(14), 0, dp(4));
+        foot.setLayoutParams(flp);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout logoBox = new LinearLayout(this);
+        logoBox.setGravity(Gravity.CENTER);
+        GradientDrawable logoBg = rounded(Color.WHITE, 12);
+        logoBg.setStroke(dp(2), Color.rgb(255, 210, 62));
+        logoBox.setBackground(logoBg);
+        logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(42)));
+        logoBox.addView(quickLogoView(40));
+        head.addView(logoBox);
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(10), 0, dp(8), 0);
+        names.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        names.addView(text("QuickPay SMS", 16, Color.WHITE, true));
+        names.addView(text("বিকাশ \u00b7 নগদ \u00b7 রকেট — অটো যাচাই",
+                11, Color.rgb(207, 224, 255), false));
+        head.addView(names);
+        TextView ver = text("v" + UpdateChecker.currentVersionName(this),
+                10.5f, Color.rgb(92, 61, 0), true);
+        ver.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable verBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(255, 226, 122), Color.rgb(255, 184, 0)});
+        verBg.setCornerRadius(dp(99));
+        ver.setBackground(verBg);
+        head.addView(ver);
+        foot.addView(head);
+
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.HORIZONTAL);
+        grid.setPadding(0, dp(12), 0, 0);
+        grid.addView(footItem(R.drawable.ic_shield, "নিরাপদ যাচাই",
+                "Key কাউকে দেবেন না", Color.rgb(0, 168, 107)));
+        grid.addView(footItem(R.drawable.ic_clock, "৫ মিনিট নিয়ম",
+                "এর মধ্যে verify করুন", Color.rgb(245, 166, 35)));
+        grid.addView(footItem(R.drawable.ic_phone, "SMS চালু রাখুন",
+                "permission Allow করুন", Color.rgb(56, 182, 255)));
+        foot.addView(grid);
+
+        LinearLayout help = new LinearLayout(this);
+        help.setOrientation(LinearLayout.HORIZONTAL);
+        help.setGravity(Gravity.CENTER_VERTICAL);
+        help.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable helpBg = rounded(Color.argb(70, 0, 0, 0), 13);
+        helpBg.setStroke(dp(1), Color.argb(160, 255, 210, 62));
+        help.setBackground(helpBg);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        hlp.setMargins(0, dp(11), 0, 0);
+        help.setLayoutParams(hlp);
+        help.addView(iconView(R.drawable.ic_star, Color.rgb(255, 210, 62), 18));
+        TextView helpTx = text("সাহায্য লাগলে উপরের মেনু বাটনে চাপ দিন — "
+                + "সব বাটন সাইড মেনুতে সাজানো আছে।",
+                11.5f, Color.rgb(234, 241, 255), false);
+        helpTx.setPadding(dp(8), 0, 0, 0);
+        helpTx.setLineSpacing(0, 1.35f);
+        helpTx.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        help.addView(helpTx);
+        foot.addView(help);
+
+        TextView line = text("QuickPay \u00b7 অটো পেমেন্ট সার্ভিস",
+                10.5f, Color.rgb(157, 180, 207), true);
+        line.setGravity(Gravity.CENTER);
+        line.setPadding(0, dp(11), 0, 0);
+        foot.addView(line);
+        return foot;
+    }
+
+    private LinearLayout footItem(int iconRes, String title, String sub,
+                                  int color) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(6), dp(9), dp(6), dp(9));
+        GradientDrawable bg = rounded(Color.argb(30, 255, 255, 255), 14);
+        bg.setStroke(dp(1), Color.argb(60, 255, 255, 255));
+        item.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        item.setLayoutParams(lp);
+        LinearLayout tile = new LinearLayout(this);
+        tile.setGravity(Gravity.CENTER);
+        GradientDrawable tileBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{lighten(color), color});
+        tileBg.setCornerRadius(dp(10));
+        tile.setBackground(tileBg);
+        tile.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
+        tile.addView(iconView(iconRes, Color.WHITE, 17));
+        item.addView(tile);
+        TextView b = text(title, 11.5f, Color.WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(0, dp(5), 0, 0);
+        item.addView(b);
+        TextView s = text(sub, 10, Color.rgb(207, 224, 255), false);
+        s.setGravity(Gravity.CENTER);
+        s.setLineSpacing(0, 1.3f);
+        item.addView(s);
         return item;
     }
 

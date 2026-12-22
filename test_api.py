@@ -411,6 +411,21 @@ try:
     assert json.loads(r)["version_code"] >= 16, r
     print("✅ SMM admin drawer style member/admin/app + v4.5")
 
+    # v4.6: নিচের ফাঁকা জায়গায় সাজানো footer card member/admin/app তিন জায়গায়,
+    # footer-এ কোনো বাটন নেই (বাটন সাইড মেনুতেই)
+    for _pg, _nm in ((home, "member"), (adm, "admin")):
+        assert "qp-footer" in _pg and "qp-foot-grid" in _pg \
+            and "v4.6 footer" in _pg, f"{_nm} footer card নেই"
+        _foot = _pg.split('class="qp-footer"', 1)[1].split("</footer>", 1)[0]
+        assert "/logo.jpg" in _foot and "QuickPay" in _foot, f"{_nm} footer-এ logo/নাম নেই"
+        assert "<button" not in _foot, f"{_nm} footer-এ বাটন রয়ে গেছে"
+        assert "সাইড মেনু" in _foot, f"{_nm} footer-এ সাহায্যের লেখা নেই"
+    assert "footerCard()" in _main_java and "footItem" in _main_java \
+        and "v4.6 footer" in _main_java, "App footer card নেই"
+    _, r = get("/api/app/version")
+    assert json.loads(r)["version_code"] >= 17, r
+    print("✅ নিচে সাজানো footer card member/admin/app + v4.6")
+
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
     assert code == 401, (code, r)
