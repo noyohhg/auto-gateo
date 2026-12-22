@@ -246,7 +246,7 @@ function pick(method){
       "পাঠানো হলে <b>Order ID</b> আসবে, ওটা নিচে বসান।";
     $("trxLabel").textContent = "Binance Order ID";
     $("trx").placeholder = "Binance Order ID বসান";
-    $("verifyHint").textContent = "Order ID দিলে অটো যাচাই হবে, অথবা মালিক দেখে approve করলেই সফল দেখাবে। এই পেজ খোলা রাখুন।";
+    $("verifyHint").textContent = "Order ID দিলেই অটো যাচাই হবে। মিলতে দেরি হলে ১-২ মিনিট পর আবার যাচাই চাপুন, এই পেজ খোলা রাখুন।";
   } else {
     $("numLabel").textContent = MB[method][0] + " নম্বর (Send Money)";
     $("stepText").innerHTML = "<b>Send Money</b> করে উপরের নম্বরে ঠিক <b>" + taka(info.amount) +
@@ -317,7 +317,6 @@ async function load(){
     $("cancelLink").style.display = "inline-block";
   }
   $("main").style.display = "block";
-  if (info.review) showMsg("আপনার Binance Order ID যাচাইয়ের অপেক্ষায় আছে — মালিক approve করলেই এখানে সফল দেখাবে।", "wait");
   // অন্য জায়গা থেকে যাচাই হয়ে গেলে নিজে নিজে সফল দেখাবে
   if (!info.demo) setInterval(async () => {
     try {

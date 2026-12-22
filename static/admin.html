@@ -542,10 +542,10 @@ async function loadDeps(){
     <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${ic('card')}</div>
       <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
       <small>${MB[d.method][0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
-      ${d.status==="pending"
+      ${d.status==="pending" && d.method!=="binance"
         ? `<button class="btn small icon-only" onclick="decideDep(${d.id},'approve')" aria-label="অনুমোদন" title="অনুমোদন">${ic('check')}</button>
            <button class="btn small red icon-only" onclick="decideDep(${d.id},'reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>`
-        : st[d.status]}
+        : (d.status==="pending" ? '<span class="pill warn">অটো যাচাই বাকি</span>' : st[d.status])}
       <button class="btn small red icon-only" onclick="deleteDep(${d.id})" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">ডিপোজিট নেই</div>';
 }
@@ -568,17 +568,9 @@ async function loadPays(){
     <div class="row"><div class="ic" style="background:${(MB[p.method]||MB.bkash)[1]}22">${ic('receipt')}</div>
       <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
       <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
-      ${p.status==="pending" && p.review
-        ? `<button class="btn small icon-only" onclick="decidePay('${esc(p.id)}','approve')" aria-label="Binance অনুমোদন" title="Binance অনুমোদন">${ic('check')}</button>
-           <button class="btn small red icon-only" onclick="decidePay('${esc(p.id)}','reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>`
-        : st[p.status] || ""}
+      ${st[p.status] || ""}
       <button class="btn small red icon-only" onclick="deletePay('${esc(p.id)}')" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">পেমেন্ট নেই</div>';
-}
-async function decidePay(id, action){
-  const r = await api("/api/admin/payment/decide", {payment_id:id, action});
-  toast(r.ok ? r.msg : r.error);
-  if (r.ok){ loadPays(); refreshDash(); }
 }
 async function deletePay(id){
   if (!confirm("এই পেমেন্ট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
@@ -618,7 +610,7 @@ function renderSettings(){
     '<h3 class="sec">' + ic('diamond') + ' Binance Pay</h3>' +
     inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
     inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
-    '<div class="mut" style="margin-top:5px">চালু থাকলে মেম্বাররা নিজের Binance Pay ID বসিয়ে কাস্টমারের কাছ থেকে USDT নিতে পারবে। API Key বসালে অটো যাচাই, না বসালে মালিক নিজে approve করবে।</div>' +
+    '<div class="mut" style="margin-top:5px">Binance শুধু অটো যাচাই, manual approve নেই। মেম্বাররা প্রোফাইলের guide দেখে নিজের Pay ID + read-only API Key/Secret বসালে কাস্টমারের কাছ থেকে USDT নিতে পারবে। ডিপোজিটে Binance চালু করতে এডমিনকেও নিজের প্রোফাইলে Pay ID + API Key বসাতে হবে (guide প্রোফাইলেই আছে), আর উপরে এডমিনের Pay ID বসাতে হবে।</div>' +
     sw("binance_on","Binance Pay চালু") +
     inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখলেই App mini bot/chat থেকে যাবে") +
     '<h3 class="sec">' + ic('signal') + ' লাইভ চ্যানেল</h3>' +
