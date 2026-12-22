@@ -109,7 +109,19 @@ try:
     # ভুল Brand Key
     code, r = call("/api/payment/create", {"amount": 10}, {"BRAND-KEY": "wrong"})
     assert code == 401, (code, r)
+    # Member panel লিংক: Brand Key ছাড়া, শুধু login দিয়েই তৈরি হবে;
+    # বাংলা সংখ্যার amount-ও চলবে (আগে 500 error দিয়ে লিংক আটকাত)
+    code, r = call("/api/payment/create-link",
+                   {"amount": "১০০", "method": "bkash"}, demo(222))
+    assert r["ok"] and r["pay_url"] and r["amount"] == 100, r
+    code, r = call("/api/payment/create-link",
+                   {"amount": "abc", "method": "bkash"}, demo(222))
+    assert not r["ok"] and "পরিমাণ" in r["error"], r
+    code, r = call("/api/payment/create-link",
+                   {"amount": 100, "method": "bkash"})
+    assert code == 401, (code, r)
     print("✅ Payment API create/verify + double credit বন্ধ")
+    print("✅ Member panel অটো ডিপোজিট লিংক login দিয়েই তৈরি + বাংলা সংখ্যা")
 
     # Callback/Webhook: API পেজে লিংক সেভ + টেস্ট + paid হলে খবর একবারই
     import threading as _th

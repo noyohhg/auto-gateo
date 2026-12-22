@@ -305,8 +305,18 @@ def now():
     return int(time.time())
 
 
+_BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
+
 def money(x):
-    return round(float(x or 0) + 1e-9, 2)
+    # বাংলা সংখ্যা (১০০), কমা, ৳ চিহ্ন দিলেও চলবে; ভুল লেখা হলে 0
+    # (আগে float() crash করে 500 error দিত, লিংক তৈরি হতো না)
+    try:
+        s = str(x or 0).translate(_BN_DIGITS)
+        s = s.replace(",", "").replace("৳", "").strip()
+        return round(float(s or 0) + 1e-9, 2)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 # ---------------------------------------------------------------- auth
@@ -370,6 +380,13 @@ def get_or_create_user(c, tg, ref_code=""):
                   (_nm or row["name"], _un or row["username"],
                    _ph or (row["photo_url"] if "photo_url" in row.keys() else ""),
                    tg_id))
+        c.commit()
+        row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    if not (row["brand_key"] or "").strip():
+        # পুরনো/restore করা account-এ Brand Key খালি থাকলে লিংক তৈরি
+        # "Invalid Brand Key" দিয়ে আটকে যেত — নিজে নিজে নতুন Key বসবে
+        c.execute("UPDATE users SET brand_key=? WHERE tg_id=?",
+                  (secrets.token_hex(20), tg_id))
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
     if not row["sms_secret"]:
@@ -1618,6 +1635,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/brand/regenerate": self.api_brand_regen,
             "/api/app/send": self.api_app_send,
             "/api/payment/create": self.payment_create,
+            "/api/payment/create-link": self.payment_create_link,
             "/api/payment/verify": lambda b: self.payment_verify(b),
             "/api/payment/decide": self.payment_decide,
             "/api/sms": self.api_sms,
@@ -2051,21 +2069,51 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return c.execute("SELECT * FROM users WHERE brand_key=? AND banned=0", (key,)).fetchone()
 
-    def payment_create(self, body):
+    def payment_create_link(self, body):
+        """Member panel-এর অটো ডিপোজিট লিংক: Telegram login দিয়েই তৈরি
+        হবে, Brand Key header লাগবে না (Key খালি/পুরনো হলেও আটকাবে না)।"""
         c = db()
         try:
-            u = self.brand_user(c, body)
+            u = self.auth_user(c, body)
             if not u:
-                return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
+            tg_id = u["tg_id"]
+        finally:
+            c.close()
+        return self.payment_create(body, member_tg_id=tg_id)
+
+    def payment_create(self, body, member_tg_id=None):
+        c = db()
+        try:
+            if member_tg_id is not None:
+                u = c.execute("SELECT * FROM users WHERE tg_id=? AND banned=0",
+                              (member_tg_id,)).fetchone()
+                if not u:
+                    return self.send_json({"ok": False,
+                                           "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            else:
+                u = self.brand_user(c, body)
+                if not u:
+                    return self.send_json({"ok": False, "error": "Invalid Brand Key"}, 401)
             if setting(c, "autopay_on", "1") != "1":
-                return self.send_json({"ok": False, "error": "QuickPay এখন বন্ধ"})
+                return self.send_json({"ok": False, "error":
+                    "অটো ডিপোজিট এখন বন্ধ আছে — এডমিন প্যানেলের সেটিংস "
+                    "থেকে অটো ডিপোজিট চালু করুন"})
             if plan_usage(c, u)["exhausted"]:
                 return self.send_json({"ok": False, "error": LIMIT_MSG,
                                        "status": "limit"})
             amount = money(body.get("amount"))
             method = str(body.get("method", "bkash")).lower()
-            if amount <= 0 or method not in PAY_METHODS:
-                return self.send_json({"ok": False, "error": "amount/method ঠিক নেই"})
+            if amount <= 0:
+                return self.send_json({"ok": False,
+                                       "error": "সঠিক টাকার পরিমাণ দিন (যেমন 100)"})
+            if method not in PAY_METHODS:
+                return self.send_json({"ok": False, "error": "মাধ্যম ঠিক নেই"})
+            if method != "binance" and setting(c, method + "_on", "1") != "1":
+                return self.send_json({"ok": False, "error":
+                    f"{METHOD_BN[method]} এখন বন্ধ আছে — অন্য মাধ্যম বেছে নিন"})
             if method == "binance":
                 if setting(c, "binance_on", "1") != "1":
                     return self.send_json({"ok": False,
@@ -2106,8 +2154,12 @@ class Handler(BaseHTTPRequestHandler):
                     "msg": f"Binance Pay ID-তে {usdt:.2f} USDT পাঠিয়ে Order ID "
                            f"দিয়ে verify করুন"})
             number = u[method] or setting(c, method + "_number")
+            warn = "" if number else (
+                f"{METHOD_BN[method]} নম্বর এখনো বসানো হয়নি — SMS App-এর "
+                "প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট "
+                "পেজে নম্বর দেখতে পাবে না।")
             self.send_json({"ok": True, "payment_id": pid, "amount": amount, "method": method,
-                            "pay_to": number, "status": "pending",
+                            "pay_to": number, "status": "pending", "warning": warn,
                             "callback_url": cb_url or (u["callback_url"] if "callback_url" in u.keys() else "") or "",
                             "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
                             "msg": f"{METHOD_BN[method]} নম্বরে ৳{amount:.2f} পাঠিয়ে TrxID দিয়ে verify করুন"})

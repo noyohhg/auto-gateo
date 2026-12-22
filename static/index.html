@@ -426,6 +426,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="methods" id="payMethods"></div><div class="mut" id="payMethodHint" style="margin-top:7px"></div>
       <div style="height:12px"></div>
       <button class="btn" id="payLinkBtn" onclick="createPayLink()"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>লিংক তৈরি করুন</button>
+      <div class="mut" id="payLinkErr" style="display:none;margin-top:8px;color:#c81e1e;font-weight:700"></div>
       <div id="payLinkOut" style="display:none">
         <label class="f">আপনার পেমেন্ট লিংক</label>
         <code id="payLinkUrl">—</code>
@@ -903,30 +904,44 @@ function renderApi(){
 }
 function renderPayMethods(){
   const s2 = state.settings;
-  $("payMethods").innerHTML = Object.keys(MB).filter(m=>s2[m+"_on"]==="1").map(m =>
+  const avail = Object.keys(MB).filter(m=>s2[m+"_on"]==="1");
+  if (!avail.includes(payMethod)) payMethod = avail[0] || "bkash";
+  $("payMethods").innerHTML = avail.map(m =>
     `<button class="method ${payMethod===m?"sel":""}" onclick="payMethod='${m}';renderPayMethods()">${brandLogo(m)}${MB[m][0]}</button>`).join("");
-  $("payMethodHint").innerHTML = payMethod === "binance"
-    ? (state.user.binance_pay_id && state.user.binance_api_set
+  let hint = "";
+  if (!avail.length)
+    hint = ic('alert') + " সব মাধ্যম বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে বিকাশ/নগদ/রকেট চালু করুন।";
+  else if (s2.autopay_on !== "1")
+    hint = ic('alert') + " অটো ডিপোজিট এখন বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে অটো ডিপোজিট চালু করলে লিংক তৈরি হবে।";
+  else if (payMethod === "binance")
+    hint = (state.user.binance_pay_id && state.user.binance_api_set)
       ? ic('checkc') + " Binance অটো যাচাই চালু আছে — কাস্টমার USDT পাঠিয়ে Order ID দিলেই নিজে যাচাই হবে।"
-      : ic('alert') + " আগে প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসিয়ে সেভ করুন, নাহলে Binance লিংক তৈরি হবে না। Manual approve নেই।")
-    : "";
+      : ic('alert') + " আগে প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসিয়ে সেভ করুন, নাহলে Binance লিংক তৈরি হবে না। Manual approve নেই।";
+  else if (!(state.user[payMethod] || s2[payMethod+"_number"]))
+    hint = ic('alert') + " " + MB[payMethod][0] + " নম্বর এখনো বসানো হয়নি — SMS App-এর প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট পেজে নম্বর দেখতে পাবে না।";
+  $("payMethodHint").innerHTML = hint;
 }
 async function createPayLink(){
-  const amt = $("payAmount").value;
-  if(!amt || Number(amt)<=0){ toast("আগে টাকার পরিমাণ দিন"); return; }
+  const amtRaw = String($("payAmount").value || "")
+    .replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[,৳\s]/g, "");
+  const errBox = $("payLinkErr");
+  const showErr = m => { errBox.textContent = cleanText(m); errBox.style.display = "block"; toast(m); };
+  errBox.style.display = "none";
+  if(!amtRaw || Number(amtRaw)<=0){ showErr("আগে টাকার পরিমাণ দিন (যেমন 100)"); return; }
   const btn=$("payLinkBtn"); btn.disabled=true; btn.innerHTML=ic("clock")+"লিংক তৈরি হচ্ছে…";
   try{
-    const r = await fetch("/api/payment/create",{method:"POST",
-      headers:{"Content-Type":"application/json","BRAND-KEY":state.user.brand_key},
-      body:JSON.stringify({amount:amt, method:payMethod})});
-    const d = await r.json();
+    // Brand Key header নয় — Telegram login দিয়েই লিংক তৈরি হবে,
+    // তাই Key খালি/পুরনো হলেও লিংক আটকাবে না
+    const d = await api("/api/payment/create-link", {amount:amtRaw, method:payMethod});
     if(d.ok && d.pay_url){
       lastPayUrl = d.pay_url.startsWith("/") ? (state.public_url||location.origin)+d.pay_url : d.pay_url;
       $("payLinkUrl").textContent = lastPayUrl;
       $("payLinkOut").style.display="block";
-      toast("লিংক তৈরি হয়েছে, কপি করে কাস্টমারকে দিন");
-    } else toast((d.error || "লিংক তৈরি হয়নি"));
-  }catch(e){ toast("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন"); }
+      if (d.warning) showErr(d.warning);
+      else toast("লিংক তৈরি হয়েছে, কপি করে কাস্টমারকে দিন");
+      $("payLinkOut").scrollIntoView({behavior:"smooth", block:"center"});
+    } else showErr(d.error || "লিংক তৈরি হয়নি, আবার চেষ্টা করুন");
+  }catch(e){ showErr("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন"); }
   btn.disabled=false; btn.innerHTML=ic("bolt")+"লিংক তৈরি করুন";
 }
 function openPayLink(){ if(lastPayUrl) window.open(lastPayUrl,"_blank"); }
@@ -997,7 +1012,7 @@ load();
    সঙ্গে সঙ্গে জয়েনের পর্দা আসবে, একবার জয়েনেই ছাড় নয় */
 let joinChecking = false;
 async function checkJoin(){
-  if (joinChecking || !state.user) return;
+  if (joinChecking || !state || !state.user) return;
   joinChecking = true;
   try {
     const r = await api("/api/join-check");
