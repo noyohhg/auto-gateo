@@ -39,6 +39,8 @@ h3.sec{font-size:14px;margin:15px 2px 8px}
 .btn:active{transform:scale(.99)}.btn.ghost{background:var(--soft);color:var(--green-d)}
 .btn.small{width:auto;padding:7px 13px;font-size:12.5px;border-radius:10px;display:inline-block}
 .btn.red{background:linear-gradient(135deg,#f0565b,#d92d20)}
+.btn.appdl{padding:14px;font-size:15.5px;border-radius:14px;background:linear-gradient(135deg,#2b8cff,#1d6fe0);box-shadow:0 7px 18px rgba(29,111,224,.35)}
+.appcard{border:1.5px solid #cfe4fb;background:linear-gradient(180deg,#f2f8ff,#fff)}
 label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);outline:none}
 input:focus,textarea:focus{border-color:var(--green)}
@@ -85,6 +87,9 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
   </div>
   <div id="gate" class="card empty" style="display:none">
     🤖 এই অ্যাপ Telegram বট থেকে খুলুন।<br>বটে /start দিয়ে “অ্যাপ খুলুন” বাটনে ট্যাপ করুন।
+    <div style="height:12px"></div>
+    <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
+    <div class="mut app-dl-note" style="margin-top:7px">Android ফোনের জন্য · এক tap-এই নামবে</div>
   </div>
 
   <!-- HOME -->
@@ -101,6 +106,14 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
         <div class="v" id="planName">Free</div><div class="t">আপনার প্ল্যান</div></div>
     </div>
     <button class="btn" onclick="go('deposit')">➕ ডিপোজিট করুন</button>
+    <div style="height:11px"></div>
+    <div class="card appcard">
+      <b>📱 SMS App — অটো যাচাই</b>
+      <div class="mut" style="margin-top:5px">যেই ফোনে বিকাশ/নগদ/রকেটের SMS আসে, সেই ফোনে App বসালেই পেমেন্ট নিজে নিজে যাচাই হয়ে যাবে।</div>
+      <div style="height:10px"></div>
+      <button class="btn appdl app-dl-btn" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
+      <div class="mut app-dl-note" style="margin-top:7px;text-align:center">Android ফোনের জন্য · এক tap-এই নামবে</div>
+    </div>
     <h3 class="sec">🧾 সাম্প্রতিক লেনদেন</h3>
     <div class="card" id="txnList"><div class="empty">লোড হচ্ছে…</div></div>
   </section>
@@ -157,8 +170,8 @@ code{display:block;background:#0e2417;color:#9fe8bb;padding:10px;border-radius:1
       <b>📱 SMS App (অটো যাচাই)</b>
       <div class="mut" style="margin-top:6px">যেই ফোনে বিকাশ/নগদ/রকেটের SMS আসে, সেই ফোনে এই App বসালে পেমেন্টের TrxID নিজে নিজে সার্ভারে যাবে আর ডিপোজিট/পেমেন্ট অটো যাচাই হয়ে যাবে।</div>
       <div style="height:10px"></div>
-      <button class="btn" id="smsDownload" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড</button>
-      <div class="mut" id="smsDlNote" style="margin-top:7px"></div>
+      <button class="btn appdl app-dl-btn" id="smsDownload" onclick="downloadSmsApp()">⬇️ SMS App ডাউনলোড (v3.4)</button>
+      <div class="mut app-dl-note" id="smsDlNote" style="margin-top:7px;text-align:center"></div>
       <label class="f">১) Server URL (App-এ বসাবেন)</label><code id="smsServer">—</code>
       <button class="btn small ghost" onclick="copyText(state.public_url || location.origin)">📋 Server URL কপি</button>
       <label class="f">২) আপনার নিজের SMS Secret Key (App-এ বসাবেন)</label><code id="smsSecret">—</code>
@@ -350,13 +363,20 @@ function renderApi(){
   $("epVerify").textContent = base + "/api/payment/verify";
   $("smsServer").textContent = base;
   $("smsSecret").textContent = state.user.sms_secret || "—";
-  $("smsDownload").textContent = "⬇️ SMS App ডাউনলোড";
-  $("smsDlNote").textContent = "এক tap-এই App নামবে। Install-এর সময় “অজানা উৎস থেকে install” চাইলে Allow করুন।";
+  renderAppDownload();
+}
+function renderAppDownload(){
+  const v = (state && state.app && state.app.version_name) || "3.4";
+  document.querySelectorAll(".app-dl-btn").forEach(b =>
+    b.textContent = "⬇️ SMS App ডাউনলোড (v" + v + ")");
+  document.querySelectorAll(".app-dl-note").forEach(n =>
+    n.textContent = "সর্বশেষ version v" + v + " · Android ফোনের জন্য · এক tap-এই নামবে। Install-এর সময় “অজানা উৎস থেকে install” চাইলে Allow করুন।");
 }
 function copyText(t){ navigator.clipboard && navigator.clipboard.writeText(t); toast("📋 কপি হয়েছে"); }
 function downloadSmsApp(){
-  let url = ((state && state.settings.sms_app_url) || "/download/app.apk").trim();
-  if (url.startsWith("/")) url = (state.public_url || location.origin) + url;
+  let url = ((state && state.settings && state.settings.sms_app_url) ||
+             (state && state.app && state.app.download_url) || "/download/app.apk").trim();
+  if (url.startsWith("/")) url = ((state && state.public_url) || location.origin) + url;
   if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
   toast("⬇️ App download হচ্ছে — শেষ হলে install করুন");
 }

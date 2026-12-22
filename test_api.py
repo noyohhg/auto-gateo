@@ -288,6 +288,17 @@ try:
     assert "min_version_code" in r and r["message"], r
     print("✅ App update version endpoint ঠিক আছে")
 
+    # Site/mini app: হোম + API page-এ বড় download button, versionসহ
+    _, me = call("/api/me", headers=demo(222))
+    assert me["app"]["version_name"] == r["version_name"], me.get("app")
+    assert me["app"]["download_url"].endswith("app.apk"), me["app"]
+    code, html = get("/")
+    assert code == 200, code
+    assert html.count("app-dl-btn") >= 3, "হোম/API/site download button নেই"
+    assert "⬇️ SMS App ডাউনলোড (v" in html, "versionসহ button লেখা নেই"
+    assert "/download/app.apk" in html, "download link নেই"
+    print("✅ Site-এ SMS App download button (হোম + API) ঠিক আছে")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()

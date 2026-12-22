@@ -550,7 +550,11 @@ class Handler(BaseHTTPRequestHandler):
             today = c.execute(
                 "SELECT COALESCE(SUM(amount),0) s FROM payments WHERE tg_id=? AND status='paid' "
                 "AND paid_at>=?", (u["tg_id"], now() - now() % 86400)).fetchone()["s"]
+            app = self.app_version_info(c)
             self.send_json({"ok": True, "settings": self.public_settings(c),
+                            "app": {"version_code": app["version_code"],
+                                    "version_name": app["version_name"],
+                                    "download_url": app["download_url"]},
                             "user": {"tg_id": u["tg_id"], "name": u["name"],
                                      "username": u["username"], "balance": money(u["balance"]),
                                      "plan": plan_active(u), "plan_expires": u["plan_expires"],
