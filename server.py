@@ -43,6 +43,19 @@ METHODS = ("bkash", "nagad", "rocket")
 METHOD_BN = {"bkash": "বিকাশ", "nagad": "নগদ", "rocket": "রকেট"}
 PLANS = ("free", "pro", "premium")
 
+# ------------------------------------------------------------ SMS App update
+# নতুন App version বের করলে শুধু এই দুটো বাড়ালেই হবে (সঙ্গে android
+# build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
+# member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
+# নতুন APK download হয়ে install screen খুলবে।
+APP_VERSION_CODE = 8
+APP_VERSION_NAME = "3.4"
+# এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
+# 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
+APP_MIN_VERSION_CODE = 0
+APP_UPDATE_MESSAGE = ("নতুন আপডেট এসেছে! আপডেট করলে সব নতুন সুবিধা পাবেন, "
+                      "আগের setup/নম্বর/history সব থেকে যাবে।")
+
 _lock = threading.Lock()
 
 
@@ -382,6 +395,25 @@ class Handler(BaseHTTPRequestHandler):
             return parts[1]
         return ""
 
+    def app_version_info(self, c):
+        """SMS App-এর সর্বশেষ version — App খুললেই এটা check করে popup দেখায়।"""
+        url = setting(c, "sms_app_url").strip()
+        if not url:
+            url = (PUBLIC_URL + "/download/app.apk") if PUBLIC_URL else "/download/app.apk"
+        return {"ok": True,
+                "version_code": APP_VERSION_CODE,
+                "version_name": APP_VERSION_NAME,
+                "min_version_code": APP_MIN_VERSION_CODE,
+                "download_url": url,
+                "message": APP_UPDATE_MESSAGE}
+
+    def api_app_version(self):
+        c = db()
+        try:
+            self.send_json(self.app_version_info(c))
+        finally:
+            c.close()
+
     def download_apk(self, head_only=False):
         """SMS App APK download: admin আলাদা লিংক বসালে সেটায় যাবে, না হলে
         server নিজেই APK দেবে (static/autopay-sms.apk.b64)। Member mini
@@ -407,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Disposition",
                          'attachment; filename="autopay-sms.apk"')
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "public, max-age=3600")
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         if not head_only:
             self.wfile.write(body)
@@ -418,6 +450,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.download_apk()
         if path in ("/", "/index.html", "/admin"):
             return self.serve_file("static/index.html", "text/html; charset=utf-8")
+        if path == "/api/app/version":
+            return self.api_app_version()
         if path == "/health":
             return self.send_json({"ok": True, "bot": bool(BOT_TOKEN),
                                    "admins": len(ADMIN_IDS)})
@@ -806,7 +840,11 @@ class Handler(BaseHTTPRequestHandler):
             secret = self.headers.get("X-SMS-Secret") or body.get("secret", "")
             if self.sms_owner(c, secret) is None:
                 return self.send_json({"ok": False, "error": "Secret Key ঠিক নেই"}, 401)
-            self.send_json({"ok": True, "msg": "✅ সংযোগ ঠিক আছে"})
+            info = self.app_version_info(c)
+            self.send_json({"ok": True, "msg": "✅ সংযোগ ঠিক আছে",
+                            "app_version_code": info["version_code"],
+                            "app_version_name": info["version_name"],
+                            "app_download_url": info["download_url"]})
         finally:
             c.close()
 

@@ -152,6 +152,8 @@ public class MainActivity extends Activity {
         }
         InstantService.startIfEnabled(this);
         refreshAll();
+        // 🔄 নতুন version থাকলে "আপডেট করুন" popup (session-এ একবার)
+        UpdateChecker.check(this, false);
         if (Sender.isEnabled(this) && Sender.pendingCount(this) > 0) {
             new Thread(() -> {
                 Sender.retryPending(getApplicationContext());
@@ -570,7 +572,8 @@ public class MainActivity extends Activity {
         pnames.setOrientation(LinearLayout.VERTICAL);
         pnames.setPadding(dp(12), 0, 0, 0);
         pnames.addView(text("AutoPay Pay", 17, INK, true));
-        pnames.addView(text("SMS App v3.2 \u00b7 " + Build.MODEL, 12, MUTED, false));
+        pnames.addView(text("SMS App v" + UpdateChecker.currentVersionName(this)
+                + " \u00b7 " + Build.MODEL, 12, MUTED, false));
         prow.addView(pnames);
         prof.addView(prow);
         page.addView(prof);
@@ -616,6 +619,8 @@ public class MainActivity extends Activity {
         page.addView(bigButton("💾 সেভ করুন", v -> save()));
         page.addView(smallButton("🔋 ব্যাটারি সাশ্রয় বন্ধ করুন", v -> askBattery()));
         page.addView(smallButton("✅ সংযোগ পরীক্ষা করুন", v -> ping()));
+        page.addView(smallButton("🔄 App আপডেট check করুন",
+                v -> UpdateChecker.check(this, true)));
 
         page.addView(sectionTitle("📋 Setup ধাপ"));
         LinearLayout guide = cardBox(20);

@@ -279,6 +279,15 @@ try:
     assert all(u["tg_id"] != "333" for u in users["users"]), users
     print("✅ এডমিন ডিলিট (ইউজার/ডিপোজিট/পেমেন্ট/লেনদেন) + ব্যালেন্স অপরিবর্তিত")
 
+    # App update popup: version endpoint (App খুললেই check করে)
+    code, r = get("/api/app/version")
+    r = json.loads(r)
+    assert code == 200 and r["ok"], (code, r)
+    assert r["version_code"] >= 8 and r["version_name"], r
+    assert r["download_url"].endswith("app.apk"), r  # admin লিংক বসালে সেটাই আসবে
+    assert "min_version_code" in r and r["message"], r
+    print("✅ App update version endpoint ঠিক আছে")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()
