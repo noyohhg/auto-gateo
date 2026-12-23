@@ -753,13 +753,83 @@ try:
     assert "visibilitychange" in _idx and "/api/join-check" in _idx
     _adm = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "static", "admin.html"), encoding="utf-8").read()
-    assert "forceJoinTest" in _adm and "জয়েন যাচাই টেস্ট" in _adm
+    assert "forceJoinTest" in _adm and "সব চ্যানেল টেস্ট" in _adm
     call("/api/admin/settings/save",
          {"settings": {"live_channel_on": "0", "force_join_on": "0"}}, demo(111))
     # বন্ধ থাকলে টেস্টে চালু করতে বলবে
     code, r = call("/api/admin/force-join-test", headers=demo(111))
     assert not r["ok"] and "বন্ধ" in r["error"], r
     print("✅ লাইভ/ফোর্স চ্যানেল setting সেভ + প্রতিবার fresh জয়েন check")
+
+    # Premium update: unlimited force channel, refer control, dashboard,
+    # admin Brand Key যাচাই করে সেভ
+    _, me = call("/api/me", headers=demo(222))
+    assert me["dashboard"]["balance"] == me["user"]["balance"], me["dashboard"]
+    assert me["dashboard"]["refer_count"] >= 1, me["dashboard"]
+    for ch in ("@chan2", "@chan3", "@chan4"):
+        code, r = call("/api/admin/force-channel/save",
+                       {"channel": ch, "title": ch}, demo(111))
+        assert r["ok"], r
+    _, dash = call("/api/admin/dashboard", headers=demo(111))
+    chans = dash["settings"]["force_channels"]
+    assert len(chans) >= 4, chans  # @myforce + নতুন ৩টা
+    code, r = call("/api/admin/force-channel/save",
+                   {"channel": "@nope"}, demo(222))
+    assert code == 403, (code, r)
+    cid = [c for c in chans if c["channel"] == "@chan4"][0]["id"]
+    code, r = call("/api/admin/force-channel/toggle", {"id": cid}, demo(111))
+    assert r["ok"] and not [c for c in r["force_channels"]
+                            if c["id"] == cid][0]["active"], r
+    code, r = call("/api/admin/force-channel/delete", {"id": cid}, demo(111))
+    assert r["ok"] and all(c["id"] != cid for c in r["force_channels"]), r
+    # refer fixed + lifetime OFF (শুধু প্রথমবার) + lifetime ON (প্রতিবার)
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"referral_fixed_amount": "5",
+                                 "referral_percent": "10",
+                                 "referral_lifetime_on": "0",
+                                 "referral_days": "0"}}, demo(111))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    bal_ref = me["user"]["balance"]
+    code, r = call(f"/webhook/{wh}", {"message": {"chat": {"id": 555},
+                   "from": {"id": 555, "first_name": "Ref2"},
+                   "text": f"/start ref_{ref_code}"}})
+    assert r["ok"], r
+    time.sleep(0.5)
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_ref + 5, (bal_ref, me["user"])
+    call("/api/admin/user/update", {"tg_id": "555", "balance": 100}, demo(111))
+    call("/api/plan/buy", {"plan": "limit2"}, demo(555))
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_ref + 6, me["user"]  # প্রথমবার 10%
+    call("/api/plan/buy", {"plan": "limit2"}, demo(555))
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_ref + 6, me["user"]  # lifetime OFF
+    call("/api/admin/settings/save",
+         {"settings": {"referral_lifetime_on": "1"}}, demo(111))
+    call("/api/plan/buy", {"plan": "limit2"}, demo(555))
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_ref + 7, me["user"]  # lifetime ON
+    assert me["refer"]["fixed_amount"] == 5 and me["refer"]["lifetime_on"], me["refer"]
+    # admin Brand Key: ভুল/SMS Secret সেভ হবে না, ঠিকটা যাচাই হয়ে সেভ
+    _, adm = call("/api/me", headers=demo(111))
+    code, r = call("/api/admin/brand-key",
+                   {"brand_key": adm["user"]["sms_secret"]}, demo(111))
+    assert not r["ok"] and "SMS Secret" in r["error"], r
+    code, r = call("/api/admin/brand-key",
+                   {"brand_key": adm["user"]["brand_key"]}, demo(111))
+    assert r["ok"] and "যাচাই" in r["msg"], r
+    _, dash = call("/api/admin/dashboard", headers=demo(111))
+    assert dash["settings"]["admin_brand_key_set"], dash["settings"]
+    assert adm["user"]["brand_key"] not in json.dumps(dash["settings"])
+    _idx = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "static", "index.html"), encoding="utf-8").read()
+    _adm = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "static", "admin.html"), encoding="utf-8").read()
+    assert "dashCard" in _idx and "joinLinks" in _idx
+    assert "forceChannelList" in _adm and "referral_fixed_amount" in _adm
+    assert "adminBrandKey" in _adm and "রেফার Control" in _adm
+    print("✅ unlimited force channel + refer fixed/lifetime + dashboard + admin Brand Key")
 
     # SMS expiry (৫ মিনিট) + Remove: পার হলে/remove করলে আর verify হবে না
     _, me = call("/api/me", headers=demo(222))

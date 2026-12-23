@@ -410,7 +410,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
 
   <!-- SETTINGS -->
   <section class="view" id="v-settings">
-    <div class="card" id="settingsCard"><div class="empty">লোড হচ্ছে…</div></div>
+    <div id="settingsCard"><div class="empty">লোড হচ্ছে…</div></div>
     <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg> ব্রডকাস্ট মেসেজ</b>
       <label class="f">সব ইউজারকে পাঠানো হবে</label>
       <textarea id="bcText" rows="3" placeholder="মেসেজ লিখুন…"></textarea>
@@ -789,67 +789,156 @@ async function deleteTxn(id){
 /* ---------------- settings ---------------- */
 function renderSettings(){
   const st = dash.settings;
-  const sw = (k,label) => `<div class="row"><div class="main"><b>${label}</b></div>
+  const sw = (k,label,sub="") => `<div class="row"><div class="main"><b>${label}</b>${sub?`<small>${sub}</small>`:""}</div>
     <label class="switch"><input type="checkbox" id="as_${k}" ${st[k]==="1"?"checked":""}><i></i></label></div>`;
   const inp = (k,label,type="text",ph="") => `<label class="f">${label}</label>
     <input id="as_${k}" type="${type}" value="${esc(st[k] ?? "")}" placeholder="${ph}">`;
+  const card = (icon,title,sub,body) => `<div class="card"><b>${ic(icon)} ${title}</b>
+    <div class="mut" style="margin:5px 0 8px">${sub}</div>${body}
+    <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}এই অংশ সেভ করুন</button></div>`;
   const fxNames = {none:"কোনো effect নেই", glow:"সোনালি Glow", shine:"Shine ঝলক",
     sparkle:"ঝিকমিক তারা", snow:"বরফ পড়া", float:"Card ভাসা",
     gradient:"রঙ বদলানো Banner", pulse:"বাটন Pulse"};
   const fxCur = st.panel_effect || "glow";
   const welcomeImg = st.welcome_photo_url ? esc(st.welcome_photo_url)
     : (st.welcome_photo_set ? "/img/welcome?v=" + esc(st.welcome_photo_ts || "0") : "");
-  $("settingsCard").innerHTML = "<b>" + ic("gear") + " সাইট সেটিংস</b>" +
-    inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা") +
-    '<h3 class="sec">' + ic('image') + ' Welcome Pic (বট চালু করলেই আসবে)</h3>' +
-    (welcomeImg ? '<img class="welcome-prev" src="' + welcomeImg + '" alt="Welcome pic">' : '<div class="mut">এখনো welcome pic বসানো হয়নি — ছবি upload করুন বা https লিংক বসান।</div>') +
-    '<label class="f">ছবি upload করুন (JPG/PNG/WEBP, ২.৫ MB পর্যন্ত)</label>' +
-    '<input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadWelcome(this)">' +
-    inp("welcome_photo_url","অথবা ছবির https লিংক","text","https://…/welcome.jpg") +
-    sw("welcome_photo_on","Welcome pic চালু") +
-    (st.welcome_photo_set ? '<button class="btn small red" onclick="removeWelcome()">' + ic('trash') + 'Upload করা ছবি সরান</button>' : '') +
-    '<h3 class="sec">' + ic('bolt') + ' অটো ডিপোজিট + ম্যানুয়াল ডিপোজিট</h3>' +
-    '<div class="mut">মেম্বার ডিপোজিট করতে পারবে দুইভাবেই — SMS এলে অটো যাচাই, না এলে ম্যানুয়াল অনুমোদন। যেটা চাইবেন ON/OFF করে রাখুন।</div>' +
-    sw("autopay_on","অটো ডিপোজিট চালু (SMS অটো যাচাই)") +
-    sw("manual_deposit_on","ম্যানুয়াল ডিপোজিট চালু (এডমিন অনুমোদন)") +
-    inp("bkash_number", brandImg("bkash") + " বিকাশ নম্বর (ডিপোজিট)") + inp("nagad_number", brandImg("nagad") + " নগদ নম্বর") +
-    inp("rocket_number", brandImg("rocket") + " রকেট নম্বর") + inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number") +
-    sw("bkash_on", brandImg("bkash") + " বিকাশ চালু") + sw("nagad_on", brandImg("nagad") + " নগদ চালু") + sw("rocket_on", brandImg("rocket") + " রকেট চালু") +
-    '<h3 class="sec">' + ic('diamond') + ' Binance Pay (অটো)</h3>' +
-    inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
-    inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
-    '<div class="mut" style="margin-top:5px">Binance শুধু অটো যাচাই, manual approve নেই। মেম্বাররা প্রোফাইলের guide দেখে নিজের Pay ID + read-only API Key/Secret বসালে কাস্টমারের কাছ থেকে USDT নিতে পারবে। ডিপোজিটে Binance চালু করতে এডমিনকেও নিজের প্রোফাইলে Pay ID + API Key বসাতে হবে (guide প্রোফাইলেই আছে), আর উপরে এডমিনের Pay ID বসাতে হবে।</div>' +
-    sw("binance_on","Binance Pay চালু") +
-    inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখলেই App mini bot/chat থেকে যাবে") +
-    '<h3 class="sec">' + ic('signal') + ' লাইভ / অর্ডার চ্যানেল</h3>' +
-    inp("live_channel","লাইভ চ্যানেল (@username বা -100… ID)","text","@mychannel") +
-    '<div class="mut" style="margin-top:5px">কেউ ডিপোজিট করলে, প্ল্যান নিলে, পেমেন্ট যাচাই হলে, নতুন মেম্বার এলে — খবর এই চ্যানেলে যাবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে। কোন খবর যাবে নিচে ON/OFF করুন, তারপর টেস্ট পাঠিয়ে দেখুন।</div>' +
-    sw("live_channel_on","লাইভ চ্যানেলে খবর পাঠান") +
-    sw("live_on_deposit","ডিপোজিটের খবর") +
-    sw("live_on_plan","প্ল্যান কেনার খবর") +
-    sw("live_on_payment","পেমেন্ট যাচাইয়ের খবর") +
-    sw("live_on_member","নতুন মেম্বারের খবর") +
-    '<button class="btn small blue" onclick="liveTest()">' + ic('send') + 'চ্যানেলে টেস্ট মেসেজ পাঠান</button>' +
-    '<h3 class="sec">' + ic('spark') + ' ডিজাইন Effect</h3>' +
-    '<div class="mut">Effect member panel আর admin panel দুই জায়গাতেই দেখাবে। পছন্দের effect-এ চাপ দিয়ে সেভ করুন।</div>' +
-    sw("effect_on","Effect চালু") +
-    '<div class="fx-grid">' + Object.keys(fxNames).map(k =>
-      '<button type="button" data-fx="' + k + '" class="' + (k===fxCur?"on":"") + '" onclick="pickEffect(\'' + k + '\')">' + fxNames[k] + '</button>').join("") + '</div>' +
-    '<input type="hidden" id="as_panel_effect" value="' + esc(fxCur) + '">' +
-    '<h3 class="sec">' + ic('mega') + ' ফোর্স জয়েন চ্যানেল</h3>' +
-    inp("force_channel","জয়েন চ্যানেল (@username বা -100… ID)","text","@mychannel") +
-    inp("force_channel_link","জয়েন লিংক (private চ্যানেল হলে)","text","https://t.me/+…") +
-    '<div class="mut" style="margin-top:5px">চালু থাকলে বটে/mini app-এ ঢুকলেই প্রতিবার চ্যানেলে জয়েন আছে কিনা যাচাই হবে। কেউ চ্যানেল ছেড়ে দিলে আবার জয়েন করতে বলবে। বটকে ওই চ্যানেলের <b>admin</b> বানাতে হবে, নাহলে জয়েন যাচাই হবে না। সেভ করে নিচের টেস্ট বাটনে যাচাই করুন।</div>' +
-    sw("force_join_on","ফোর্স জয়েন চালু") +
-    '<button class="btn small blue" onclick="forceJoinTest()">' + ic('check') + 'জয়েন যাচাই টেস্ট করুন</button>' +
-    '<h3 class="sec">' + ic('gift') + ' রেফার সিস্টেম</h3>' +
-    inp("referral_percent","রেফার বোনাস % (প্ল্যান কেনার উপর)","number","10") +
-    inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot") +
-    sw("referral_on","রেফার চালু") +
-    '<div class="mut" style="margin-top:5px">লিংক দেওয়া বাধ্যতামূলক না — খালি রাখলেই সেভ হবে, App বটের chat-এ ফাইল হিসেবে যাবে। প্ল্যানের দাম এখন প্ল্যান tab থেকে বদলাবেন।</div>' +
-    sw("registration_on","নতুন রেজিস্ট্রেশন") +
-    sw("maintenance","মেইনটেন্যান্স মোড") +
-    '<div style="height:11px"></div><button class="btn" onclick="saveSettings()">' + ic('save') + 'সেভ করুন</button>';
+  const channels = st.force_channels || [];
+  const channelRows = channels.length ? channels.map((ch,i) => `
+    <div class="row"><div class="ic" style="background:linear-gradient(135deg,#38b6ff,#0b3fa8);color:#fff">${ic('mega')}</div>
+      <div class="main"><b>${i+1}. ${esc(ch.title || ch.channel)}</b>
+      <small>${esc(ch.channel)} · ${ch.active ? "চালু" : "বন্ধ"}</small></div>
+      <button class="btn small ${ch.active?"amber":"blue"}" onclick="toggleForceChannel(${ch.id})">${ch.active?"বন্ধ করুন":"চালু করুন"}</button>
+      <button class="btn small ghost" onclick="editForceChannel(${ch.id})">${ic('edit')}বদলান</button>
+      <button class="btn small red" onclick="deleteForceChannel(${ch.id})">${ic('trash')}ডিলিট</button>
+    </div>`).join("") : '<div class="empty">এখনো কোনো জয়েন চ্যানেল যোগ করা হয়নি</div>';
+  $("settingsCard").innerHTML =
+    card("gear","১. সাইট ও Welcome Message","বটের নাম আর /start দিলে যেই স্বাগতম লেখা আসবে।",
+      inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা")) +
+    card("image","২. Welcome Pic","বট চালু করলেই ছবিসহ dashboard আসবে। ছবি upload করুন বা https লিংক বসান।",
+      (welcomeImg ? '<img class="welcome-prev" src="' + welcomeImg + '" alt="Welcome pic">' : '<div class="mut">এখনো welcome pic বসানো হয়নি।</div>') +
+      '<label class="f">ছবি upload করুন (JPG/PNG/WEBP, ২.৫ MB পর্যন্ত)</label>' +
+      '<input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadWelcome(this)">' +
+      inp("welcome_photo_url","অথবা ছবির https লিংক","text","https://…/welcome.jpg") +
+      sw("welcome_photo_on","Welcome pic চালু","বন্ধ থাকলে শুধু লেখা যাবে") +
+      (st.welcome_photo_set ? '<button class="btn small red" onclick="removeWelcome()">' + ic('trash') + 'Upload করা ছবি সরান</button>' : '')) +
+    `<div class="card"><b>${ic('bolt')} ৩. Auto Deposit চালু করুন</b>
+      <div class="mut" style="margin:5px 0 8px">এখান থেকে অটো ডিপোজিট চালু/বন্ধ, নম্বর আর Brand Key — সব control হবে। মেম্বার অটো আর ম্যানুয়াল দুইভাবেই ডিপোজিট করতে পারবে।</div>
+      ${sw("autopay_on","অটো ডিপোজিট চালু","SMS এলে নিজে নিজে যাচাই হবে")}
+      ${sw("manual_deposit_on","ম্যানুয়াল ডিপোজিট চালু","এডমিন approve করলে ব্যালেন্স যোগ হবে")}
+      ${inp("bkash_number", brandImg("bkash") + " বিকাশ নম্বর (ডিপোজিট)")}
+      ${inp("nagad_number", brandImg("nagad") + " নগদ নম্বর")}
+      ${inp("rocket_number", brandImg("rocket") + " রকেট নম্বর")}
+      ${inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number")}
+      ${sw("bkash_on", brandImg("bkash") + " বিকাশ চালু")}
+      ${sw("nagad_on", brandImg("nagad") + " নগদ চালু")}
+      ${sw("rocket_on", brandImg("rocket") + " রকেট চালু")}
+      <h3 class="sec">${ic('key')} Brand Key বসান</h3>
+      <div class="mut">${st.admin_brand_key_set
+        ? "Brand Key বসানো আছে (শেষ ৪টা: " + esc(st.admin_brand_key_last4 || "") + ")। পুরো Key নিরাপত্তার জন্য দেখানো হয় না।"
+        : "এখনো Brand Key বসানো হয়নি। প্রোফাইল/API পেজ থেকে Brand Key কপি করে এখানে বসান — SMS Secret Key না।"}</div>
+      <label class="f">Brand Key</label>
+      <input id="adminBrandKey" type="password" placeholder="Brand Key বসান" autocomplete="off">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
+        <button class="btn small" onclick="saveAdminBrandKey(false)">${ic('save')}Key যাচাই করে সেভ করুন</button>
+        <button class="btn small blue" onclick="saveAdminBrandKey(true)">${ic('check')}CHECK BRAND KEY</button>
+        ${st.admin_brand_key_set ? '<button class="btn small red" onclick="clearAdminBrandKey()">' + ic('trash') + 'Key সরান</button>' : ''}
+      </div>
+      <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}Auto Deposit সেটিংস সেভ করুন</button>
+    </div>` +
+    card("diamond","৪. Binance Pay (শুধু অটো)","Binance শুধু অটো যাচাই, manual approve নেই। মেম্বার প্রোফাইলের guide দেখে নিজের Pay ID + read-only API Key/Secret বসাবে। ডিপোজিটে Binance চালু করতে এডমিনকেও নিজের প্রোফাইলে Pay ID + API Key বসাতে হবে।",
+      inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
+      inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
+      sw("binance_on","Binance Pay চালু")) +
+    card("phone","৫. SMS App","আলাদা ডাউনলোড লিংক থাকলে বসান। খালি রাখলেই App mini bot/chat থেকে যাবে।",
+      inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখুন")) +
+    `<div class="card"><b>${ic('signal')} ৬. লাইভ / অর্ডার চ্যানেল</b>
+      <div class="mut" style="margin:5px 0 8px">ডিপোজিট, প্ল্যান, পেমেন্ট, নতুন মেম্বারের খবর এই চ্যানেল/group-এ যাবে। বটকে admin বানাতে হবে। প্রতিটা খবর আলাদা ON/OFF করা যাবে।</div>
+      ${inp("live_channel","লাইভ চ্যানেল (@username বা -100… ID)","text","@mychannel")}
+      ${sw("live_channel_on","লাইভ চ্যানেলে খবর পাঠান")}
+      ${sw("live_on_deposit","ডিপোজিটের খবর")}
+      ${sw("live_on_plan","প্ল্যান কেনার খবর")}
+      ${sw("live_on_payment","পেমেন্ট যাচাইয়ের খবর")}
+      ${sw("live_on_member","নতুন মেম্বারের খবর")}
+      <button class="btn small blue" onclick="liveTest()">${ic('send')}চ্যানেলে টেস্ট মেসেজ পাঠান</button>
+      <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}লাইভ চ্যানেল সেভ করুন</button>
+    </div>` +
+    `<div class="card"><b>${ic('mega')} ৭. ফোর্স জয়েন চ্যানেল</b>
+      <div class="mut" style="margin:5px 0 8px">একটা একটা করে যত খুশি চ্যানেল যোগ করুন — ১০টা, ২০টা, যত দরকার। প্রতিটার আলাদা চালু/বন্ধ আর ডিলিট বাটন আছে। বটকে প্রতিটা চ্যানেলের <b>admin</b> বানাতে হবে। কেউ কোনো চ্যানেল ছাড়লে আবার জয়েন করতে বলবে।</div>
+      ${sw("force_join_on","ফোর্স জয়েন চালু","সব চালু চ্যানেলে জয়েন বাধ্যতামূলক")}
+      <div id="forceChannelList">${channelRows}</div>
+      <h3 class="sec">${ic('plus')} নতুন চ্যানেল যোগ করুন</h3>
+      <input type="hidden" id="fc_id" value="">
+      <label class="f">চ্যানেলের নাম (মেম্বার দেখবে)</label>
+      <input id="fc_title" placeholder="যেমন: আমাদের অফিসিয়াল চ্যানেল">
+      <label class="f">চ্যানেল (@username বা -100… ID)</label>
+      <input id="fc_channel" placeholder="@mychannel">
+      <label class="f">জয়েন লিংক (private চ্যানেল হলে)</label>
+      <input id="fc_link" placeholder="https://t.me/+…">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn small" onclick="saveForceChannel()">${ic('plus')}চ্যানেল যোগ / সেভ করুন</button>
+        <button class="btn small ghost" onclick="clearForceChannelForm()">নতুন করে লিখুন</button>
+        <button class="btn small blue" onclick="forceJoinTest()">${ic('check')}সব চ্যানেল টেস্ট করুন</button>
+      </div>
+      <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}ফোর্স জয়েন সেভ করুন</button>
+    </div>` +
+    card("gift","৮. রেফার Control","প্রতি রেফারে fixed টাকা, প্ল্যান কেনায় percent commission, আর lifetime কিনা — সব এখান থেকে set হবে। দিন ০ মানে আজীবন। Lifetime বন্ধ থাকলে শুধু প্রথম প্ল্যান কেনায় commission যাবে।",
+      sw("referral_on","রেফার চালু") +
+      inp("referral_fixed_amount","প্রতি নতুন রেফারে fixed বোনাস ৳ (০ = নেই)","number","0") +
+      inp("referral_percent","প্ল্যান কেনায় commission %","number","10") +
+      sw("referral_lifetime_on","Lifetime commission চালু","বন্ধ থাকলে শুধু প্রথমবার") +
+      inp("referral_days","Commission কত দিন চলবে (০ = আজীবন)","number","0") +
+      inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot")) +
+    card("spark","৯. ডিজাইন Effect","Effect member panel আর admin panel দুই জায়গাতেই দেখাবে। পছন্দের effect-এ চাপ দিয়ে সেভ করুন।",
+      sw("effect_on","Effect চালু") +
+      '<div class="fx-grid">' + Object.keys(fxNames).map(k =>
+        '<button type="button" data-fx="' + k + '" class="' + (k===fxCur?"on":"") + '" onclick="pickEffect(\'' + k + '\')">' + fxNames[k] + '</button>').join("") + '</div>' +
+      '<input type="hidden" id="as_panel_effect" value="' + esc(fxCur) + '">') +
+    card("gear","১০. রেজিস্ট্রেশন ও মেইনটেন্যান্স","নতুন মেম্বার আসতে পারবে কিনা, আর কাজের সময় মেইনটেন্যান্স মোড।",
+      sw("registration_on","নতুন রেজিস্ট্রেশন চালু") +
+      sw("maintenance","মেইনটেন্যান্স মোড"));
+}
+async function saveForceChannel(){
+  const r = await api("/api/admin/force-channel/save", {
+    id: $("fc_id").value || null, title: $("fc_title").value,
+    channel: $("fc_channel").value, link: $("fc_link").value, active: true});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
+}
+function editForceChannel(id){
+  const ch = (dash.settings.force_channels || []).find(x => x.id === id);
+  if (!ch) return;
+  $("fc_id").value = ch.id; $("fc_title").value = ch.title || "";
+  $("fc_channel").value = ch.channel || ""; $("fc_link").value = ch.link || "";
+  $("fc_title").scrollIntoView({behavior:"smooth", block:"center"});
+  toast("চ্যানেল বদলে সেভ বাটন চাপুন");
+}
+function clearForceChannelForm(){
+  $("fc_id").value = ""; $("fc_title").value = "";
+  $("fc_channel").value = ""; $("fc_link").value = "";
+}
+async function toggleForceChannel(id){
+  const r = await api("/api/admin/force-channel/toggle", {id});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
+}
+async function deleteForceChannel(id){
+  if (!confirm("এই জয়েন চ্যানেল ডিলিট করবেন?")) return;
+  const r = await api("/api/admin/force-channel/delete", {id});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
+}
+async function saveAdminBrandKey(checkOnly){
+  const key = $("adminBrandKey").value.trim();
+  if (!checkOnly && !key){ toast("আগে Brand Key বসান"); return; }
+  const r = await api("/api/admin/brand-key", {brand_key: key});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
+}
+async function clearAdminBrandKey(){
+  if (!confirm("Brand Key সরিয়ে ফেলবেন?")) return;
+  const r = await api("/api/admin/brand-key", {clear:true});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok) load();
 }
 function pickEffect(k){
   $("as_panel_effect").value = k;
@@ -885,13 +974,14 @@ async function liveTest(){
 }
 async function saveSettings(){
   const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number",
-    "min_deposit","sms_app_url","live_channel","force_channel","force_channel_link",
-    "referral_percent","bot_username","binance_number","binance_rate",
+    "min_deposit","sms_app_url","live_channel",
+    "referral_percent","referral_fixed_amount","referral_days",
+    "bot_username","binance_number","binance_rate",
     "welcome_photo_url","panel_effect"];
   const sws = ["autopay_on","manual_deposit_on","registration_on","maintenance",
     "bkash_on","nagad_on","rocket_on","live_channel_on","live_on_deposit",
     "live_on_plan","live_on_payment","live_on_member","force_join_on",
-    "referral_on","binance_on","welcome_photo_on","effect_on"];
+    "referral_on","referral_lifetime_on","binance_on","welcome_photo_on","effect_on"];
   const settings = {};
   keys.forEach(k => settings[k] = $("as_"+k).value);
   sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");

@@ -143,6 +143,10 @@ def init_db():
       trx_id TEXT PRIMARY KEY, method TEXT DEFAULT '', amount REAL DEFAULT 0,
       sender TEXT DEFAULT '', raw TEXT DEFAULT '', used INTEGER DEFAULT 0, created INTEGER);
     CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS force_channels(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT UNIQUE,
+      link TEXT DEFAULT '', title TEXT DEFAULT '',
+      active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS plans(
       id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE, name TEXT,
       price_month REAL DEFAULT 0, price_year REAL DEFAULT 0,
@@ -163,6 +167,8 @@ def init_db():
         "live_channel": "", "live_channel_on": "0",
         "force_channel": "", "force_channel_link": "", "force_join_on": "0",
         "referral_on": "1", "referral_percent": "10", "bot_username": "",
+        "referral_fixed_amount": "0", "referral_lifetime_on": "1",
+        "referral_days": "0", "admin_brand_key": "",
         "manual_deposit_on": "1",
         "welcome_photo_on": "1", "welcome_photo_url": "",
         "welcome_photo_b64": "", "welcome_photo_type": "image/jpeg",
@@ -177,6 +183,14 @@ def init_db():
     # (এডমিন নিজে অন্য নাম বসালে সেটা বদলাবে না)
     c.execute("UPDATE settings SET v='QuickPay' WHERE k='site_name' "
               "AND v IN ('AutoPay BD','AutoPay','AUTO PA BD')")
+    # ফোর্স জয়েন: আগের একটা চ্যানেল থাকলে নতুন তালিকায় চলে যাবে,
+    # এরপর এডমিন একটা একটা করে যত খুশি চ্যানেল যোগ করতে পারবে
+    if not c.execute("SELECT 1 FROM force_channels LIMIT 1").fetchone():
+        _fc = channel_norm(setting(c, "force_channel"))
+        if _fc:
+            c.execute("INSERT OR IGNORE INTO force_channels"
+                      "(channel,link,title,active,sort,created) VALUES(?,?,?,?,1,?)",
+                      (_fc, setting(c, "force_channel_link"), _fc, 1, now()))
     # প্ল্যানের নতুন field: FREE/PAID, লেনদেন limit, মেয়াদ (দিন), note
     plcols = {r[1] for r in c.execute("PRAGMA table_info(plans)")}
     for col, ddl in (("is_paid", "INTEGER DEFAULT 0"), ("txn_limit", "INTEGER DEFAULT 0"),
@@ -191,6 +205,7 @@ def init_db():
     uucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
     for col, ddl in (("plan_used", "INTEGER DEFAULT 0"), ("plan_used_key", "TEXT DEFAULT ''"),
                      ("referred_by", "TEXT DEFAULT ''"), ("ref_code", "TEXT DEFAULT ''"),
+                     ("ref_commission_count", "INTEGER DEFAULT 0"),
                      ("photo_url", "TEXT DEFAULT ''")):
         if col not in uucols:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
@@ -368,6 +383,21 @@ def get_or_create_user(c, tg, ref_code=""):
             _rows.append(("🎁", "", "রেফার দিয়ে এসেছেন"))
         live_notify(c, live_card("🎉", "নতুন মেম্বার যোগ দিয়েছেন", _rows),
                     "member")
+        # রেফার fixed বোনাস: নতুন মেম্বার এলেই রেফারকারী একবার নির্দিষ্ট টাকা পাবে
+        _fixed = money(setting(c, "referral_fixed_amount", "0"))
+        if referred_by and _fixed > 0 and setting(c, "referral_on", "1") == "1" \
+                and c.execute("SELECT 1 FROM users WHERE tg_id=? AND banned=0",
+                              (referred_by,)).fetchone():
+            credit(c, referred_by, _fixed, "referral",
+                   f"রেফার বোনাস (নতুন মেম্বার {user_label(row)})")
+            c.commit()
+            threading.Thread(target=tg_pretty, args=(referred_by,
+                f"{pe('🎁')} <b>রেফার বোনাস পেয়েছেন!</b>\n{DIVIDER}\n"
+                f"{pe('🙂')} <b>নতুন মেম্বার:</b> {hesc(user_label(row))}\n"
+                f"{pe('💰')} <b>বোনাস:</b> <code>৳{_fixed:.2f}</code>\n"
+                f"{pe('✅')} টাকাটা আপনার ব্যালেন্সে যোগ হয়েছে।\n{DIVIDER}\n"
+                f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস"),
+                daemon=True).start()
     if not row["ref_code"]:
         c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
                   (secrets.token_hex(4).upper(), tg_id))
@@ -483,6 +513,35 @@ def channel_link(c, which="force"):
     return "https://t.me/" + ch[1:] if ch.startswith("@") else ""
 
 
+def force_channel_rows(c, active_only=False):
+    """ফোর্স জয়েন চ্যানেলের তালিকা — যত খুশি যোগ করা যায়।"""
+    q = "SELECT * FROM force_channels"
+    if active_only:
+        q += " WHERE active=1"
+    q += " ORDER BY sort,id"
+    out = []
+    for r in c.execute(q).fetchall():
+        ch = channel_norm(r["channel"])
+        if not ch:
+            continue
+        link = (r["link"] or "").strip()
+        if not link.startswith("https://"):
+            link = "https://t.me/" + ch[1:] if ch.startswith("@") else ""
+        out.append({"id": r["id"], "channel": ch, "link": link,
+                    "title": (r["title"] or "").strip() or ch,
+                    "active": bool(r["active"])})
+    return out
+
+
+def sync_legacy_force_channel(c):
+    """পুরনো এক-চ্যানেল setting-টা প্রথম চালু চ্যানেলের সঙ্গে মিলিয়ে রাখা,
+    যাতে আগের test/পুরনো জায়গা ভাঙে না।"""
+    rows = force_channel_rows(c, active_only=True)
+    if rows:
+        set_setting(c, "force_channel", rows[0]["channel"])
+        set_setting(c, "force_channel_link", rows[0]["link"])
+
+
 # ---- Telegram message সাজানো: premium emoji + বড় card ----
 # শুধু Telegram message-এ; panel/payment page-এ emoji নেই (SVG icon)।
 # ID গুলো user-এর অন্য বটে আগেই ব্যবহৃত আসল premium emoji।
@@ -582,30 +641,38 @@ def live_notify(c, text, event=""):
 
 
 def force_join_status(c, tg_id, fresh=False):
-    """Force join চালু থাকলে চ্যানেলে আছে কিনা — প্রতিবারই Telegram-কে
-    fresh জিজ্ঞেস করা হয়, কোনো cache নেই। তাই কেউ চ্যানেল leave নিলে
-    পরেরবার বট/mini app-এ ঢুকলেই আবার জয়েন করতে বলবে, একবার জয়েন
-    করলেই সারাজীবন ছাড় নয়। Bot admin না হলে/API ভুল হলে আটকাবে না
-    (fail-open), নাহলে সবাই লক হয়ে যাবে — admin panel-এর টেস্ট বাটনে
-    বট admin কিনা যাচাই করা যায়।"""
-    out = {"required": False, "channel": "", "link": ""}
-    if setting(c, "force_join_on") != "1" or is_admin(tg_id):
+    """Force join চালু থাকলে সব চালু চ্যানেলে আছে কিনা — প্রতিবারই
+    Telegram-কে fresh জিজ্ঞেস করা হয়, কোনো cache নেই। যত খুশি চ্যানেল
+    যোগ করা যায়; একটাতেও না থাকলে/leave নিলে আবার জয়েন করতে বলবে।
+    Bot admin না হলে/API ভুল হলে ওই চ্যানেল আটকাবে না (fail-open),
+    নাহলে সবাই লক হয়ে যাবে — admin panel-এর টেস্ট বাটনে যাচাই করা যায়।"""
+    out = {"required": False, "channel": "", "link": "",
+           "channels": [], "missing": [], "total": 0}
+    rows = force_channel_rows(c, active_only=True)
+    out["channels"] = rows
+    out["total"] = len(rows)
+    if rows:
+        out.update(channel=rows[0]["channel"], link=rows[0]["link"])
+    if setting(c, "force_join_on") != "1" or is_admin(tg_id) or not rows:
         return out
-    ch = channel_norm(setting(c, "force_channel"))
-    if not ch:
-        return out
-    out.update(channel=ch, link=channel_link(c, "force"))
     if not BOT_TOKEN:
         return out
-    r = tg_api("getChatMember", {"chat_id": ch, "user_id": int(tg_id)})
-    if not r or not r.get("ok"):
-        return out
-    res = r.get("result") or {}
-    status = res.get("status", "")
-    out["required"] = status in ("left", "kicked") or (
-        status == "restricted" and not res.get("is_member"))
+    missing = []
+    for row in rows:
+        r = tg_api("getChatMember", {"chat_id": row["channel"],
+                                     "user_id": int(tg_id)})
+        if not r or not r.get("ok"):
+            continue
+        res = r.get("result") or {}
+        status = res.get("status", "")
+        if status in ("left", "kicked") or (
+                status == "restricted" and not res.get("is_member")):
+            missing.append(row)
+    out["missing"] = missing
+    out["required"] = bool(missing)
+    if missing:
+        out.update(channel=missing[0]["channel"], link=missing[0]["link"])
     return out
-
 
 # ---------------------------------------------------------------- money
 
@@ -1132,27 +1199,115 @@ def welcome_photo_src(c):
     return ""
 
 
-def send_join_gate(chat, c, st):
-    """চ্যানেলে না থাকলে জয়েনের মেসেজ + বাটন। /start, /app, /balance,
-    callback — সব জায়গা থেকে একই মেসেজ যাবে।"""
+def user_dashboard(c, u):
+    """SMM panel-এর মতো dashboard তথ্য: ব্যালেন্স, প্ল্যান, আজকের সংগ্রহ,
+    রেফার কতজন/কত আয়, লেনদেন limit।"""
+    if not u:
+        return {}
+    day = now() - now() % 86400
+    use = plan_usage(c, u)
+    return {
+        "balance": money(u["balance"]), "plan": use["name"],
+        "plan_slug": use["slug"], "plan_expires": use["expires"],
+        "today_collection": money(c.execute(
+            "SELECT COALESCE(SUM(amount),0) s FROM payments WHERE tg_id=? "
+            "AND status='paid' AND paid_at>=?", (u["tg_id"], day)).fetchone()["s"]),
+        "refer_count": c.execute(
+            "SELECT COUNT(*) n FROM users WHERE referred_by=?",
+            (u["tg_id"],)).fetchone()["n"],
+        "refer_earned": money(c.execute(
+            "SELECT COALESCE(SUM(amount),0) s FROM transactions "
+            "WHERE tg_id=? AND type='referral'", (u["tg_id"],)).fetchone()["s"]),
+        "used": use["used"], "limit": use["limit"], "left": use["left"],
+    }
+
+
+def dashboard_kb():
+    """প্রতিটা কাজের আলাদা button, আলাদা সারিতে সাজানো।"""
+    if not PUBLIC_URL:
+        return None
+    def wa(text, emoji, view, style="primary"):
+        return {"text": text, "style": style,
+                "icon_custom_emoji_id": int(PREMIUM_EMOJI[emoji]),
+                "web_app": {"url": PUBLIC_URL + "/?view=" + view}}
+    return {"inline_keyboard": [
+        [wa("অ্যাপ খুলুন", "⚡", "home", "success")],
+        [wa("অটো ডিপোজিট", "💰", "api"), wa("ডিপোজিট", "💵", "deposit")],
+        [wa("প্ল্যান কিনুন", "👑", "plan"), wa("API / Key", "🔗", "api")],
+        [{"text": "SMS App নিন", "style": "primary",
+          "icon_custom_emoji_id": int(PREMIUM_EMOJI["📢"]),
+          "callback_data": "send_app"},
+         {"text": "রেফার লিংক", "style": "primary",
+          "icon_custom_emoji_id": int(PREMIUM_EMOJI["🎁"]),
+          "callback_data": "my_refer"}],
+        [{"text": "আমার Dashboard", "style": "success",
+          "icon_custom_emoji_id": int(PREMIUM_EMOJI["📊"]),
+          "callback_data": "my_dashboard"},
+         wa("প্রোফাইল", "🙂", "settings")],
+    ]}
+
+
+def dashboard_text(c, u, welcome=""):
     site = setting(c, "site_name", "QuickPay")
+    d = user_dashboard(c, u)
+    plan_line = d["plan"] + (" · আজীবন" if not d["plan_expires"] else
+        " · মেয়াদ " + time.strftime("%d/%m/%Y", time.localtime(d["plan_expires"])))
+    limit_line = ("আনলিমিটেড" if not d["limit"] else
+                  f"{d['used']}/{d['limit']}টা · বাকি {d['left']}টা")
+    lines = [f"{pe('⚡')} <b>{hesc(site)}</b> · অটো পেমেন্ট সার্ভিস", DIVIDER]
+    if welcome:
+        lines.append(f"{pe('🎉')} <b>{hesc(welcome)}</b>")
+    lines += [
+        f"{pe('🙂')} <b>{hesc(user_label(u))}</b>",
+        f"{pe('📌')} <b>ID:</b> <code>{hesc(u['tg_id'])}</code>",
+        DIVIDER,
+        f"{pe('📊')} <b>আপনার Dashboard</b>",
+        f"{pe('💰')} <b>ব্যালেন্স:</b> <code>৳{d['balance']:.2f}</code>",
+        f"{pe('👑')} <b>প্ল্যান:</b> {hesc(plan_line)}",
+        f"{pe('💵')} <b>আজকের সংগ্রহ:</b> <code>৳{d['today_collection']:.2f}</code>",
+        f"{pe('🎁')} <b>রেফার:</b> {d['refer_count']} জন · আয় <code>৳{d['refer_earned']:.2f}</code>",
+        f"{pe('🔔')} <b>লেনদেন limit:</b> {hesc(limit_line)}",
+        DIVIDER,
+        f"{pe('📌')} <b>কিভাবে শুরু করবেন</b>",
+        f"{pe('👉')} <b>১)</b> অ্যাপ খুলুন — অ্যাকাউন্ট নিজে তৈরি, ফ্রি প্ল্যান চালু",
+        f"{pe('👉')} <b>২)</b> SMS App নামিয়ে install করুন",
+        f"{pe('👉')} <b>৩)</b> প্রোফাইল থেকে Secret Key App-এ বসান",
+        f"{pe('👉')} <b>৪)</b> App-এ নিজের নম্বর যোগ করুন",
+        f"{pe('👉')} <b>৫)</b> অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন",
+        DIVIDER,
+        f"{pe('💎')} বিকাশ / নগদ / রকেট / Binance — টাকা পাঠালেই অটো যাচাই!",
+    ]
+    return "\n".join(lines)
+
+
+def send_join_gate(chat, c, st):
+    """যেই যেই চ্যানেলে জয়েন নেই, প্রতিটার আলাদা button। /start, /app,
+    /balance, callback — সব জায়গা থেকে একই মেসেজ যাবে।"""
+    site = setting(c, "site_name", "QuickPay")
+    missing = st.get("missing") or (
+        [{"channel": st.get("channel", ""), "link": st.get("link", ""),
+          "title": st.get("channel", "")}] if st.get("link") else [])
     rows = []
-    if st.get("link"):
-        rows.append([{"text": "চ্যানেলে জয়েন করুন", "url": st["link"],
-                      "style": "success",
-                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["📢"])}])
-    rows.append([{"text": "জয়েন করেছি", "callback_data": "check_join",
-                  "style": "primary",
+    for i, ch in enumerate(missing, 1):
+        if ch.get("link"):
+            rows.append([{"text": f"চ্যানেল {i} জয়েন করুন — {ch.get('title') or ch.get('channel')}",
+                          "url": ch["link"], "style": "success",
+                          "icon_custom_emoji_id": int(PREMIUM_EMOJI["📢"])}])
+    rows.append([{"text": "সব জয়েন করেছি, আবার দেখুন",
+                  "callback_data": "check_join", "style": "primary",
                   "icon_custom_emoji_id": int(PREMIUM_EMOJI["✅"])}])
+    names = "\n".join(
+        f"{pe('👉')} <b>{i}.</b> {hesc(ch.get('title') or ch.get('channel'))}"
+        for i, ch in enumerate(missing, 1)) or f"{pe('👉')} আমাদের চ্যানেল"
     tg_pretty(chat,
               f"{pe('⚡')} <b>{hesc(site)}</b>\n{DIVIDER}\n"
-              f"{pe('📢')} <b>আগে আমাদের চ্যানেলে জয়েন করুন</b>\n"
-              f"{pe('👉')} জয়েন করার পর বট ব্যবহার করতে পারবেন।\n"
-              f"{pe('🔔')} চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।\n"
+              f"{pe('📢')} <b>আগে সব চ্যানেলে জয়েন করুন</b>\n"
+              f"{names}\n{DIVIDER}\n"
+              f"{pe('✅')} সবগুলোতে জয়েন করে নিচের বাটন চাপুন।\n"
+              f"{pe('🔔')} কোনো চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।\n"
               f"{DIVIDER}\n"
               f"{pe('💎')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস",
               {"inline_keyboard": rows})
-
 
 def send_welcome(chat, c, text, kb=None):
     """বট চালু করলে welcome picসহ মেসেজ; pic না থাকলে/ব্যর্থ হলে
@@ -1214,28 +1369,16 @@ def handle_update(upd):
             else:
                 tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
                        "text": "জয়েন হয়েছে!"})
-                kb = {"inline_keyboard": [
-                    [{"text": "অ্যাপ খুলুন", "style": "success",
-                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["⚡"]),
-                      "web_app": {"url": PUBLIC_URL + "/"}}],
-                    [{"text": "SMS App নিন", "style": "primary",
-                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["💰"]),
-                      "callback_data": "send_app"},
-                     {"text": "রেফার লিংক", "style": "primary",
-                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["🎁"]),
-                      "callback_data": "my_refer"}],
-                ]} if PUBLIC_URL else None
-                send_welcome(chat, c,
-                             f"{pe('🎉')} <b>ধন্যবাদ! {hesc(site)}-তে স্বাগতম</b>\n"
-                             f"{DIVIDER}\n"
-                             f"{pe('✅')} চ্যানেলে জয়েন সম্পন্ন হয়েছে।\n"
-                             f"{pe('👉')} অ্যাপ খুলে শুরু করুন — অ্যাকাউন্ট "
-                             "নিজে তৈরি, ফ্রি প্ল্যান চালু।\n"
-                             f"{DIVIDER}\n"
-                             f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস",
-                             kb)
+                c = db()
+                try:
+                    u = get_or_create_user(c, cb.get("from") or {})
+                    send_welcome(chat, c,
+                                 dashboard_text(c, u, "ধন্যবাদ! সব চ্যানেলে জয়েন সম্পন্ন হয়েছে"),
+                                 dashboard_kb())
+                finally:
+                    c.close()
             return
-        if chat and cb.get("data") in ("my_refer", "send_app"):
+        if chat and cb.get("data") in ("my_refer", "send_app", "my_dashboard"):
             c = db()
             try:
                 st = force_join_status(c, (cb.get("from") or {}).get("id"), fresh=True)
@@ -1246,12 +1389,25 @@ def handle_update(upd):
                     return
             finally:
                 c.close()
+        if cb.get("data") == "my_dashboard" and chat:
+            c = db()
+            try:
+                u = get_or_create_user(c, cb.get("from") or {})
+                tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
+                send_welcome(chat, c, dashboard_text(c, u), dashboard_kb())
+            finally:
+                c.close()
+            return
         if cb.get("data") == "my_refer" and chat:
             c = db()
             try:
                 u = get_or_create_user(c, cb.get("from") or {})
                 un = setting(c, "bot_username")
                 pct = setting(c, "referral_percent", "10")
+                fixed = money(setting(c, "referral_fixed_amount", "0"))
+                lifetime = setting(c, "referral_lifetime_on", "1") == "1"
+                ref_days = int(money(setting(c, "referral_days", "0")))
+                d = user_dashboard(c, u) if u else {}
                 link = f"https://t.me/{un}?start=ref_{u['ref_code']}" if un and u else ""
             finally:
                 c.close()
@@ -1260,8 +1416,11 @@ def handle_update(upd):
                       f"{pe('🎁')} <b>আপনার রেফার লিংক</b>\n{DIVIDER}\n"
                       + (f"{pe('🔗')} <code>{hesc(link)}</code>" if link
                          else f"{pe('⚠')} লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
-                      + f"\n{DIVIDER}\n{pe('💰')} বন্ধু এই লিংকে এসে "
-                        f"প্ল্যান কিনলে আপনি <b>{hesc(pct)}%</b> বোনাস পাবেন।")
+                      + f"\n{DIVIDER}\n{pe('🎁')} <b>রেফার বোনাস</b>\n"
+                        + (f"{pe('💵')} নতুন মেম্বার এলেই <b>৳{fixed:.2f}</b>\n" if fixed else "")
+                        + f"{pe('💰')} বন্ধু প্ল্যান কিনলে <b>{hesc(pct)}%</b> commission\n"
+                        + f"{pe('🔔')} Commission: <b>{'আজীবন (lifetime)' if lifetime and not ref_days else (str(ref_days) + ' দিন পর্যন্ত' if lifetime else 'শুধু প্রথম প্ল্যান কেনায়')}</b>\n"
+                        + f"{pe('📊')} আপনার রেফার: <b>{d.get('refer_count', 0)} জন</b> · আয় <code>৳{d.get('refer_earned', 0):.2f}</code>")
             return
         if cb.get("data") == "send_app" and chat:
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
@@ -1283,40 +1442,16 @@ def handle_update(upd):
         welcome = setting(c, "welcome_text", "স্বাগতম!")
         if cmd == "/start":
             payload = text.split(maxsplit=1)[1] if len(text.split()) > 1 else ""
-            get_or_create_user(c, frm, payload)
+            u = get_or_create_user(c, frm, payload)
             st = force_join_status(c, frm.get("id"), fresh=True)
             if st["required"]:
                 send_join_gate(chat, c, st)
                 return
-            kb = {"inline_keyboard": [
-                [{"text": "অ্যাপ খুলুন", "style": "success",
-                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["⚡"]),
-                  "web_app": {"url": PUBLIC_URL + "/"}}],
-                [{"text": "SMS App নিন", "style": "primary",
-                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["💰"]),
-                  "callback_data": "send_app"},
-                 {"text": "রেফার লিংক", "style": "primary",
-                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["🎁"]),
-                  "callback_data": "my_refer"}],
-            ]} if PUBLIC_URL else None
-            send_welcome(chat, c,
-                         f"{pe('⚡')} <b>{hesc(site)}</b> · অটো পেমেন্ট সার্ভিস\n"
-                         f"{DIVIDER}\n"
-                         f"{pe('🎉')} <b>{hesc(welcome)}</b>\n"
-                         f"{pe('💰')} বিকাশ / নগদ / রকেট / Binance — "
-                         "কাস্টমার টাকা পাঠালেই অটো যাচাই।\n"
-                         f"{DIVIDER}\n"
-                         f"{pe('📌')} <b>কিভাবে শুরু করবেন</b>\n"
-                         f"{pe('👉')} <b>১)</b> অ্যাপ খুলুন — অ্যাকাউন্ট নিজে "
-                         "তৈরি, ফ্রি প্ল্যান চালু\n"
-                         f"{pe('👉')} <b>২)</b> SMS App নামিয়ে install করুন\n"
-                         f"{pe('👉')} <b>৩)</b> প্রোফাইল থেকে Secret Key "
-                         "App-এ বসান\n"
-                         f"{pe('👉')} <b>৪)</b> App-এ নিজের নম্বর যোগ করুন\n"
-                         f"{pe('👉')} <b>৫)</b> অটো ডিপোজিট লিংক বানিয়ে "
-                         "কাস্টমারকে দিন\n"
-                         f"{DIVIDER}\n"
-                         f"{pe('💎')} ঝামেলা ছাড়াই অটো ডিপোজিট!", kb)
+            if u:
+                send_welcome(chat, c, dashboard_text(c, u, welcome),
+                             dashboard_kb())
+            else:
+                tg_pretty(chat, f"{pe('🔒')} <b>নতুন রেজিস্ট্রেশন এখন বন্ধ আছে।</b>")
         elif cmd == "/admin":
             if is_admin(frm.get("id")):
                 kb = {"inline_keyboard": [[
@@ -1341,11 +1476,8 @@ def handle_update(upd):
                                 f"{pe('⏳')} কিছুক্ষণ পর আবার চেষ্টা করুন।")
         elif cmd == "/balance":
             u = get_or_create_user(c, frm)
-            bal = money(u["balance"]) if u else 0
-            tg_pretty(chat,
-                      f"{pe('💰')} <b>আপনার ব্যালেন্স</b>\n{DIVIDER}\n"
-                      f"{pe('💵')} <code>৳{bal:.2f}</code>\n{DIVIDER}\n"
-                      f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস")
+            if u:
+                send_welcome(chat, c, dashboard_text(c, u), dashboard_kb())
     finally:
         c.close()
 
@@ -1803,6 +1935,10 @@ class Handler(BaseHTTPRequestHandler):
             "/api/admin/welcome-photo": self.admin_welcome_photo,
             "/api/admin/live-test": self.admin_live_test,
             "/api/admin/force-join-test": self.admin_force_join_test,
+            "/api/admin/force-channel/save": self.admin_force_channel_save,
+            "/api/admin/force-channel/delete": self.admin_force_channel_delete,
+            "/api/admin/force-channel/toggle": self.admin_force_channel_toggle,
+            "/api/admin/brand-key": self.admin_brand_key,
             "/api/admin/broadcast": self.admin_broadcast,
             "/api/admin/db/backup": self.admin_db_backup,
             "/api/admin/db/restore": self.admin_db_restore,
@@ -1826,6 +1962,7 @@ class Handler(BaseHTTPRequestHandler):
                 "binance_on", "binance_number", "binance_rate",
                 "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
                 "sms_app_url", "referral_on", "referral_percent", "bot_username",
+                "referral_fixed_amount", "referral_lifetime_on", "referral_days",
                 "manual_deposit_on", "effect_on", "panel_effect"]
         out = {k: setting(c, k) for k in keys}
         # ডিপোজিটে Binance শুধু অটো — এডমিনের API সেটআপ না থাকলে
@@ -1884,9 +2021,13 @@ class Handler(BaseHTTPRequestHandler):
                          "SELECT COALESCE(SUM(amount),0) s FROM transactions "
                          "WHERE tg_id=? AND type='referral'", (u["tg_id"],)).fetchone()["s"]),
                      "percent": setting(c, "referral_percent", "10"),
+                     "fixed_amount": money(setting(c, "referral_fixed_amount", "0")),
+                     "lifetime_on": setting(c, "referral_lifetime_on", "1") == "1",
+                     "days": int(money(setting(c, "referral_days", "0"))),
                      "on": setting(c, "referral_on", "1") == "1"}
             self.send_json({"ok": True, "settings": self.public_settings(c),
                             "usage": use, "refer": refer,
+                            "dashboard": user_dashboard(c, u),
                             "force_join": force_join_status(c, u["tg_id"], fresh=True),
                             "plans": get_plans(c, active_only=True),
                             "app": {"version_code": app["version_code"],
@@ -2053,12 +2194,25 @@ class Handler(BaseHTTPRequestHandler):
             bonus, referrer = 0, ""
             if price and fresh["referred_by"] and setting(c, "referral_on", "1") == "1":
                 pct = money(setting(c, "referral_percent", "10"))
-                bonus = money(price * pct / 100)
+                lifetime = setting(c, "referral_lifetime_on", "1") == "1"
+                ref_days = int(money(setting(c, "referral_days", "0")))
+                paid_count = int(fresh["ref_commission_count"] or 0) \
+                    if "ref_commission_count" in fresh.keys() else 0
+                # lifetime ON + দিন 0 = আজীবন প্রতিবার; দিন থাকলে ওই মেয়াদে;
+                # lifetime OFF = শুধু প্রথম প্ল্যান কেনায় commission
+                eligible = lifetime and (not ref_days or
+                    now() - int(fresh["created"] or now()) <= ref_days * 86400)
+                if not lifetime:
+                    eligible = paid_count == 0
+                bonus = money(price * pct / 100) if eligible else 0
                 referrer = fresh["referred_by"]
                 if bonus > 0 and c.execute("SELECT 1 FROM users WHERE tg_id=? AND banned=0",
                                            (referrer,)).fetchone():
                     credit(c, referrer, bonus, "referral",
-                           f"রেফার বোনাস ({user_label(fresh)})")
+                           f"রেফার commission ({user_label(fresh)})")
+                    c.execute("UPDATE users SET ref_commission_count="
+                              "COALESCE(ref_commission_count,0)+1 WHERE tg_id=?",
+                              (u["tg_id"],))
                 else:
                     bonus = 0
             c.commit()
@@ -2870,10 +3024,16 @@ class Handler(BaseHTTPRequestHandler):
                       ("registration_on", "welcome_text", "live_channel",
                        "live_channel_on", "force_channel", "force_channel_link",
                        "force_join_on", "referral_on", "referral_percent",
+                       "referral_fixed_amount", "referral_lifetime_on",
+                       "referral_days",
                        "bot_username", "manual_deposit_on",
                        "welcome_photo_on", "welcome_photo_url",
                        "live_on_deposit", "live_on_plan", "live_on_member",
                        "live_on_payment", "effect_on", "panel_effect")})
+            s["force_channels"] = force_channel_rows(c)
+            _abk = decrypt_secret(setting(c, "admin_brand_key"))
+            s["admin_brand_key_set"] = bool(_abk)
+            s["admin_brand_key_last4"] = _abk[-4:] if _abk else ""
             s["welcome_photo_set"] = bool(setting(c, "welcome_photo_b64"))
             s["welcome_photo_ts"] = setting(c, "welcome_photo_ts", "0")
             # এডমিন ফর্মে আসল মানটাই দেখাবে (খালি = mini bot থেকে download)
@@ -3293,6 +3453,8 @@ class Handler(BaseHTTPRequestHandler):
                        "sms_app_url", "live_channel", "live_channel_on",
                        "force_channel", "force_channel_link", "force_join_on",
                        "referral_on", "referral_percent", "bot_username",
+                       "referral_fixed_amount", "referral_lifetime_on",
+                       "referral_days",
                        "manual_deposit_on", "welcome_photo_on",
                        "welcome_photo_url", "live_on_deposit", "live_on_plan",
                        "live_on_member", "live_on_payment", "effect_on",
@@ -3304,6 +3466,14 @@ class Handler(BaseHTTPRequestHandler):
                         v = channel_norm(v)
                     if k == "bot_username":
                         v = v.lstrip("@")[:60]
+                    if k in ("referral_percent", "referral_fixed_amount",
+                             "referral_days"):
+                        v = str(money(v))
+                        if k == "referral_percent" and money(v) > 100:
+                            return self.send_json({"ok": False, "error":
+                                "রেফার commission 100%-এর বেশি হবে না"})
+                    if k == "referral_lifetime_on":
+                        v = "1" if v == "1" else "0"
                     if k == "panel_effect" and v not in PANEL_EFFECTS:
                         v = "glow"
                     if k == "welcome_photo_url" and v \
@@ -3321,6 +3491,16 @@ class Handler(BaseHTTPRequestHandler):
                             return self.send_json({"ok": False,
                                                    "error": "SMS App লিংক খালি রাখুন, অথবা https:// দিয়ে শুরু লিংক দিন"})
                     set_setting(c, k, v[:500] if k == "sms_app_url" else v[:300])
+            # পুরনো এক-চ্যানেল ঘর থেকে সেভ এলে তালিকাতেও যোগ হবে
+            _legacy = channel_norm((body.get("settings") or {}).get("force_channel", ""))
+            if _legacy:
+                c.execute("INSERT OR IGNORE INTO force_channels"
+                          "(channel,link,title,active,sort,created) VALUES(?,?,?,?,1,?)",
+                          (_legacy,
+                           str((body.get("settings") or {}).get(
+                               "force_channel_link", "")).strip(),
+                           _legacy, 1, now()))
+                sync_legacy_force_channel(c)
             c.commit()
             self.send_json({"ok": True, "msg": "সেটিংস সেভ হয়েছে"})
         finally:
@@ -3390,33 +3570,148 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             c.close()
 
+    def admin_force_channel_save(self, body):
+        """একটা করে চ্যানেল যোগ/বদল — যত খুশি চ্যানেল রাখা যাবে।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            ch = channel_norm(body.get("channel", ""))
+            link = str(body.get("link", "")).strip()
+            title = str(body.get("title", "")).strip()[:80] or ch
+            if not ch or not (ch.startswith("@") or ch.startswith("-100")):
+                return self.send_json({"ok": False, "error":
+                    "চ্যানেল ঠিক নেই — @username বা -100 দিয়ে শুরু ID বসান"})
+            if link and not link.startswith("https://"):
+                return self.send_json({"ok": False, "error":
+                    "জয়েন লিংক https:// দিয়ে শুরু হতে হবে"})
+            cid = body.get("id")
+            active = 1 if body.get("active", True) else 0
+            try:
+                if cid:
+                    cur = c.execute(
+                        "UPDATE force_channels SET channel=?,link=?,title=?,active=? "
+                        "WHERE id=?", (ch, link, title, active, cid))
+                    if cur.rowcount != 1:
+                        return self.send_json({"ok": False, "error": "চ্যানেল পাওয়া যায়নি"})
+                else:
+                    sort = c.execute("SELECT COALESCE(MAX(sort),0)+1 s "
+                                     "FROM force_channels").fetchone()["s"]
+                    c.execute("INSERT INTO force_channels"
+                              "(channel,link,title,active,sort,created) "
+                              "VALUES(?,?,?,?,?,?)",
+                              (ch, link, title, active, sort, now()))
+            except Exception:
+                return self.send_json({"ok": False, "error":
+                    "এই চ্যানেল আগেই যোগ করা আছে"})
+            sync_legacy_force_channel(c)
+            c.commit()
+            self.send_json({"ok": True, "msg": "চ্যানেল সেভ হয়েছে",
+                            "force_channels": force_channel_rows(c)})
+        finally:
+            c.close()
+
+    def admin_force_channel_delete(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            cur = c.execute("DELETE FROM force_channels WHERE id=?",
+                            (body.get("id"),))
+            sync_legacy_force_channel(c)
+            c.commit()
+            if cur.rowcount != 1:
+                return self.send_json({"ok": False, "error": "চ্যানেল পাওয়া যায়নি"})
+            self.send_json({"ok": True, "msg": "চ্যানেল ডিলিট হয়েছে",
+                            "force_channels": force_channel_rows(c)})
+        finally:
+            c.close()
+
+    def admin_force_channel_toggle(self, body):
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            cur = c.execute(
+                "UPDATE force_channels SET active=CASE active WHEN 1 THEN 0 ELSE 1 END "
+                "WHERE id=?", (body.get("id"),))
+            sync_legacy_force_channel(c)
+            c.commit()
+            if cur.rowcount != 1:
+                return self.send_json({"ok": False, "error": "চ্যানেল পাওয়া যায়নি"})
+            self.send_json({"ok": True, "msg": "চ্যানেল ON/OFF হয়েছে",
+                            "force_channels": force_channel_rows(c)})
+        finally:
+            c.close()
+
+    def admin_brand_key(self, body):
+        """এডমিনের Auto Deposit Brand Key: বসানোর আগে server-এ যাচাই,
+        ভুল Key (SMS Secret/পুরনো) সেভ হবে না। Key encrypted থাকে,
+        panel-এ পুরোটা আর দেখানো হয় না।"""
+        c = db()
+        try:
+            if not self.require_admin(c, body):
+                return
+            raw = str(body.get("brand_key", "")).strip()
+            if body.get("clear"):
+                set_setting(c, "admin_brand_key", "")
+                c.commit()
+                return self.send_json({"ok": True, "msg": "Brand Key সরানো হয়েছে"})
+            if not raw:
+                saved = decrypt_secret(setting(c, "admin_brand_key"))
+                if not saved:
+                    return self.send_json({"ok": False, "error":
+                        "আগে Brand Key বসিয়ে সেভ করুন"})
+                raw = saved
+            key = self.clean_brand_key(raw)
+            row = c.execute("SELECT * FROM users WHERE brand_key=? AND banned=0",
+                            (key,)).fetchone()
+            if not row:
+                sms = c.execute("SELECT 1 FROM users WHERE sms_secret=?",
+                                (key,)).fetchone()
+                return self.send_json({"ok": False, "error":
+                    "এটা SMS Secret Key, Brand Key না — প্রোফাইল/API পেজ "
+                    "থেকে Brand Key কপি করে বসান" if sms else
+                    "Brand Key মিলছে না — প্রোফাইল/API পেজ থেকে Brand Key "
+                    "আবার কপি করে বসান"})
+            set_setting(c, "admin_brand_key", encrypt_secret(key))
+            c.commit()
+            self.send_json({"ok": True,
+                            "msg": "যাচাই হয়েছে — Brand Key ঠিক আছে, সেভ হয়েছে",
+                            "last4": key[-4:]})
+        finally:
+            c.close()
+
     def admin_force_join_test(self, body):
-        """ফোর্স জয়েন চ্যানেল টেস্ট: বট ওই চ্যানেলের মেম্বার যাচাই করতে
-        পারছে কিনা। না পারলে (বট admin না হলে) কেউ আটকাবে না, তাই
-        এডমিন এখানে যাচাই করে নেবে।"""
+        """সব চালু ফোর্স জয়েন চ্যানেল টেস্ট: বট প্রতিটার জয়েন যাচাই
+        করতে পারছে কিনা। না পারলে ওই চ্যানেল কাউকে আটকাবে না।"""
         c = db()
         try:
             u = self.require_admin(c, body)
             if not u:
                 return
-            ch = channel_norm(setting(c, "force_channel"))
-            if not ch:
+            rows = force_channel_rows(c, active_only=True)
+            if not rows:
                 return self.send_json({"ok": False, "error":
-                    "আগে জয়েন চ্যানেল বসিয়ে সেভ করুন"})
+                    "আগে অন্তত একটা জয়েন চ্যানেল যোগ করুন"})
             if setting(c, "force_join_on") != "1":
                 return self.send_json({"ok": False, "error":
                     "ফোর্স জয়েন বন্ধ আছে — চালু করে সেভ করুন, তারপর টেস্ট করুন"})
-            r = tg_api("getChatMember", {"chat_id": ch,
-                                         "user_id": int(u["tg_id"])})
-            if r and r.get("ok"):
+            bad = []
+            for row in rows:
+                r = tg_api("getChatMember", {"chat_id": row["channel"],
+                                             "user_id": int(u["tg_id"])})
+                if not r or not r.get("ok"):
+                    bad.append(row["channel"])
+            if not bad:
                 self.send_json({"ok": True, "msg":
-                    "ঠিক আছে — বট চ্যানেলের জয়েন যাচাই করতে পারছে। "
-                    "কেউ চ্যানেল ছাড়লে আবার জয়েন করতে বলবে।"})
+                    f"ঠিক আছে — {len(rows)}টা চ্যানেলেরই জয়েন যাচাই হচ্ছে। "
+                    "কেউ কোনো চ্যানেল ছাড়লে আবার জয়েন করতে বলবে।"})
             else:
                 self.send_json({"ok": False, "error":
-                    "যাচাই করা যাচ্ছে না — বটকে ওই চ্যানেলের admin বানান, "
-                    "চ্যানেলের নাম/ID ঠিক আছে কিনা দেখুন। বট admin না হলে "
-                    "ফোর্স জয়েন কাজ করবে না।"})
+                    "যাচাই করা যাচ্ছে না: " + ", ".join(bad) +
+                    " — বটকে ওই চ্যানেলের admin বানান, নাম/ID ঠিক আছে "
+                    "কিনা দেখুন। বট admin না হলে ওই চ্যানেল কাজ করবে না।"})
         finally:
             c.close()
 

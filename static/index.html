@@ -335,12 +335,12 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
 
   <div id="joinGate" class="card join-gate" style="display:none">
     <div class="big"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></div>
-    <h3 style="margin:6px 0">আগে চ্যানেলে জয়েন করুন</h3>
-    <div class="mut" id="joinText">চ্যানেলে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।</div>
+    <h3 style="margin:6px 0">আগে সব চ্যানেলে জয়েন করুন</h3>
+    <div class="mut" id="joinText">সব চ্যানেলে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। কোনো চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।</div>
     <div style="height:13px"></div>
-    <a id="joinLink" class="btn" href="#" target="_blank" rel="noopener" style="text-decoration:none"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg>চ্যানেলে জয়েন করুন</a>
+    <div id="joinLinks" style="display:grid;gap:9px"></div>
     <div style="height:9px"></div>
-    <button class="btn ghost" onclick="load()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>জয়েন করেছি, আবার দেখুন</button>
+    <button class="btn ghost" onclick="load()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>সব জয়েন করেছি, আবার দেখুন</button>
   </div>
 
   <!-- HOME: banner -> feature -> কাজ কিভাবে করবেন -->
@@ -353,6 +353,16 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
         <div class="bchips"><span style="background:#00a86b">অটো যাচাই</span><span style="background:#e8890c">৫ মিনিটে verify</span><span style="background:#1d6fe0">SMS App</span><span style="background:#7c3aed">সঙ্গে সঙ্গে ব্যালেন্স</span></div>
       </div>
       <img class="bart" src="/logo.jpg" alt="QuickPay logo">
+    </div>
+    <div class="card" id="dashCard" style="background:linear-gradient(135deg,#071a4d,#0b3fa8);color:#fff;border:2px solid #ffd23e">
+      <b style="color:#ffe27a"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> আমার Dashboard</b>
+      <div id="dashGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px">
+        <button class="btn small" onclick="go('deposit')"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg>ডিপোজিট করুন</button>
+        <button class="btn small amber" onclick="go('plan')"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>প্ল্যান কিনুন</button>
+        <button class="btn small ghost" onclick="go('api')"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>অটো ডিপোজিট লিংক</button>
+        <button class="btn small ghost" onclick="go('settings')"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>প্রোফাইল / Setup</button>
+      </div>
     </div>
     <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বটের ফিচার</h3>
     <div class="qa">
@@ -694,7 +704,10 @@ async function load(){
     $("nav").style.display="none"; $("burgerBtn").style.display="none"; $("bottomNav").style.display="none"; return; }
   $("bottomNav").style.display="grid";
   state = r; render();
-  if (new URLSearchParams(location.search).get("admin") === "1" && r.user.is_admin) openAdminPage();
+  const _q = new URLSearchParams(location.search);
+  if (_q.get("admin") === "1" && r.user.is_admin) openAdminPage();
+  else if (["home","plan","deposit","api","settings"].includes(_q.get("view"))
+           && !(r.force_join && r.force_join.required)) go(_q.get("view"));
   else go("home");
 }
 
@@ -759,7 +772,7 @@ function render(){
   $("sideAdminBtn").style.display = u.is_admin ? "flex" : "none";
   $("sideUserName").textContent = cleanText(u.name || "ইউজার");
   $("sideUserLine").textContent = u.plan.toUpperCase() + " প্ল্যান" + (u.username ? " · @" + u.username : "");
-  renderUsage(); renderRefer(); renderJoin();
+  renderDashboard(); renderUsage(); renderRefer(); renderJoin();
 }
 async function clearBinanceApi(){
   if (!confirm("Binance API Key মুছে ফেলবেন? তারপর Binance অপশন বন্ধ হয়ে যাবে, manual approve নেই।")) return;
@@ -789,10 +802,32 @@ function renderJoin(){
   if (need) toggleSide(false);
   if (need){
     document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
-    if (j.link) $("joinLink").href = j.link;
-    $("joinText").textContent = (j.channel ? j.channel + " চ্যানেলে" : "চ্যানেলে") +
-      " জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে। জয়েন করে নিচের বাটন চাপুন।";
+    const missing = (j.missing && j.missing.length) ? j.missing
+      : (j.link ? [{channel:j.channel, link:j.link, title:j.channel}] : []);
+    $("joinText").textContent = missing.length + "টা চ্যানেলে জয়েন বাকি আছে। " +
+      "সবগুলোতে জয়েন না করলে অ্যাপ ব্যবহার করা যাবে না। কোনো চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।";
+    $("joinLinks").innerHTML = missing.map((ch,i) =>
+      `<a class="btn" href="${esc(ch.link || "#")}" target="_blank" rel="noopener" style="text-decoration:none">${ic('mega')}চ্যানেল ${i+1} জয়েন করুন — ${esc(ch.title || ch.channel)}</a>`).join("");
   }
+}
+function renderDashboard(){
+  const d = state.dashboard || {}, r = state.refer || {};
+  const cell = (icon,label,value,sub) => `<div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,210,62,.45);border-radius:14px;padding:11px">
+    <div style="font-size:11px;opacity:.9">${ic(icon)} ${label}</div>
+    <b style="display:block;font-size:19px;margin-top:3px">${value}</b>
+    <small style="opacity:.85">${sub || ""}</small></div>`;
+  $("dashGrid").innerHTML =
+    cell("wallet","ব্যালেন্স",tk(d.balance ?? state.user.balance),"আপনার মূল ব্যালেন্স") +
+    cell("crown","প্ল্যান",esc(d.plan || state.user.plan),
+         d.plan_expires ? "মেয়াদ " + new Date(d.plan_expires*1000).toLocaleDateString("bn-BD") : "আজীবন") +
+    cell("in","আজকের সংগ্রহ",tk(d.today_collection || 0),"আজ paid পেমেন্ট") +
+    cell("gift","রেফার",(d.refer_count ?? r.count ?? 0) + " জন",
+         "আয় " + tk(d.refer_earned ?? r.earned ?? 0)) +
+    cell("receipt","লেনদেন limit",
+         d.limit ? (d.used + "/" + d.limit + "টা") : "আনলিমিটেড",
+         d.limit ? ("বাকি " + d.left + "টা") : "যত খুশি যাচাই") +
+    cell("user","আমার ID",esc(state.user.tg_id),
+         state.user.username ? "@" + esc(state.user.username) : "Telegram ID");
 }
 function renderUsage(){
   const use = state.usage || {};
@@ -813,7 +848,11 @@ function renderRefer(){
   $("referCard").style.display = "block";
   $("referCard").innerHTML = `
     <b>${ic('gift')} রেফার করে আয় করুন</b>
-    <div class="mut" style="margin-top:5px">বন্ধু আপনার লিংকে এসে প্ল্যান কিনলে আপনি <b>${esc(r.percent)}%</b> বোনাস পাবেন, সরাসরি ব্যালেন্সে।</div>
+    <div class="mut" style="margin-top:5px">
+      ${r.fixed_amount ? "নতুন মেম্বার এলেই <b>" + tk(r.fixed_amount) + "</b> fixed বোনাস।<br>" : ""}
+      বন্ধু প্ল্যান কিনলে <b>${esc(r.percent)}%</b> commission, সরাসরি ব্যালেন্সে।
+      <br>Commission: <b>${r.lifetime_on ? (r.days ? r.days + " দিন পর্যন্ত" : "আজীবন (lifetime)") : "শুধু প্রথম প্ল্যান কেনায়"}</b>
+    </div>
     <code style="background:#7a5200;color:#ffe9a8">${esc(r.link)}</code>
     <div style="display:flex;gap:8px">
       <button class="btn small" style="background:linear-gradient(135deg,#f5a623,#e8890c)" onclick="copyText(state.refer.link)">${ic('copy')}লিংক কপি</button>
