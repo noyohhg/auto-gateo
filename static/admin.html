@@ -325,6 +325,43 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
 @keyframes fxGrad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 @keyframes fxFall{0%{transform:translateY(-4vh) rotate(0)}100%{transform:translateY(104vh) rotate(320deg)}}
 @keyframes fxTwinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.25)}}
+
+/* ===== v4.9 admin: প্রতিটা কাজের আলাদা side button + আলাদা page ===== */
+.side-btn[data-v="set-auto"] .nic{background:linear-gradient(135deg,#ffd23e,#e8890c)}
+.side-btn[data-v="set-binance"] .nic{background:linear-gradient(135deg,#f0b90b,#b8860b)}
+.side-btn[data-v="set-sms"] .nic{background:linear-gradient(135deg,#2ee6a8,#00a86b)}
+.side-btn[data-v="set-force"] .nic{background:linear-gradient(135deg,#ff5c9e,#e2136e)}
+.side-btn[data-v="set-live"] .nic{background:linear-gradient(135deg,#38b6ff,#0b3fa8)}
+.side-btn[data-v="set-site"] .nic{background:linear-gradient(135deg,#7cc7ff,#155eef)}
+.side-btn[data-v="set-welcome"] .nic{background:linear-gradient(135deg,#c86dd7,#8c3494)}
+.side-btn[data-v="set-effect"] .nic{background:linear-gradient(135deg,#ffe27a,#f5a623)}
+.side-btn[data-v="set-refer"] .nic{background:linear-gradient(135deg,#ff8a8e,#e5484d)}
+.side-btn[data-v="set-system"] .nic{background:linear-gradient(135deg,#8fa3c8,#26355c)}
+.side-btn[data-v="broadcast"] .nic{background:linear-gradient(135deg,#38b6ff,#155eef)}
+.page-head{position:relative;overflow:hidden;border-radius:20px;color:#fff;background:linear-gradient(115deg,#050f33,#155eef 58%,#38b6ff);border:2px solid rgba(255,210,62,.8);box-shadow:0 11px 24px rgba(10,61,145,.3);padding:14px 15px;margin-bottom:11px}
+.page-head:before{content:"";position:absolute;right:-30px;top:-46px;width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,62,.55),transparent 68%)}
+.page-head .ph-in{position:relative;z-index:1;display:flex;align-items:center;gap:11px}
+.page-head .ph-ic{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ffe27a,#f5a623);box-shadow:0 6px 14px rgba(0,0,0,.28)}
+.page-head .ph-ic .icon{width:23px;height:23px}
+.page-head b{font-size:17px;display:block;line-height:1.25}
+.page-head small{font-size:11.5px;color:#dbeafe;display:block;line-height:1.5;margin-top:2px}
+.chan-row{flex-wrap:wrap}
+.chan-row .main{flex:1 1 150px}
+.chan-btns{display:flex;gap:7px;flex-wrap:wrap;width:100%;padding-left:43px}
+.chan-btns .btn.small{flex:1;padding:9px 8px;font-size:12.5px}
+/* toast উপরে, বড় আর চোখে পড়ার মতো */
+.toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;transform:translateX(-50%) translateY(-16px);background:linear-gradient(120deg,#050f33,#0b3fa8);border:2px solid #ffb800;padding:13px 18px;border-radius:16px;font-size:14px;box-shadow:0 14px 30px rgba(5,15,51,.45);z-index:220}
+.toast.show{transform:translateX(-50%)}
+/* বড় success/error popup */
+.popup{position:fixed;inset:0;background:rgba(4,18,34,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.popup.open{display:flex}
+.popup-card{width:min(380px,100%);background:#fff;border-radius:24px;border-top:4px solid #ffb800;box-shadow:0 24px 50px rgba(0,0,0,.4);padding:22px 18px 16px;text-align:center;animation:popIn .22s ease}
+@keyframes popIn{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+.popup-ic{width:68px;height:68px;margin:0 auto 11px;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 35% 28%,#7cc7ff,#155eef 70%);border:3px solid #ffd23e;box-shadow:0 10px 22px rgba(11,63,168,.4)}
+.popup-ic .icon{width:36px;height:36px}
+.popup-card.bad .popup-ic{background:radial-gradient(circle at 35% 28%,#ff8a8e,#d92d20 72%)}
+.popup-card h3{margin:0 0 6px;font-size:18px}
+.popup-card p{margin:0 0 15px;color:var(--muted);font-size:13.5px;line-height:1.65;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -348,7 +385,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="bin">
         <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg> এডমিন কন্ট্রোল</span>
         <h2>QuickPay <em>প্যানেল</em></h2>
-        <p>ইউজার · প্ল্যান · ডিপোজিট · পেমেন্ট — সব control এক জায়গায়, পাশের মেনু থেকে।</p>
+        <p>প্রতিটা কাজের আলাদা বাটন পাশের মেনুতে — যেটা দরকার সেটায় চাপ দিন।</p>
       </div>
       <img class="bart" src="/logo.jpg" alt="QuickPay logo">
     </div>
@@ -357,10 +394,10 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <button onclick="go('plans')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান</button>
       <button onclick="go('deposits')"><span style="background:linear-gradient(135deg,#38b6ff,#0b3fa8)"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
       <button onclick="go('payments')"><span style="background:#e2136e"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span>পেমেন্ট</button>
-      <button onclick="go('txns')"><span style="background:#8c3494"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>লেনদেন</button>
-      <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#54648c,#26355c)"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>সেটিংস</button>
-      <button onclick="dbBackup()"><span style="background:linear-gradient(135deg,#f5a623,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>Backup</button>
-      <button onclick="location.href='/'"><span style="background:linear-gradient(135deg,#38b6ff,#0a2472)"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>মেম্বার</button>
+      <button onclick="go('set-auto')"><span style="background:linear-gradient(135deg,#ffd23e,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>অটো ডিপোজিট</button>
+      <button onclick="go('set-force')"><span style="background:linear-gradient(135deg,#ff5c9e,#e2136e)"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></span>ফোর্স জয়েন</button>
+      <button onclick="go('set-live')"><span style="background:linear-gradient(135deg,#38b6ff,#155eef)"><svg class="icon" aria-hidden="true"><use href="#i-signal"/></svg></span>লাইভ চ্যানেল</button>
+      <button onclick="go('set-refer')"><span style="background:linear-gradient(135deg,#ff8a8e,#e5484d)"><svg class="icon" aria-hidden="true"><use href="#i-gift"/></svg></span>রেফার</button>
     </div>
     <div id="dbBanner"></div>
     <div class="grid2" id="stats"></div>
@@ -408,14 +445,64 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
     <div class="card" id="txnList"><div class="empty">লোড হচ্ছে…</div></div>
   </section>
 
-  <!-- SETTINGS -->
-  <section class="view" id="v-settings">
-    <div id="settingsCard"><div class="empty">লোড হচ্ছে…</div></div>
+  <section class="view" id="v-set-auto">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+    <div><b>Auto Deposit</b><small>অটো/ম্যানুয়াল ডিপোজিট, নম্বর আর Brand Key — শুধু এই page-এ।</small></div></div></div>
+    <div id="setAuto"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-binance">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span>
+    <div><b>Binance Pay</b><small>শুধু অটো যাচাই — Pay ID আর USDT rate।</small></div></div></div>
+    <div id="setBinance"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-sms">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+    <div><b>SMS App</b><small>App ডাউনলোড লিংকের সেটিং।</small></div></div></div>
+    <div id="setSms"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-force">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></span>
+    <div><b>ফোর্স জয়েন চ্যানেল</b><small>একটা একটা করে যত খুশি চ্যানেল যোগ করুন।</small></div></div></div>
+    <div id="setForce"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-live">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-signal"/></svg></span>
+    <div><b>লাইভ চ্যানেল</b><small>ডিপোজিট/প্ল্যান/পেমেন্টের খবর যেই চ্যানেলে যাবে।</small></div></div></div>
+    <div id="setLive"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-site">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span>
+    <div><b>সাইট ও Welcome</b><small>বটের নাম আর স্বাগতম লেখা।</small></div></div></div>
+    <div id="setSite"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-welcome">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
+    <div><b>Welcome Pic</b><small>/start দিলে যেই ছবি আসবে।</small></div></div></div>
+    <div id="setWelcome"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-effect">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+    <div><b>ডিজাইন Effect</b><small>Panel-এর সাজসজ্জার effect বেছে নিন।</small></div></div></div>
+    <div id="setEffect"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-refer">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-gift"/></svg></span>
+    <div><b>রেফার Control</b><small>Fixed বোনাস, commission % আর lifetime।</small></div></div></div>
+    <div id="setRefer"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-set-system">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+    <div><b>রেজিস্ট্রেশন ও মেইনটেন্যান্স</b><small>নতুন মেম্বার আর মেইনটেন্যান্স মোড।</small></div></div></div>
+    <div id="setSystem"><div class="card empty">লোড হচ্ছে…</div></div>
+  </section>
+  <section class="view" id="v-broadcast">
+    <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></span>
+    <div><b>ব্রডকাস্ট মেসেজ</b><small>সব ইউজারকে একসাথে মেসেজ পাঠান।</small></div></div></div>
     <div class="card"><b><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg> ব্রডকাস্ট মেসেজ</b>
       <label class="f">সব ইউজারকে পাঠানো হবে</label>
-      <textarea id="bcText" rows="3" placeholder="মেসেজ লিখুন…"></textarea>
+      <textarea id="bcText" rows="4" placeholder="মেসেজ লিখুন…"></textarea>
       <div style="height:10px"></div>
-      <button class="btn" onclick="broadcast()"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>পাঠান</button>
+      <button class="btn" onclick="broadcast()"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>সবাইকে পাঠান</button>
     </div>
   </section>
   <!-- v4.6 footer card: নিচে সাজানো -->
@@ -427,7 +514,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
         <span class="qp-foot-ver">v4.8</span>
       </div>
       <div class="qp-foot-grid"><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ffd23e,#e8890c)"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg></span><b>Backup রাখুন</b><small>নিয়মিত backup নামান</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ff7eb6,#e2136e)"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><b>Key গোপন রাখুন</b><small>কারো সঙ্গে ভাগ নয়</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#2ee6a8,#00a86b)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><b>নিরাপদ প্যানেল</b><small>শুধু এডমিনের জন্য</small></div></div>
-      <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>নিচে শুধু হোম আর মেনু বাটন আছে, বাকি সব বাটন মেনু চাপলে সাইড মেনুতে পাবেন। বড় বদলের আগে Database backup নামিয়ে রাখুন।</span></div>
+      <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>নিচে শুধু হোম আর মেনু বাটন আছে — প্রতিটা কাজের আলাদা বাটন মেনু চাপলে সাইড মেনুতে পাবেন। বড় বদলের আগে Database backup নামিয়ে রাখুন।</span></div>
       <div class="qp-foot-line"><span>QuickPay · এডমিন প্যানেল</span></div>
     </div>
   </footer>
@@ -443,8 +530,8 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
   <div class="side-brand"><div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <div><b>QuickPay</b><small>এডমিন প্যানেল · বট মালিক</small></div>
     <button class="side-x" onclick="toggleSide(false)" aria-label="বন্ধ করুন"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <div class="side-label">কন্ট্রোল মেনু</div>
-  <div class="menu-group">পেমেন্ট ও ইউজার</div>
+  <div class="side-label">কন্ট্রোল মেনু — প্রতিটা কাজের আলাদা বাটন</div>
+  <div class="menu-group">প্রধান</div>
   <button class="side-btn on" data-v="dash" onclick="go('dash')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="stx"><b>ড্যাশবোর্ড</b><small>আজকের হিসাব ও সারসংক্ষেপ</small></span></button>
   <button class="side-btn" data-v="users" onclick="go('users')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span><span class="stx"><b>ইউজার</b><small>ব্যালেন্স, প্ল্যান ও কন্ট্রোল</small></span></button>
   <button class="side-btn" data-v="plans" onclick="go('plans')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span class="stx"><b>প্ল্যান</b><small>দাম, লিমিট ও মেয়াদ</small></span></button>
@@ -452,8 +539,21 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
   <button class="side-btn" data-v="deposits" onclick="go('deposits')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span><span class="stx"><b>ডিপোজিট</b><small>মেম্বারদের ডিপোজিট</small></span></button>
   <button class="side-btn" data-v="payments" onclick="go('payments')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="stx"><b>পেমেন্ট</b><small>কাস্টমার পেমেন্টের হিসাব</small></span></button>
   <button class="side-btn" data-v="txns" onclick="go('txns')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><span class="stx"><b>লেনদেন</b><small>সব লেনদেনের তালিকা</small></span></button>
-  <div class="menu-group">সেটিং ও ডিজাইন</div>
-  <button class="side-btn" data-v="settings" onclick="go('settings')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="stx"><b>সেটিংস</b><small>নম্বর, চ্যানেল ও নিয়ম</small></span></button>
+  <div class="menu-group">পেমেন্ট সেটিং</div>
+  <button class="side-btn" data-v="set-auto" onclick="go('set-auto')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="stx"><b>Auto Deposit</b><small>নম্বর, Brand Key, ON/OFF</small></span></button>
+  <button class="side-btn" data-v="set-binance" onclick="go('set-binance')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span><span class="stx"><b>Binance Pay</b><small>Pay ID ও USDT rate</small></span></button>
+  <button class="side-btn" data-v="set-sms" onclick="go('set-sms')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="stx"><b>SMS App</b><small>App ডাউনলোড লিংক</small></span></button>
+  <div class="menu-group">চ্যানেল</div>
+  <button class="side-btn" data-v="set-force" onclick="go('set-force')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></span><span class="stx"><b>ফোর্স জয়েন</b><small>যত খুশি চ্যানেল যোগ করুন</small></span></button>
+  <button class="side-btn" data-v="set-live" onclick="go('set-live')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-signal"/></svg></span><span class="stx"><b>লাইভ চ্যানেল</b><small>খবর যাওয়ার চ্যানেল</small></span></button>
+  <div class="menu-group">বট সাজানো</div>
+  <button class="side-btn" data-v="set-site" onclick="go('set-site')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="stx"><b>সাইট ও Welcome</b><small>নাম ও স্বাগতম লেখা</small></span></button>
+  <button class="side-btn" data-v="set-welcome" onclick="go('set-welcome')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span><span class="stx"><b>Welcome Pic</b><small>/start-এর ছবি</small></span></button>
+  <button class="side-btn" data-v="set-effect" onclick="go('set-effect')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span><span class="stx"><b>ডিজাইন Effect</b><small>Panel-এর effect</small></span></button>
+  <div class="menu-group">নিয়ম ও অন্যান্য</div>
+  <button class="side-btn" data-v="set-refer" onclick="go('set-refer')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-gift"/></svg></span><span class="stx"><b>রেফার Control</b><small>বোনাস ও commission</small></span></button>
+  <button class="side-btn" data-v="set-system" onclick="go('set-system')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="stx"><b>রেজিস্ট্রেশন</b><small>মেইনটেন্যান্স মোডসহ</small></span></button>
+  <button class="side-btn" data-v="broadcast" onclick="go('broadcast')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></span><span class="stx"><b>ব্রডকাস্ট</b><small>সবাইকে মেসেজ পাঠান</small></span></button>
   <div class="side-foot">
   <button class="side-btn" onclick="location.href='/'"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span><span class="stx"><b>মেম্বার প্যানেল</b><small>মেম্বারদের পেজে যান</small></span></button>
   </div>
@@ -464,6 +564,14 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
 <!-- PLAN FORM SHEET -->
 <div class="modal" id="planModal" onclick="if(event.target===this)closeModal('planModal')"><div class="sheet" id="planSheet"></div></div>
 <div class="toast" id="toast"></div>
+<div class="popup" id="popupModal" onclick="if(event.target===this)closePopup()">
+  <div class="popup-card" id="popupCard">
+    <div class="popup-ic" id="popupIc"></div>
+    <h3 id="popupTitle"></h3>
+    <p id="popupMsg"></p>
+    <button class="btn" onclick="closePopup()">ঠিক আছে</button>
+  </div>
+</div>
 
 <script>
 const tg = window.Telegram && Telegram.WebApp;
@@ -479,8 +587,19 @@ const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/>
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tk = n => "৳" + Number(n || 0).toFixed(2);
-let dash = null, plansCache = [];
-function toast(m){ const t=$("toast"); t.textContent=cleanText(m); t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2800); }
+let dash = null, plansCache = [], currentView = "dash";
+let toastTimer = null;
+function toast(m){ const t=$("toast"); t.textContent=cleanText(m); t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3600); }
+function showPopup(title, msg, ok=true){
+  $("popupCard").classList.toggle("bad", !ok);
+  $("popupIc").innerHTML = ic(ok ? "check" : "alert");
+  $("popupTitle").textContent = cleanText(title);
+  $("popupMsg").textContent = cleanText(msg);
+  $("popupModal").classList.add("open");
+  if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred(ok ? "success" : "error"); } catch(e){} }
+}
+function closePopup(){ $("popupModal").classList.remove("open"); }
 async function api(path, body={}){
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json",
     "X-Init-Data":initData, ...(demoUser?{"X-Demo-User":demoUser}:{})},
@@ -492,6 +611,7 @@ function toggleSide(open){
   $("overlay").classList.toggle("show", open);
 }
 function go(v){
+  currentView = v;
   toggleSide(false);
   document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
   $("v-"+v).classList.add("active");
@@ -503,11 +623,12 @@ function go(v){
   if (v==="payments") loadPays();
   if (v==="txns") loadTxns();
 }
-async function load(){
+async function load(keep){
   const r = await api("/api/admin/dashboard");
   if (!r.ok){ $("gate").style.display="block"; $("bottomNav").style.display="none"; return; }
   $("bottomNav").style.display="grid";
-  dash = r; renderDash(); renderSettings(); applyEffect(r.settings.effect_on, r.settings.panel_effect); go("dash");
+  dash = r; renderDash(); renderSettings(); applyEffect(r.settings.effect_on, r.settings.panel_effect);
+  go(keep && currentView ? currentView : "dash");
 }
 function renderDash(){
   const s = dash.stats;
@@ -597,7 +718,7 @@ async function userDetail(id){
 function closeModal(id){ $(id).classList.remove("open"); }
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  closeModal("userModal"); closeModal("planModal"); toggleSide(false);
+  closeModal("userModal"); closeModal("planModal"); closePopup(); toggleSide(false);
 });
 async function userBalance(id, sign){
   const a = prompt(sign > 0 ? "কত টাকা যোগ করবেন?" : "কত টাকা কাটবেন?");
@@ -802,26 +923,19 @@ function renderSettings(){
   const fxCur = st.panel_effect || "glow";
   const welcomeImg = st.welcome_photo_url ? esc(st.welcome_photo_url)
     : (st.welcome_photo_set ? "/img/welcome?v=" + esc(st.welcome_photo_ts || "0") : "");
-  const channels = st.force_channels || [];
-  const channelRows = channels.length ? channels.map((ch,i) => `
-    <div class="row"><div class="ic" style="background:linear-gradient(135deg,#38b6ff,#0b3fa8);color:#fff">${ic('mega')}</div>
-      <div class="main"><b>${i+1}. ${esc(ch.title || ch.channel)}</b>
-      <small>${esc(ch.channel)} · ${ch.active ? "চালু" : "বন্ধ"}</small></div>
-      <button class="btn small ${ch.active?"amber":"blue"}" onclick="toggleForceChannel(${ch.id})">${ch.active?"বন্ধ করুন":"চালু করুন"}</button>
-      <button class="btn small ghost" onclick="editForceChannel(${ch.id})">${ic('edit')}বদলান</button>
-      <button class="btn small red" onclick="deleteForceChannel(${ch.id})">${ic('trash')}ডিলিট</button>
-    </div>`).join("") : '<div class="empty">এখনো কোনো জয়েন চ্যানেল যোগ করা হয়নি</div>';
-  $("settingsCard").innerHTML =
-    card("gear","১. সাইট ও Welcome Message","বটের নাম আর /start দিলে যেই স্বাগতম লেখা আসবে।",
-      inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা")) +
-    card("image","২. Welcome Pic","বট চালু করলেই ছবিসহ dashboard আসবে। ছবি upload করুন বা https লিংক বসান।",
+  $("setSite").innerHTML =
+    card("gear","সাইট ও Welcome Message","বটের নাম আর /start দিলে যেই স্বাগতম লেখা আসবে।",
+      inp("site_name","সাইটের নাম") + inp("welcome_text","বটের স্বাগতম লেখা"));
+  $("setWelcome").innerHTML =
+    card("image","Welcome Pic","বট চালু করলেই ছবিসহ dashboard আসবে। ছবি upload করুন বা https লিংক বসান।",
       (welcomeImg ? '<img class="welcome-prev" src="' + welcomeImg + '" alt="Welcome pic">' : '<div class="mut">এখনো welcome pic বসানো হয়নি।</div>') +
       '<label class="f">ছবি upload করুন (JPG/PNG/WEBP, ২.৫ MB পর্যন্ত)</label>' +
       '<input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadWelcome(this)">' +
       inp("welcome_photo_url","অথবা ছবির https লিংক","text","https://…/welcome.jpg") +
       sw("welcome_photo_on","Welcome pic চালু","বন্ধ থাকলে শুধু লেখা যাবে") +
-      (st.welcome_photo_set ? '<button class="btn small red" onclick="removeWelcome()">' + ic('trash') + 'Upload করা ছবি সরান</button>' : '')) +
-    `<div class="card"><b>${ic('bolt')} ৩. Auto Deposit চালু করুন</b>
+      (st.welcome_photo_set ? '<button class="btn small red" onclick="removeWelcome()">' + ic('trash') + 'Upload করা ছবি সরান</button>' : ''));
+  $("setAuto").innerHTML =
+    `<div class="card"><b>${ic('bolt')} Auto Deposit চালু করুন</b>
       <div class="mut" style="margin:5px 0 8px">এখান থেকে অটো ডিপোজিট চালু/বন্ধ, নম্বর আর Brand Key — সব control হবে। মেম্বার অটো আর ম্যানুয়াল দুইভাবেই ডিপোজিট করতে পারবে।</div>
       ${sw("autopay_on","অটো ডিপোজিট চালু","SMS এলে নিজে নিজে যাচাই হবে")}
       ${sw("manual_deposit_on","ম্যানুয়াল ডিপোজিট চালু","এডমিন approve করলে ব্যালেন্স যোগ হবে")}
@@ -843,15 +957,18 @@ function renderSettings(){
         <button class="btn small blue" onclick="saveAdminBrandKey(true)">${ic('check')}CHECK BRAND KEY</button>
         ${st.admin_brand_key_set ? '<button class="btn small red" onclick="clearAdminBrandKey()">' + ic('trash') + 'Key সরান</button>' : ''}
       </div>
-      <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}Auto Deposit সেটিংস সেভ করুন</button>
-    </div>` +
-    card("diamond","৪. Binance Pay (শুধু অটো)","Binance শুধু অটো যাচাই, manual approve নেই। মেম্বার প্রোফাইলের guide দেখে নিজের Pay ID + read-only API Key/Secret বসাবে। ডিপোজিটে Binance চালু করতে এডমিনকেও নিজের প্রোফাইলে Pay ID + API Key বসাতে হবে।",
+      <div style="height:10px"></div><button class="btn" onclick="saveSettings('Auto Deposit সেভ হয়েছে')">${ic('save')}Auto Deposit সেটিংস সেভ করুন</button>
+    </div>`;
+  $("setBinance").innerHTML =
+    card("diamond","Binance Pay (শুধু অটো)","Binance শুধু অটো যাচাই, manual approve নেই। মেম্বার প্রোফাইলের guide দেখে নিজের Pay ID + read-only API Key/Secret বসাবে। ডিপোজিটে Binance চালু করতে এডমিনকেও নিজের প্রোফাইলে Pay ID + API Key বসাতে হবে।",
       inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
       inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
-      sw("binance_on","Binance Pay চালু")) +
-    card("phone","৫. SMS App","আলাদা ডাউনলোড লিংক থাকলে বসান। খালি রাখলেই App mini bot/chat থেকে যাবে।",
-      inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখুন")) +
-    `<div class="card"><b>${ic('signal')} ৬. লাইভ / অর্ডার চ্যানেল</b>
+      sw("binance_on","Binance Pay চালু"));
+  $("setSms").innerHTML =
+    card("phone","SMS App","আলাদা ডাউনলোড লিংক থাকলে বসান। খালি রাখলেই App mini bot/chat থেকে যাবে।",
+      inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখুন"));
+  $("setLive").innerHTML =
+    `<div class="card"><b>${ic('signal')} লাইভ / অর্ডার চ্যানেল</b>
       <div class="mut" style="margin:5px 0 8px">ডিপোজিট, প্ল্যান, পেমেন্ট, নতুন মেম্বারের খবর এই চ্যানেল/group-এ যাবে। বটকে admin বানাতে হবে। প্রতিটা খবর আলাদা ON/OFF করা যাবে।</div>
       ${inp("live_channel","লাইভ চ্যানেল (@username বা -100… ID)","text","@mychannel")}
       ${sw("live_channel_on","লাইভ চ্যানেলে খবর পাঠান")}
@@ -860,12 +977,13 @@ function renderSettings(){
       ${sw("live_on_payment","পেমেন্ট যাচাইয়ের খবর")}
       ${sw("live_on_member","নতুন মেম্বারের খবর")}
       <button class="btn small blue" onclick="liveTest()">${ic('send')}চ্যানেলে টেস্ট মেসেজ পাঠান</button>
-      <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}লাইভ চ্যানেল সেভ করুন</button>
-    </div>` +
-    `<div class="card"><b>${ic('mega')} ৭. ফোর্স জয়েন চ্যানেল</b>
+      <div style="height:10px"></div><button class="btn" onclick="saveSettings('লাইভ চ্যানেল সেভ হয়েছে')">${ic('save')}লাইভ চ্যানেল সেভ করুন</button>
+    </div>`;
+  $("setForce").innerHTML =
+    `<div class="card"><b>${ic('mega')} ফোর্স জয়েন চ্যানেল</b>
       <div class="mut" style="margin:5px 0 8px">একটা একটা করে যত খুশি চ্যানেল যোগ করুন — ১০টা, ২০টা, যত দরকার। প্রতিটার আলাদা চালু/বন্ধ আর ডিলিট বাটন আছে। বটকে প্রতিটা চ্যানেলের <b>admin</b> বানাতে হবে। কেউ কোনো চ্যানেল ছাড়লে আবার জয়েন করতে বলবে।</div>
       ${sw("force_join_on","ফোর্স জয়েন চালু","সব চালু চ্যানেলে জয়েন বাধ্যতামূলক")}
-      <div id="forceChannelList">${channelRows}</div>
+      <div id="forceChannelList"></div>
       <h3 class="sec">${ic('plus')} নতুন চ্যানেল যোগ করুন</h3>
       <input type="hidden" id="fc_id" value="">
       <label class="f">চ্যানেলের নাম (মেম্বার দেখবে)</label>
@@ -875,34 +993,71 @@ function renderSettings(){
       <label class="f">জয়েন লিংক (private চ্যানেল হলে)</label>
       <input id="fc_link" placeholder="https://t.me/+…">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button class="btn small" onclick="saveForceChannel()">${ic('plus')}চ্যানেল যোগ / সেভ করুন</button>
+        <button class="btn small" id="fcSaveBtn" onclick="saveForceChannel()">${ic('plus')}চ্যানেল যোগ / সেভ করুন</button>
         <button class="btn small ghost" onclick="clearForceChannelForm()">নতুন করে লিখুন</button>
         <button class="btn small blue" onclick="forceJoinTest()">${ic('check')}সব চ্যানেল টেস্ট করুন</button>
       </div>
-      <div style="height:10px"></div><button class="btn" onclick="saveSettings()">${ic('save')}ফোর্স জয়েন সেভ করুন</button>
-    </div>` +
-    card("gift","৮. রেফার Control","প্রতি রেফারে fixed টাকা, প্ল্যান কেনায় percent commission, আর lifetime কিনা — সব এখান থেকে set হবে। দিন ০ মানে আজীবন। Lifetime বন্ধ থাকলে শুধু প্রথম প্ল্যান কেনায় commission যাবে।",
+      <div style="height:10px"></div><button class="btn" onclick="saveSettings('ফোর্স জয়েন সেভ হয়েছে')">${ic('save')}ফোর্স জয়েন সেভ করুন</button>
+    </div>`;
+  renderForceChannels();
+  $("setRefer").innerHTML =
+    card("gift","রেফার Control","প্রতি রেফারে fixed টাকা, প্ল্যান কেনায় percent commission, আর lifetime কিনা — সব এখান থেকে set হবে। দিন ০ মানে আজীবন। Lifetime বন্ধ থাকলে শুধু প্রথম প্ল্যান কেনায় commission যাবে।",
       sw("referral_on","রেফার চালু") +
       inp("referral_fixed_amount","প্রতি নতুন রেফারে fixed বোনাস ৳ (০ = নেই)","number","0") +
       inp("referral_percent","প্ল্যান কেনায় commission %","number","10") +
       sw("referral_lifetime_on","Lifetime commission চালু","বন্ধ থাকলে শুধু প্রথমবার") +
       inp("referral_days","Commission কত দিন চলবে (০ = আজীবন)","number","0") +
-      inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot")) +
-    card("spark","৯. ডিজাইন Effect","Effect member panel আর admin panel দুই জায়গাতেই দেখাবে। পছন্দের effect-এ চাপ দিয়ে সেভ করুন।",
+      inp("bot_username","বটের username (রেফার লিংকের জন্য)","text","MyBot"));
+  $("setEffect").innerHTML =
+    card("spark","ডিজাইন Effect","Effect member panel আর admin panel দুই জায়গাতেই দেখাবে। পছন্দের effect-এ চাপ দিয়ে সেভ করুন।",
       sw("effect_on","Effect চালু") +
       '<div class="fx-grid">' + Object.keys(fxNames).map(k =>
         '<button type="button" data-fx="' + k + '" class="' + (k===fxCur?"on":"") + '" onclick="pickEffect(\'' + k + '\')">' + fxNames[k] + '</button>').join("") + '</div>' +
-      '<input type="hidden" id="as_panel_effect" value="' + esc(fxCur) + '">') +
-    card("gear","১০. রেজিস্ট্রেশন ও মেইনটেন্যান্স","নতুন মেম্বার আসতে পারবে কিনা, আর কাজের সময় মেইনটেন্যান্স মোড।",
+      '<input type="hidden" id="as_panel_effect" value="' + esc(fxCur) + '">');
+  $("setSystem").innerHTML =
+    card("gear","রেজিস্ট্রেশন ও মেইনটেন্যান্স","নতুন মেম্বার আসতে পারবে কিনা, আর কাজের সময় মেইনটেন্যান্স মোড।",
       sw("registration_on","নতুন রেজিস্ট্রেশন চালু") +
       sw("maintenance","মেইনটেন্যান্স মোড"));
 }
+function renderForceChannels(){
+  const channels = (dash && dash.settings.force_channels) || [];
+  const box = $("forceChannelList");
+  if (!box) return;
+  box.innerHTML = channels.length ? channels.map((ch,i) => `
+    <div class="row chan-row"><div class="ic" style="background:linear-gradient(135deg,#38b6ff,#0b3fa8);color:#fff">${ic('mega')}</div>
+      <div class="main"><b>${i+1}. ${esc(ch.title || ch.channel)}</b>
+      <small>${esc(ch.channel)} · ${ch.active ? "চালু" : "বন্ধ"}</small></div>
+      <span class="pill ${ch.active ? "" : "bad"}">${ch.active ? "চালু" : "বন্ধ"}</span>
+      <div class="chan-btns">
+        <button class="btn small ${ch.active?"amber":"blue"}" onclick="toggleForceChannel(${ch.id})">${ch.active?"বন্ধ করুন":"চালু করুন"}</button>
+        <button class="btn small ghost" onclick="editForceChannel(${ch.id})">${ic('edit')}বদলান</button>
+        <button class="btn small red" onclick="deleteForceChannel(${ch.id})">${ic('trash')}ডিলিট</button>
+      </div>
+    </div>`).join("") : '<div class="empty">এখনো কোনো জয়েন চ্যানেল যোগ করা হয়নি</div>';
+}
 async function saveForceChannel(){
-  const r = await api("/api/admin/force-channel/save", {
-    id: $("fc_id").value || null, title: $("fc_title").value,
-    channel: $("fc_channel").value, link: $("fc_link").value, active: true});
-  toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  const title = $("fc_title").value.trim(), channel = $("fc_channel").value.trim();
+  const editing = !!$("fc_id").value;
+  if (!channel){ showPopup("চ্যানেল বসাননি", "@username বা -100 দিয়ে শুরু ID বসিয়ে আবার চাপ দিন।", false); return; }
+  const btn = $("fcSaveBtn");
+  btn.disabled = true; btn.textContent = "সেভ হচ্ছে…";
+  let r;
+  try {
+    r = await api("/api/admin/force-channel/save", {
+      id: $("fc_id").value || null, title, channel,
+      link: $("fc_link").value, active: true});
+  } catch(e) { r = {ok:false, error:"নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন"}; }
+  btn.disabled = false; btn.innerHTML = ic('plus') + "চ্যানেল যোগ / সেভ করুন";
+  if (!r.ok){ showPopup("চ্যানেল যোগ হয়নি", r.error || "আবার চেষ্টা করুন", false); return; }
+  // তালিকা সাথে সাথে update — page বদলাবে না, dashboard-এও যাবে না
+  if (r.force_channels) dash.settings.force_channels = r.force_channels;
+  renderForceChannels();
+  clearForceChannelForm();
+  const total = (dash.settings.force_channels || []).length;
+  showPopup(editing ? "চ্যানেল বদলানো হয়েছে" : "চ্যানেল যোগ হয়েছে",
+    (title || channel) + " (" + channel + ") তালিকায় যোগ হয়েছে।\n" +
+    "এখন মোট " + total + "টা জয়েন চ্যানেল আছে।\n" +
+    "বটকে এই চ্যানেলের admin বানিয়ে \"সব চ্যানেল টেস্ট করুন\" চাপ দিন।");
 }
 function editForceChannel(id){
   const ch = (dash.settings.force_channels || []).find(x => x.id === id);
@@ -918,27 +1073,36 @@ function clearForceChannelForm(){
 }
 async function toggleForceChannel(id){
   const r = await api("/api/admin/force-channel/toggle", {id});
-  toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  if (!r.ok){ showPopup("হয়নি", r.error || "আবার চেষ্টা করুন", false); return; }
+  if (r.force_channels) dash.settings.force_channels = r.force_channels;
+  renderForceChannels();
+  const ch = (dash.settings.force_channels || []).find(x => x.id === id);
+  showPopup(ch && ch.active ? "চ্যানেল চালু হয়েছে" : "চ্যানেল বন্ধ হয়েছে",
+    (ch ? (ch.title || ch.channel) + " (" + ch.channel + ")" : "চ্যানেল") +
+    (ch && ch.active ? " এখন ফোর্স জয়েনে চালু আছে।" : " এখন বন্ধ আছে, মেম্বারকে এটায় জয়েন করতে বলবে না।"));
 }
 async function deleteForceChannel(id){
-  if (!confirm("এই জয়েন চ্যানেল ডিলিট করবেন?")) return;
+  const ch = ((dash.settings.force_channels) || []).find(x => x.id === id);
+  if (!confirm("এই জয়েন চ্যানেল ডিলিট করবেন?" + (ch ? "\n" + (ch.title || ch.channel) + " (" + ch.channel + ")" : ""))) return;
   const r = await api("/api/admin/force-channel/delete", {id});
-  toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  if (!r.ok){ showPopup("ডিলিট হয়নি", r.error || "আবার চেষ্টা করুন", false); return; }
+  if (r.force_channels) dash.settings.force_channels = r.force_channels;
+  renderForceChannels();
+  showPopup("চ্যানেল ডিলিট হয়েছে", "তালিকা থেকে সরিয়ে দেওয়া হয়েছে। এখন মোট " +
+    ((dash.settings.force_channels || []).length) + "টা জয়েন চ্যানেল আছে।");
 }
 async function saveAdminBrandKey(checkOnly){
   const key = $("adminBrandKey").value.trim();
   if (!checkOnly && !key){ toast("আগে Brand Key বসান"); return; }
   const r = await api("/api/admin/brand-key", {brand_key: key});
   toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  if (r.ok) load(true);
 }
 async function clearAdminBrandKey(){
   if (!confirm("Brand Key সরিয়ে ফেলবেন?")) return;
   const r = await api("/api/admin/brand-key", {clear:true});
   toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  if (r.ok) load(true);
 }
 function pickEffect(k){
   $("as_panel_effect").value = k;
@@ -956,23 +1120,25 @@ async function uploadWelcome(input){
   const r = await api("/api/admin/welcome-photo", {data_b64: btoa(bin)});
   toast(r.ok ? r.msg : r.error);
   input.value = "";
-  if (r.ok) load();
+  if (r.ok) load(true);
 }
 async function removeWelcome(){
   if (!confirm("Welcome pic সরিয়ে ফেলবেন?")) return;
   const r = await api("/api/admin/welcome-photo", {clear:true});
   toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  if (r.ok) load(true);
 }
 async function forceJoinTest(){
   const r = await api("/api/admin/force-join-test", {});
-  toast(r.ok ? r.msg : r.error);
+  showPopup(r.ok ? "সব চ্যানেল ঠিক আছে" : "চ্যানেল টেস্টে সমস্যা",
+            r.ok ? r.msg : (r.error || "আবার চেষ্টা করুন"), !!r.ok);
 }
 async function liveTest(){
   const r = await api("/api/admin/live-test", {});
-  toast(r.ok ? r.msg : r.error);
+  showPopup(r.ok ? "টেস্ট মেসেজ গেছে" : "টেস্ট মেসেজ যায়নি",
+            r.ok ? r.msg : (r.error || "আবার চেষ্টা করুন"), !!r.ok);
 }
-async function saveSettings(){
+async function saveSettings(popupTitle){
   const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number",
     "min_deposit","sms_app_url","live_channel",
     "referral_percent","referral_fixed_amount","referral_days",
@@ -986,8 +1152,10 @@ async function saveSettings(){
   keys.forEach(k => settings[k] = $("as_"+k).value);
   sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
   const r = await api("/api/admin/settings/save", {settings});
-  toast(r.ok ? r.msg : r.error);
-  if (r.ok) load();
+  if (!r.ok){ showPopup("সেভ হয়নি", r.error || "আবার চেষ্টা করুন", false); return; }
+  if (popupTitle) showPopup(popupTitle, r.msg || "সেভ হয়েছে");
+  else toast(r.msg);
+  load(true);
 }
 async function dbBackup(){
   const r = await api("/api/admin/db/backup");
@@ -1009,7 +1177,7 @@ async function dbRestore(input){
   const r = await api("/api/admin/db/restore", {data_b64: btoa(bin)});
   toast(r.ok ? r.msg : r.error);
   input.value = "";
-  if (r.ok) load();
+  if (r.ok) load(true);
 }
 async function broadcast(){
   const r = await api("/api/admin/broadcast", {text:$("bcText").value});

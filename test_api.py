@@ -829,6 +829,15 @@ try:
     assert "dashCard" in _idx and "joinLinks" in _idx
     assert "forceChannelList" in _adm and "referral_fixed_amount" in _adm
     assert "adminBrandKey" in _adm and "রেফার Control" in _adm
+    # প্রতিটা setting-এর আলাদা side button + আলাদা page, একখানে সব নয়
+    for _v in ("set-auto", "set-binance", "set-sms", "set-force", "set-live",
+               "set-site", "set-welcome", "set-effect", "set-refer",
+               "set-system", "broadcast"):
+        assert f'data-v="{_v}"' in _adm and f'id="v-{_v}"' in _adm, _v
+    assert 'id="v-settings"' not in _adm and "settingsCard" not in _adm
+    # চ্যানেল যোগে বড় popup + তালিকা সাথে সাথে update, dashboard-এ যাবে না
+    assert "showPopup" in _adm and "চ্যানেল যোগ হয়েছে" in _adm
+    assert "renderForceChannels" in _adm and "load(keep" in _adm
     print("✅ unlimited force channel + refer fixed/lifetime + dashboard + admin Brand Key")
 
     # SMS expiry (৫ মিনিট) + Remove: পার হলে/remove করলে আর verify হবে না
