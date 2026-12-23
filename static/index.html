@@ -364,6 +364,15 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
         <button class="btn small ghost" onclick="go('settings')"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>প্রোফাইল / Setup</button>
       </div>
     </div>
+    <button class="btn" style="background:linear-gradient(135deg,#ffd23e,#f5a623);color:#071a4d;font-size:17px;font-weight:700;border:2px solid #b8860b" onclick="toggleSetupHelp()"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>কিভাবে সেটাপ করবেন</button>
+    <div class="card" id="setupHelp" style="display:none;background:linear-gradient(180deg,#071a4d,#0b3fa8);border:2px solid #ffd23e;color:#fff;text-align:center">
+      <div style="font-size:21px;font-weight:700;line-height:1.6;color:#ffe27a">সেটাপ না পারলে আমাদের সাথে যোগাযোগ করুন</div>
+      <div style="font-size:19px;font-weight:700;line-height:1.6;margin-top:6px">ফ্রীতে সেটাপ করে দিবো</div>
+      <div style="height:14px"></div>
+      <button class="btn" style="background:linear-gradient(135deg,#ffd23e,#f5a623);color:#071a4d;font-size:22px;font-weight:700" onclick="openTg('https://t.me/Teadernoyon')"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>@Teadernoyon</button>
+      <div style="height:10px"></div>
+      <button class="btn ghost" style="font-size:17px;font-weight:700" onclick="openTg('https://t.me/yuyyuhj')"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg>আমাদের চ্যানেল — t.me/yuyyuhj</button>
+    </div>
     <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বটের ফিচার</h3>
     <div class="qa">
       <button onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span style="background:linear-gradient(135deg,#38b6ff,#0b3fa8)"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>অটো ডিপোজিট</button>
@@ -859,6 +868,14 @@ function renderRefer(){
       <button class="btn small ghost" onclick="shareRefer()">${ic('send')}শেয়ার করুন</button>
     </div>
     <div class="mut" style="margin-top:8px">${ic('users')} রেফারে এসেছে ${r.count} জন · ${ic('gift')} মোট বোনাস ${tk(r.earned)}</div>`;
+}
+function toggleSetupHelp(){
+  const el = $("setupHelp");
+  el.style.display = el.style.display === "none" ? "" : "none";
+  if (el.style.display !== "none") el.scrollIntoView({behavior:"smooth", block:"center"});
+}
+function openTg(url){
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
 }
 function shareRefer(){
   const link = state.refer.link;
