@@ -267,8 +267,9 @@ async function copyNumber(){
   $("copyBtn").innerHTML = ic("check") + "কপি হয়েছে";
   setTimeout(() => $("copyBtn").innerHTML = ic("copy") + "কপি", 1600);
 }
-async function verify(){
-  const trx = $("trx").value.trim().toUpperCase();
+let _retryTimer = null, _retryLeft = 0;
+async function verify(auto){
+  const trx = $("trx").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (trx.length < 6) return showMsg(selected === "binance"
     ? "সঠিক Binance Order ID দিন।" : "সঠিক TrxID দিন (SMS-এ যেটা এসেছে)।", "err");
   const btn = $("verifyBtn");
@@ -278,9 +279,17 @@ async function verify(){
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({trx_id: trx, method: selected})});
     const d = await r.json();
-    if (d.status === "paid") return showSuccess(d.trx_id || trx);
+    if (d.status === "paid") { clearInterval(_retryTimer); return showSuccess(d.trx_id || trx); }
     showMsg(d.msg || d.error || "এখনো মেলেনি, একটু পর আবার চেষ্টা করুন।",
             (d.status === "used" || d.status === "rejected") ? "err" : "wait");
+    // SMS দেরিতে এলে নিজে নিজে আবার যাচাই — ৫ মিনিট পর্যন্ত
+    if (!auto && d.status === "pending") {
+      clearInterval(_retryTimer); _retryLeft = 100;
+      _retryTimer = setInterval(() => {
+        if (--_retryLeft <= 0) return clearInterval(_retryTimer);
+        verify(true);
+      }, 3000);
+    }
   } catch(e) {
     showMsg("নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।", "err");
   }

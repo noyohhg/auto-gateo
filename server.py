@@ -98,6 +98,17 @@ SMS_EXPIRY_SECONDS = 300
 SMS_EXPIRED_MSG = "৫ মিনিট পার হয়ে গেছে — এই TrxID আর verify হবে না"
 SMS_REMOVED_MSG = "এই মেসেজ remove করা হয়েছে — এই TrxID আর verify হবে না"
 
+_BN_DIGITS_TRX = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
+def clean_trx(v):
+    """TrxID পরিষ্কার: বাংলা সংখ্যা, space, hyphen, label মিশে গেলেও ঠিক ID।"""
+    t = str(v or "").translate(_BN_DIGITS_TRX).upper()
+    t = re.sub(r"[^A-Z0-9]", "", t)
+    for p in ("TRXID", "TXNID", "TRANSACTIONID"):
+        if t.startswith(p) and len(t) > len(p) + 5:
+            t = t[len(p):]
+    return t
+
 _lock = threading.Lock()
 
 
@@ -763,6 +774,32 @@ def match_sms(c, trx_id, amount, tg_id=""):
     # এই TrxID-র সব row used — একই TrxID দিয়ে দ্বিতীয়বার credit হবে না
     cur = c.execute("UPDATE sms_trx SET used=1 WHERE trx_id=? AND used=0", (trx_id,))
     return cur.rowcount >= 1
+
+
+def sms_diagnose(c, trx_id, amount, tg_id=""):
+    """Verify না হলে আসল কারণ বাংলায় — যাতে মালিক বুঝতে পারে SMS
+    app চলছে কিনা, amount মিলেছে কিনা, নাকি অন্য account-এর SMS।"""
+    rows = c.execute("SELECT * FROM sms_trx WHERE trx_id=?", (trx_id,)).fetchall()
+    if not rows:
+        return ("এখনো SMS server-এ আসেনি। টাকা পাঠানো হলে SMS App চালু "
+                "আছে কিনা দেখুন (app-এ ON + সংযোগ পরীক্ষা), তারপর আবার "
+                "যাচাই করুন। এই পেজ খোলা রাখলে SMS এলেই নিজে যাচাই হবে।")
+    mine = [r for r in rows if not r["tg_id"] or str(r["tg_id"]) == str(tg_id)]
+    if not mine:
+        return ("এই TrxID-র SMS অন্য QuickPay account-এ জমা হয়েছে। SMS "
+                "App-এ এই পেমেন্টের মালিকের নিজের SMS Secret Key বসানো "
+                "আছে কিনা দেখুন।")
+    if any(int(r["used"] or 0) for r in mine):
+        return "এই TrxID আগেই ব্যবহার হয়ে গেছে, আবার verify হবে না।"
+    live = [r for r in mine if not int(r["removed"] or 0)
+            and sms_expires_at(r) > now()]
+    if live and all(money(r["amount"]) != money(amount) for r in live):
+        got = money(live[0]["amount"])
+        return (f"SMS এসেছে কিন্তু টাকার পরিমাণ মেলেনি — SMS-এ ৳{got:.2f}, "
+                f"পেমেন্টে লাগবে ৳{money(amount):.2f}। ঠিক পরিমাণ পাঠিয়ে "
+                "নতুন TrxID দিয়ে যাচাই করুন।")
+    return ("এখনো SMS মেলেনি। কয়েক সেকেন্ড পর আবার যাচাই করুন, "
+            "TrxID ঠিক আছে কিনা দেখুন।")
 
 
 def try_auto_approve(c, dep):
@@ -2085,7 +2122,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "মেইনটেন্যান্স চলছে, পরে চেষ্টা করুন"})
             method = str(body.get("method", "")).lower()
             amount = money(body.get("amount"))
-            trx = str(body.get("trx_id", "")).strip().upper()
+            trx = clean_trx(body.get("trx_id", ""))
             if method not in PAY_METHODS or setting(c, method + "_on", "1") != "1":
                 return self.send_json({"ok": False, "error": "এই মেথড এখন বন্ধ"})
             if method != "binance" and setting(c, "autopay_on", "1") != "1" \
@@ -2595,7 +2632,7 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json({"ok": False, "error": getattr(self, "_brand_err", "Invalid Brand Key")}, 401)
             pid = str(body.get("payment_id", ""))
-            trx = str(body.get("trx_id", "")).strip().upper()
+            trx = clean_trx(body.get("trx_id", ""))
             pay = c.execute("SELECT * FROM payments WHERE id=? AND tg_id=?", (pid, u["tg_id"])).fetchone()
             if not pay:
                 return self.send_json({"ok": False, "error": "Payment পাওয়া যায়নি"}, 404)
@@ -2659,8 +2696,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True, "status": "pending",
                             "amount": money(pay["amount"]),
                             "metadata": meta,
-                            "msg": "এখনো পেমেন্ট মেলেনি, TrxID/Order ID "
-                                   "ঠিক আছে কিনা দেখে আবার যাচাই করুন"})
+                            "msg": sms_diagnose(c, trx, pay["amount"], u["tg_id"]) if trx else
+                                   "TrxID দিন, তারপর যাচাই করুন"})
         finally:
             c.close()
 
@@ -2711,7 +2748,7 @@ class Handler(BaseHTTPRequestHandler):
     def pay_verify_public(self, pid, body):
         """Payment page থেকে TrxID যাচাই। Payment ID-টাই গোপন লিংক, তাই
         Brand Key লাগে না; SMS মিললেই মালিকের ব্যালেন্সে একবারই যোগ হবে।"""
-        trx = str(body.get("trx_id", "")).strip().upper()
+        trx = clean_trx(body.get("trx_id", ""))
         method = str(body.get("method", "")).lower()
         if len(trx) < 6:
             return self.send_json({"ok": False, "error": "সঠিক TrxID দিন"})
@@ -2775,8 +2812,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "amount": money(pay["amount"]),
                                        "msg": msg, "error": msg})
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
-                            "msg": "এখনো SMS মেলেনি। টাকা পাঠানো হলে কয়েক সেকেন্ড পর আবার যাচাই করুন, "
-                                   "TrxID ঠিক আছে কিনা দেখুন।"})
+                            "msg": sms_diagnose(c, trx, pay["amount"], pay["tg_id"])})
         finally:
             c.close()
 
@@ -2843,7 +2879,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_sms(self, body):
         """SMS app থেকে TrxID আসবে। Header: X-SMS-Secret (মেম্বারের নিজের)।"""
-        trx = str(body.get("trx_id", "")).strip().upper()
+        trx = clean_trx(body.get("trx_id", ""))
         amount = money(body.get("amount"))
         if len(trx) < 6 or amount <= 0:
             return self.send_json({"ok": False, "error": "trx_id/amount ঠিক নেই"})
@@ -2941,7 +2977,7 @@ class Handler(BaseHTTPRequestHandler):
         Header: X-SMS-Secret (মেম্বারের নিজের)। Server-এ এখনো না পৌঁছানো
         (queue-তে থাকা) মেসেজের জন্যও tombstone বসে যায়, পরে পাঠালেও
         verify হবে না। আগেই verify হয়ে গেলে টাকা ফেরত যাবে না।"""
-        trx = str(body.get("trx_id", "")).strip().upper()
+        trx = clean_trx(body.get("trx_id", ""))
         if len(trx) < 6:
             return self.send_json({"ok": False, "error": "trx_id ঠিক নেই"})
         c = db()
