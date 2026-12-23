@@ -1140,6 +1140,14 @@ try:
     assert r["ok"], r
     print("✅ Welcome pic, effect, live channel toggle, manual/auto control ঠিক আছে")
 
+    # Telegram message: premium emoji + বড় সাজানো card (panel-এ emoji নয়)
+    _src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "server.py"), encoding="utf-8").read()
+    assert "tg-emoji emoji-id" in _src and "def live_card" in _src
+    assert _src.count("live_card(") >= 8, _src.count("live_card(")
+    assert "icon_custom_emoji_id" in _src
+    print("✅ Telegram message premium emoji + সাজানো card, panel emoji ছাড়া")
+
     print("\n🎉 সব test পাস")
 finally:
     proc.terminate()

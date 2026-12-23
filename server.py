@@ -363,8 +363,11 @@ def get_or_create_user(c, tg, ref_code=""):
                    secrets.token_hex(20), now(), secrets.token_hex(4).upper(), referred_by))
         c.commit()
         row = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
-        live_notify(c, f"নতুন মেম্বার যোগ দিয়েছেন\n{user_label(row)}"
-                       + ("\nরেফার দিয়ে এসেছেন" if referred_by else ""), "member")
+        _rows = [("🙂", "মেম্বার", user_label(row))]
+        if referred_by:
+            _rows.append(("🎁", "", "রেফার দিয়ে এসেছেন"))
+        live_notify(c, live_card("🎉", "নতুন মেম্বার যোগ দিয়েছেন", _rows),
+                    "member")
     if not row["ref_code"]:
         c.execute("UPDATE users SET ref_code=? WHERE tg_id=?",
                   (secrets.token_hex(4).upper(), tg_id))
@@ -480,6 +483,82 @@ def channel_link(c, which="force"):
     return "https://t.me/" + ch[1:] if ch.startswith("@") else ""
 
 
+# ---- Telegram message সাজানো: premium emoji + বড় card ----
+# শুধু Telegram message-এ; panel/payment page-এ emoji নেই (SVG icon)।
+# ID গুলো user-এর অন্য বটে আগেই ব্যবহৃত আসল premium emoji।
+PREMIUM_EMOJI = {
+    "⚡": "5456140674028019486", "💰": "5039789890133296083",
+    "💎": "5427168083074628963", "👑": "5217822164362739968",
+    "🎉": "5461151367559141950", "✅": "5039793437776282663",
+    "❌": "5042112436648281096", "🔔": "5039599902254957590",
+    "📌": "5039600026809009149", "🎁": "6242498410822244114",
+    "📢": "5424818078833715060", "💸": "5233326571099534068",
+    "🔥": "5424972470023104089", "⭐": "5438496463044752972",
+    "✨": "5325547803936572038", "🛡": "5251203410396458957",
+    "🔗": "5042101437237036298", "💵": "5409048419211682843",
+    "🏠": "5416041192905265756", "⚙": "5341715473882955310",
+    "📊": "5042290883949495533", "🆕": "5382357040008021292",
+    "🔒": "5041837837914211014", "👉": "6149680070156886393",
+    "🙂": "5461117441612462242", "⏳": "5042036407137207122",
+    "⚠": "5039665997506675838", "🛒": "5039730920232322000",
+}
+DIVIDER = "━━━━━━━━━━━━━━━━━━━━"
+
+
+def pe(emoji):
+    """Premium emoji tag; ID না থাকলে সাধারণ emoji-ই যাবে।"""
+    eid = PREMIUM_EMOJI.get(emoji)
+    return f'<tg-emoji emoji-id="{eid}">{emoji}</tg-emoji>' if eid else emoji
+
+
+def hesc(v):
+    return (str(v).replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;"))
+
+
+def pe_wrap_plain(text):
+    """Admin-এর লেখা plain text: escape করে পরিচিত emoji premium করা।"""
+    out = hesc(text)
+    for e in sorted(PREMIUM_EMOJI, key=len, reverse=True):
+        out = out.replace(e, pe(e))
+    return out
+
+
+def _plain_of(html_text):
+    t = re.sub(r'<tg-emoji[^>]*>(.*?)</tg-emoji>', r'\1', html_text)
+    t = re.sub(r'<[^>]+>', '', t)
+    return (t.replace("&lt;", "<").replace("&gt;", ">")
+             .replace("&amp;", "&"))
+
+
+def tg_pretty(chat, html_text, kb=None):
+    """সাজানো HTML message; Telegram premium emoji না নিলে plain আবার।"""
+    payload = {"chat_id": chat, "text": html_text, "parse_mode": "HTML"}
+    if kb:
+        payload["reply_markup"] = kb
+    r = tg_api("sendMessage", payload)
+    if r and r.get("ok"):
+        return r
+    payload = {"chat_id": chat, "text": _plain_of(html_text)}
+    if kb:
+        payload["reply_markup"] = kb
+    return tg_api("sendMessage", payload)
+
+
+def live_card(emoji, title, rows):
+    """Live channel/group-এর বড় সাজানো card।
+    rows: [(emoji, label, value), ...] label খালি হলে শুধু value।"""
+    lines = [f"{pe(emoji)} <b>{hesc(title)}</b>", DIVIDER]
+    for e, label, value in rows:
+        if label:
+            lines.append(f"{pe(e)} <b>{hesc(label)}:</b> {hesc(value)}")
+        else:
+            lines.append(f"{pe(e)} {hesc(value)}")
+    lines += [DIVIDER, f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস"]
+    return "\n".join(lines)
+
+
+
 LIVE_EVENTS = {"deposit": "live_on_deposit", "plan": "live_on_plan",
                "member": "live_on_member", "payment": "live_on_payment"}
 
@@ -498,8 +577,8 @@ def live_notify(c, text, event=""):
             return
     except Exception:
         return
-    threading.Thread(target=tg_api, args=("sendMessage",
-                     {"chat_id": ch, "text": text}), daemon=True).start()
+    threading.Thread(target=tg_pretty, args=(ch, text),
+                     daemon=True).start()
 
 
 def force_join_status(c, tg_id, fresh=False):
@@ -972,11 +1051,13 @@ def tg_send_document(chat_id, file_bytes=None, file_id="", filename="QuickPay-SM
         return None
     if file_id:
         r = tg_api("sendDocument", {"chat_id": chat_id, "document": file_id,
-                                    "caption": caption})
+                                    "caption": caption,
+                                    "parse_mode": "HTML"})
         return r
     boundary = "----autopay" + secrets.token_hex(8)
     parts = []
-    for name, val in (("chat_id", str(chat_id)), ("caption", caption)):
+    for name, val in (("chat_id", str(chat_id)), ("caption", caption),
+                      ("parse_mode", "HTML")):
         parts.append(f"--{boundary}\r\nContent-Disposition: form-data; "
                      f'name="{name}"\r\n\r\n{val}\r\n'.encode())
     parts.append(f"--{boundary}\r\nContent-Disposition: form-data; "
@@ -1000,11 +1081,14 @@ def send_app_to_chat(chat_id):
     chat থেকেই install করা যাবে। একবার upload হলে file_id cache থাকে।"""
     c = db()
     try:
-        caption = (f"QuickPay SMS App (v{APP_VERSION_NAME})\n\n"
-                   "এই ফাইলে tap করে install করুন।\n"
-                   "Install-এর সময় অনুমতি চাইলে Allow করুন।\n"
-                   "তারপর App খুলে mini app-এর API পেজ থেকে Server URL + "
-                   "Secret Key বসিয়ে setup করুন।")
+        caption = (f"{pe('⚡')} <b>QuickPay SMS App</b> "
+                   f"<code>v{APP_VERSION_NAME}</code>\n{DIVIDER}\n"
+                   f"{pe('👉')} এই ফাইলে tap করে install করুন।\n"
+                   f"{pe('🛡')} Install-এর সময় অনুমতি চাইলে Allow করুন।\n"
+                   f"{pe('🔒')} তারপর App খুলে mini app-এর প্রোফাইল পেজ "
+                   "থেকে Server URL + Secret Key বসিয়ে setup করুন।\n"
+                   f"{DIVIDER}\n"
+                   f"{pe('💰')} বিকাশ / নগদ / রকেট SMS এলেই অটো যাচাই হবে।")
         cached = setting(c, "app_file_id")
         cached_ver = setting(c, "app_file_version")
         if cached and cached_ver == str(APP_VERSION_CODE):
@@ -1054,13 +1138,20 @@ def send_join_gate(chat, c, st):
     site = setting(c, "site_name", "QuickPay")
     rows = []
     if st.get("link"):
-        rows.append([{"text": "চ্যানেলে জয়েন করুন", "url": st["link"]}])
-    rows.append([{"text": "জয়েন করেছি", "callback_data": "check_join"}])
-    tg_api("sendMessage", {"chat_id": chat,
-           "text": f"{site}\n\nআগে আমাদের চ্যানেলে জয়েন করুন, "
-                   "তারপর বট ব্যবহার করতে পারবেন।\n"
-                   "চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।",
-           "reply_markup": {"inline_keyboard": rows}})
+        rows.append([{"text": "চ্যানেলে জয়েন করুন", "url": st["link"],
+                      "style": "success",
+                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["📢"])}])
+    rows.append([{"text": "জয়েন করেছি", "callback_data": "check_join",
+                  "style": "primary",
+                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["✅"])}])
+    tg_pretty(chat,
+              f"{pe('⚡')} <b>{hesc(site)}</b>\n{DIVIDER}\n"
+              f"{pe('📢')} <b>আগে আমাদের চ্যানেলে জয়েন করুন</b>\n"
+              f"{pe('👉')} জয়েন করার পর বট ব্যবহার করতে পারবেন।\n"
+              f"{pe('🔔')} চ্যানেল ছেড়ে দিলে আবার জয়েন করতে হবে।\n"
+              f"{DIVIDER}\n"
+              f"{pe('💎')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস",
+              {"inline_keyboard": rows})
 
 
 def send_welcome(chat, c, text, kb=None):
@@ -1068,16 +1159,21 @@ def send_welcome(chat, c, text, kb=None):
     আগের মতো শুধু লেখা যাবে।"""
     src = welcome_photo_src(c)
     if src:
-        payload = {"chat_id": chat, "photo": src, "caption": text[:1024]}
+        payload = {"chat_id": chat, "photo": src, "caption": text[:1024],
+                   "parse_mode": "HTML"}
         if kb:
             payload["reply_markup"] = kb
         r = tg_api("sendPhoto", payload)
         if r and r.get("ok"):
             return True
-    payload = {"chat_id": chat, "text": text}
-    if kb:
-        payload["reply_markup"] = kb
-    tg_api("sendMessage", payload)
+        payload = {"chat_id": chat, "photo": src,
+                   "caption": _plain_of(text)[:1024]}
+        if kb:
+            payload["reply_markup"] = kb
+        r = tg_api("sendPhoto", payload)
+        if r and r.get("ok"):
+            return True
+    tg_pretty(chat, text, kb)
     return False
 
 
@@ -1119,12 +1215,24 @@ def handle_update(upd):
                 tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
                        "text": "জয়েন হয়েছে!"})
                 kb = {"inline_keyboard": [
-                    [{"text": "অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
-                    [{"text": "SMS App নিন", "callback_data": "send_app"}],
-                    [{"text": "রেফার লিংক", "callback_data": "my_refer"}],
+                    [{"text": "অ্যাপ খুলুন", "style": "success",
+                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["⚡"]),
+                      "web_app": {"url": PUBLIC_URL + "/"}}],
+                    [{"text": "SMS App নিন", "style": "primary",
+                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["💰"]),
+                      "callback_data": "send_app"},
+                     {"text": "রেফার লিংক", "style": "primary",
+                      "icon_custom_emoji_id": int(PREMIUM_EMOJI["🎁"]),
+                      "callback_data": "my_refer"}],
                 ]} if PUBLIC_URL else None
                 send_welcome(chat, c,
-                             f"ধন্যবাদ!\n{site}-তে স্বাগতম।\n\nঅ্যাপ খুলে শুরু করুন — বটে ঢুকলেই আপনার অ্যাকাউন্ট তৈরি, ফ্রি প্ল্যান চালু।",
+                             f"{pe('🎉')} <b>ধন্যবাদ! {hesc(site)}-তে স্বাগতম</b>\n"
+                             f"{DIVIDER}\n"
+                             f"{pe('✅')} চ্যানেলে জয়েন সম্পন্ন হয়েছে।\n"
+                             f"{pe('👉')} অ্যাপ খুলে শুরু করুন — অ্যাকাউন্ট "
+                             "নিজে তৈরি, ফ্রি প্ল্যান চালু।\n"
+                             f"{DIVIDER}\n"
+                             f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস",
                              kb)
             return
         if chat and cb.get("data") in ("my_refer", "send_app"):
@@ -1148,16 +1256,19 @@ def handle_update(upd):
             finally:
                 c.close()
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
-            tg_api("sendMessage", {"chat_id": chat, "text":
-                   "আপনার রেফার লিংক\n\n" + (link or "লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
-                   + f"\n\nবন্ধু এই লিংকে এসে প্ল্যান কিনলে আপনি {pct}% বোনাস পাবেন।"})
+            tg_pretty(chat,
+                      f"{pe('🎁')} <b>আপনার রেফার লিংক</b>\n{DIVIDER}\n"
+                      + (f"{pe('🔗')} <code>{hesc(link)}</code>" if link
+                         else f"{pe('⚠')} লিংক তৈরি হয়নি, অ্যাপের হোমে দেখুন")
+                      + f"\n{DIVIDER}\n{pe('💰')} বন্ধু এই লিংকে এসে "
+                        f"প্ল্যান কিনলে আপনি <b>{hesc(pct)}%</b> বোনাস পাবেন।")
             return
         if cb.get("data") == "send_app" and chat:
             tg_api("answerCallbackQuery", {"callback_query_id": cb.get("id"),
                                            "text": "App পাঠানো হচ্ছে…"})
             if not send_app_to_chat(chat):
-                tg_api("sendMessage", {"chat_id": chat,
-                                       "text": "App পাঠানো যায়নি, পরে আবার চেষ্টা করুন।"})
+                tg_pretty(chat, f"{pe('❌')} <b>App পাঠানো যায়নি</b>\n"
+                                f"{pe('⏳')} কিছুক্ষণ পর আবার চেষ্টা করুন।")
         return
     msg = upd.get("message") or {}
     chat = (msg.get("chat") or {}).get("id")
@@ -1178,39 +1289,63 @@ def handle_update(upd):
                 send_join_gate(chat, c, st)
                 return
             kb = {"inline_keyboard": [
-                [{"text": "অ্যাপ খুলুন", "web_app": {"url": PUBLIC_URL + "/"}}],
-                [{"text": "SMS App নিন", "callback_data": "send_app"}],
-                [{"text": "রেফার লিংক", "callback_data": "my_refer"}],
+                [{"text": "অ্যাপ খুলুন", "style": "success",
+                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["⚡"]),
+                  "web_app": {"url": PUBLIC_URL + "/"}}],
+                [{"text": "SMS App নিন", "style": "primary",
+                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["💰"]),
+                  "callback_data": "send_app"},
+                 {"text": "রেফার লিংক", "style": "primary",
+                  "icon_custom_emoji_id": int(PREMIUM_EMOJI["🎁"]),
+                  "callback_data": "my_refer"}],
             ]} if PUBLIC_URL else None
             send_welcome(chat, c,
-                         f"{site}\n\n{welcome}\n\n"
-                         "মেম্বার কিভাবে শুরু করবেন:\n"
-                         "১) অ্যাপ খুলুন — অ্যাকাউন্ট নিজে তৈরি, ফ্রি প্ল্যান চালু\n"
-                         "২) SMS App নিন বাটনে App নামিয়ে install করুন\n"
-                         "৩) প্রোফাইল পেজ থেকে Secret Key App-এ বসান\n"
-                         "৪) App-এ বিকাশ/নগদ/রকেট নম্বর যোগ করুন\n"
-                         "৫) অটো ডিপোজিট লিংক বানিয়ে কাস্টমারকে দিন", kb)
+                         f"{pe('⚡')} <b>{hesc(site)}</b> · অটো পেমেন্ট সার্ভিস\n"
+                         f"{DIVIDER}\n"
+                         f"{pe('🎉')} <b>{hesc(welcome)}</b>\n"
+                         f"{pe('💰')} বিকাশ / নগদ / রকেট / Binance — "
+                         "কাস্টমার টাকা পাঠালেই অটো যাচাই।\n"
+                         f"{DIVIDER}\n"
+                         f"{pe('📌')} <b>কিভাবে শুরু করবেন</b>\n"
+                         f"{pe('👉')} <b>১)</b> অ্যাপ খুলুন — অ্যাকাউন্ট নিজে "
+                         "তৈরি, ফ্রি প্ল্যান চালু\n"
+                         f"{pe('👉')} <b>২)</b> SMS App নামিয়ে install করুন\n"
+                         f"{pe('👉')} <b>৩)</b> প্রোফাইল থেকে Secret Key "
+                         "App-এ বসান\n"
+                         f"{pe('👉')} <b>৪)</b> App-এ নিজের নম্বর যোগ করুন\n"
+                         f"{pe('👉')} <b>৫)</b> অটো ডিপোজিট লিংক বানিয়ে "
+                         "কাস্টমারকে দিন\n"
+                         f"{DIVIDER}\n"
+                         f"{pe('💎')} ঝামেলা ছাড়াই অটো ডিপোজিট!", kb)
         elif cmd == "/admin":
             if is_admin(frm.get("id")):
                 kb = {"inline_keyboard": [[
-                    {"text": "এডমিন প্যানেল খুলুন",
+                    {"text": "এডমিন প্যানেল খুলুন", "style": "success",
+                     "icon_custom_emoji_id": int(PREMIUM_EMOJI["👑"]),
                      "web_app": {"url": PUBLIC_URL + "/admin"}}]]} if PUBLIC_URL else None
-                tg_api("sendMessage", {"chat_id": chat, "text": "এডমিন প্যানেল\n\nসব কন্ট্রোল এক জায়গায় — ইউজার, প্ল্যান, ডিপোজিট, সেটিংস।",
-                                       **({"reply_markup": kb} if kb else {})})
+                tg_pretty(chat,
+                          f"{pe('👑')} <b>QuickPay এডমিন প্যানেল</b>\n"
+                          f"{DIVIDER}\n"
+                          f"{pe('⚙')} সব কন্ট্রোল এক জায়গায় — ইউজার, "
+                          "প্ল্যান, ডিপোজিট, পেমেন্ট, সেটিংস।\n"
+                          f"{pe('📊')} লাইভ চ্যানেল, Welcome Pic, Effect — "
+                          "সব এখান থেকে বদলানো যাবে।", kb)
             else:
-                tg_api("sendMessage", {"chat_id": chat,
-                                       "text": "এই কমান্ড শুধু এডমিনের জন্য।"})
+                tg_pretty(chat, f"{pe('🔒')} <b>এই কমান্ড শুধু এডমিনের জন্য।</b>")
         elif cmd in ("/app", "/balance") and \
                 (st := force_join_status(c, frm.get("id"), fresh=True))["required"]:
             send_join_gate(chat, c, st)
         elif cmd == "/app":
             if not send_app_to_chat(chat):
-                tg_api("sendMessage", {"chat_id": chat,
-                                       "text": "App পাঠানো যায়নি, পরে আবার চেষ্টা করুন।"})
+                tg_pretty(chat, f"{pe('❌')} <b>App পাঠানো যায়নি</b>\n"
+                                f"{pe('⏳')} কিছুক্ষণ পর আবার চেষ্টা করুন।")
         elif cmd == "/balance":
             u = get_or_create_user(c, frm)
             bal = money(u["balance"]) if u else 0
-            tg_api("sendMessage", {"chat_id": chat, "text": f"আপনার ব্যালেন্স\n\n৳{bal:.2f}"})
+            tg_pretty(chat,
+                      f"{pe('💰')} <b>আপনার ব্যালেন্স</b>\n{DIVIDER}\n"
+                      f"{pe('💵')} <code>৳{bal:.2f}</code>\n{DIVIDER}\n"
+                      f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস")
     finally:
         c.close()
 
@@ -1856,8 +1991,14 @@ class Handler(BaseHTTPRequestHandler):
             auto = approve_deposit(c, dep) if method == "binance" \
                 else try_auto_approve(c, dep)
             c.commit()
-            live_notify(c, f"ডিপোজিট {'যোগ হয়েছে' if auto else 'এসেছে'}"
-                           f"\n{user_label(u)}\n৳{amount:.2f} · {METHOD_BN[method]}", "deposit")
+            live_notify(c, live_card(
+                "💰", "ডিপোজিট যোগ হয়েছে" if auto else "নতুন ডিপোজিট এসেছে",
+                [("🙂", "মেম্বার", user_label(u)),
+                 ("💵", "পরিমাণ", f"৳{amount:.2f}"),
+                 ("📌", "মাধ্যম", METHOD_BN[method]),
+                 ("✅" if auto else "⏳", "অবস্থা",
+                  "অটো যাচাই হয়ে ব্যালেন্সে যোগ হয়েছে" if auto
+                  else "যাচাইয়ের অপেক্ষায়")]), "deposit")
             self.send_json({"ok": True, "auto_approved": auto,
                             "msg": "ডিপোজিট যোগ হয়েছে!" if auto else
                                    ("ডিপোজিট পাঠানো হয়েছে, অটো যাচাই হলেই ব্যালেন্স যোগ হবে।"
@@ -1922,11 +2063,19 @@ class Handler(BaseHTTPRequestHandler):
                     bonus = 0
             c.commit()
             if bonus:
-                tg_api("sendMessage", {"chat_id": referrer, "text":
-                       f"রেফার বোনাস ৳{bonus:.2f} আপনার ব্যালেন্সে যোগ হয়েছে!"})
-            live_notify(c, f"প্ল্যান কেনা হয়েছে\n{user_label(fresh)}"
-                           f"\n{plan['name']} · ৳{price:.2f}"
-                           + (f" · {days} দিন" if days else " · আজীবন"), "plan")
+                tg_pretty(referrer,
+                          f"{pe('🎁')} <b>রেফার বোনাস পেয়েছেন!</b>\n"
+                          f"{DIVIDER}\n"
+                          f"{pe('💰')} <b>বোনাস:</b> <code>৳{bonus:.2f}</code>\n"
+                          f"{pe('✅')} টাকাটা আপনার ব্যালেন্সে যোগ হয়েছে।\n"
+                          f"{DIVIDER}\n"
+                          f"{pe('⚡')} <b>QuickPay</b> · অটো পেমেন্ট সার্ভিস")
+            live_notify(c, live_card("👑", "প্ল্যান কেনা হয়েছে", [
+                ("🙂", "মেম্বার", user_label(fresh)),
+                ("💎", "প্ল্যান", plan['name']),
+                ("💵", "দাম", f"৳{price:.2f}"),
+                ("📌", "মেয়াদ", f"{days} দিন" if days else "আজীবন"),
+            ]), "plan")
             self.send_json({"ok": True, "msg": f"{plan['name']} প্ল্যান চালু হয়েছে!"})
         finally:
             c.close()
@@ -2256,8 +2405,11 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             if done or fresh["status"] == "paid":
                 queue_payment_callback(pay["id"])
-                live_notify(c, f"Binance পেমেন্ট অটো যাচাই হয়েছে\n"
-                               f"{user_label(owner)}\n৳{money(pay['amount']):.2f}", "payment")
+                live_notify(c, live_card("⚡", "Binance পেমেন্ট অটো যাচাই হয়েছে", [
+                    ("🙂", "মেম্বার", user_label(owner)),
+                    ("💵", "পরিমাণ", f"৳{money(pay['amount']):.2f}"),
+                    ("✅", "অবস্থা", "PAID · অটো যাচাই সম্পন্ন"),
+                ]), "payment")
                 return "paid", "Binance পেমেন্ট যাচাই হয়েছে"
         c.execute("BEGIN IMMEDIATE")
         cur = c.execute(
@@ -2335,8 +2487,11 @@ class Handler(BaseHTTPRequestHandler):
                         count_txn(c, u["tg_id"])
                     c.commit()
                     queue_payment_callback(pid)
-                    live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(u)}"
-                                   f"\n৳{money(pay['amount']):.2f}", "payment")
+                    live_notify(c, live_card("✅", "পেমেন্ট যাচাই হয়েছে", [
+                        ("🙂", "মেম্বার", user_label(u)),
+                        ("💵", "পরিমাণ", f"৳{money(pay['amount']):.2f}"),
+                        ("⚡", "অবস্থা", "PAID · অটো যাচাই সম্পন্ন"),
+                    ]), "payment")
                     return self.send_json({"ok": True, "status": "paid",
                                            "amount": money(pay["amount"]), "trx_id": trx,
                                            "metadata": meta})
@@ -2451,8 +2606,11 @@ class Handler(BaseHTTPRequestHandler):
                     count_txn(c, pay["tg_id"])
                 c.commit()
                 queue_payment_callback(pid)
-                live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner)}"
-                               f"\n৳{money(pay['amount']):.2f}", "payment")
+                live_notify(c, live_card("✅", "পেমেন্ট যাচাই হয়েছে", [
+                    ("🙂", "মেম্বার", user_label(owner)),
+                    ("💵", "পরিমাণ", f"৳{money(pay['amount']):.2f}"),
+                    ("⚡", "অবস্থা", "PAID · অটো যাচাই সম্পন্ন"),
+                ]), "payment")
                 return self.send_json({"ok": True, "status": "paid",
                                        "amount": money(pay["amount"]), "trx_id": trx})
             c.rollback()
@@ -2599,10 +2757,16 @@ class Handler(BaseHTTPRequestHandler):
             if matched_pid:
                 queue_payment_callback(matched_pid)
             if "payment" in matched:
-                live_notify(c, f"পেমেন্ট যাচাই হয়েছে\n{user_label(owner_row)}"
-                               f"\n৳{amount:.2f}", "payment")
+                live_notify(c, live_card("✅", "পেমেন্ট যাচাই হয়েছে", [
+                    ("🙂", "মেম্বার", user_label(owner_row)),
+                    ("💵", "পরিমাণ", f"৳{amount:.2f}"),
+                    ("⚡", "অবস্থা", "PAID · SMS অটো যাচাই সম্পন্ন"),
+                ]), "payment")
             if "deposit" in matched and dep:
-                live_notify(c, f"ডিপোজিট যোগ হয়েছে\n৳{amount:.2f}", "deposit")
+                live_notify(c, live_card("💰", "ডিপোজিট যোগ হয়েছে", [
+                    ("💵", "পরিমাণ", f"৳{amount:.2f}"),
+                    ("✅", "অবস্থা", "SMS অটো যাচাই হয়ে ব্যালেন্সে যোগ হয়েছে"),
+                ]), "deposit")
             verified = bool(matched)
             self.send_json({"ok": True, "verified": verified, "matched": matched,
                             "limit": limit_done,
@@ -2745,8 +2909,10 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("BEGIN IMMEDIATE")
             credit(c, tg_id, amount, "admin", "এডমিন ব্যালেন্স বদল")
             c.commit()
-            tg_api("sendMessage", {"chat_id": tg_id,
-                                   "text": f"এডমিন আপনার ব্যালেন্সে ৳{amount:.2f} বদল করেছেন।"})
+            tg_pretty(tg_id,
+                      f"{pe('🔔')} <b>ব্যালেন্স আপডেট</b>\n{DIVIDER}\n"
+                      f"{pe('💵')} <b>পরিমাণ:</b> <code>৳{amount:.2f}</code>\n"
+                      f"{pe('📌')} এডমিন আপনার ব্যালেন্স বদল করেছেন।")
             self.send_json({"ok": True, "msg": "ব্যালেন্স বদল হয়েছে"})
         finally:
             c.close()
@@ -2864,8 +3030,10 @@ class Handler(BaseHTTPRequestHandler):
                       "plan_used_key=? WHERE tg_id=?",
                       (slug, expires, f"{slug}:{expires}", tg_id))
             c.commit()
-            tg_api("sendMessage", {"chat_id": tg_id,
-                                   "text": f"এডমিন আপনাকে {plan['name']} প্ল্যান দিয়েছেন।"})
+            tg_pretty(tg_id,
+                      f"{pe('👑')} <b>প্ল্যান চালু হয়েছে!</b>\n{DIVIDER}\n"
+                      f"{pe('💎')} <b>প্ল্যান:</b> {hesc(plan['name'])}\n"
+                      f"{pe('✅')} এডমিন আপনাকে এই প্ল্যান দিয়েছেন।")
             self.send_json({"ok": True, "msg": f"{plan['name']} প্ল্যান দেওয়া হয়েছে"})
         finally:
             c.close()
@@ -3027,15 +3195,23 @@ class Handler(BaseHTTPRequestHandler):
             if body.get("action") == "approve":
                 ok = approve_deposit(c, dep)
                 msg = "অনুমোদন হয়েছে, ব্যালেন্স যোগ হয়েছে" if ok else "আগেই যোগ হয়েছে"
-                note = f"আপনার ৳{money(dep['amount']):.2f} ডিপোজিট অনুমোদন হয়েছে।"
+                note = (f"{pe('✅')} <b>ডিপোজিট অনুমোদন হয়েছে!</b>\n{DIVIDER}\n"
+                        f"{pe('💵')} <b>পরিমাণ:</b> <code>৳{money(dep['amount']):.2f}</code>\n"
+                        f"{pe('💰')} টাকাটা আপনার ব্যালেন্সে যোগ হয়েছে।")
             else:
                 c.execute("UPDATE deposits SET status='rejected' WHERE id=? AND status='pending'",
                           (dep["id"],))
-                msg, note = "বাতিল হয়েছে", f"আপনার ৳{money(dep['amount']):.2f} ডিপোজিট বাতিল হয়েছে।"
+                msg = "বাতিল হয়েছে"
+                note = (f"{pe('❌')} <b>ডিপোজিট বাতিল হয়েছে</b>\n{DIVIDER}\n"
+                        f"{pe('💵')} <b>পরিমাণ:</b> <code>৳{money(dep['amount']):.2f}</code>\n"
+                        f"{pe('📌')} সমস্যা হলে এডমিনের সঙ্গে যোগাযোগ করুন।")
             c.commit()
             if body.get("action") == "approve":
-                live_notify(c, f"ডিপোজিট অনুমোদন হয়েছে\n৳{money(dep['amount']):.2f}", "deposit")
-            tg_api("sendMessage", {"chat_id": dep["tg_id"], "text": note})
+                live_notify(c, live_card("✅", "ডিপোজিট অনুমোদন হয়েছে", [
+                    ("💵", "পরিমাণ", f"৳{money(dep['amount']):.2f}"),
+                    ("💰", "অবস্থা", "ব্যালেন্সে যোগ হয়েছে"),
+                ]), "deposit")
+            tg_pretty(dep["tg_id"], note)
             self.send_json({"ok": True, "msg": msg})
         finally:
             c.close()
@@ -3200,9 +3376,11 @@ class Handler(BaseHTTPRequestHandler):
             if not ch:
                 return self.send_json({"ok": False, "error":
                     "আগে লাইভ চ্যানেল বসিয়ে সেভ করুন"})
-            r = tg_api("sendMessage", {"chat_id": ch, "text":
-                       "QuickPay লাইভ চ্যানেল টেস্ট\n"
-                       "ডিপোজিট, প্ল্যান কেনা আর নতুন মেম্বারের খবর এখানে আসবে।"})
+            r = tg_pretty(ch, live_card("📢", "QuickPay লাইভ চ্যানেল টেস্ট", [
+                ("✅", "অবস্থা", "চ্যানেল ঠিকমতো যুক্ত আছে"),
+                ("🔔", "", "ডিপোজিট, প্ল্যান কেনা, পেমেন্ট যাচাই আর "
+                            "নতুন মেম্বারের খবর এখানে আসবে"),
+            ]))
             if r and r.get("ok"):
                 self.send_json({"ok": True, "msg": "টেস্ট মেসেজ চ্যানেলে গেছে"})
             else:
@@ -3311,7 +3489,8 @@ class Handler(BaseHTTPRequestHandler):
 
         def send_all():
             for tid in ids:
-                tg_api("sendMessage", {"chat_id": tid, "text": text})
+                tg_pretty(tid, f"{pe('📢')} <b>QuickPay ঘোষণা</b>\n"
+                               f"{DIVIDER}\n{pe_wrap_plain(text)}")
                 time.sleep(0.05)
         threading.Thread(target=send_all, daemon=True).start()
         self.send_json({"ok": True, "msg": f"{len(ids)} জনকে পাঠানো হচ্ছে"})
