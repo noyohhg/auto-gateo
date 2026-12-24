@@ -214,8 +214,11 @@ public class MainActivity extends Activity {
                     }
                 }, 300);
         // বাকি SMS + বাকি remove-এর খবর — দুটোই আবার পাঠানোর চেষ্টা
+        Watchdog.schedule(this);
         new Thread(() -> {
+            Sender.scanInbox(getApplicationContext());
             Sender.retryPending(getApplicationContext());
+            Sender.recheckUnverified(getApplicationContext());
             runOnUiThread(this::refreshAll);
         }).start();
     }
@@ -1161,7 +1164,23 @@ public class MainActivity extends Activity {
         page.addView(perm);
 
         page.addView(bigButton("সেভ করুন", v -> save()));
-        page.addView(smallButton("ব্যাটারি সাশ্রয় বন্ধ করুন", v -> askBattery()));
+        page.addView(sectionTitle("২৪ ঘণ্টা নজরদারি (SMS miss হবে না)"));
+        LinearLayout guard = cardBox(20);
+        guard.addView(text("ইন্টারনেট ২৪ ঘণ্টা ON রাখুন। App নিজে নজর রাখবে: "
+                + "SMS এলেই সঙ্গে সঙ্গে পাঠাবে, কোনো কারণে miss হলে প্রতি "
+                + "মিনিটে inbox খুঁজে পাঠাবে, server-এ না পৌঁছালে queue "
+                + "থেকে বার বার চেষ্টা করবে, ফোন চালু হলেই নিজে চালু হবে। "
+                + "শুধু নিচের ৩টা একবার করে দিন, না হলে ফোন App বন্ধ "
+                + "করে দিতে পারে:", 13, INK, false));
+        guard.addView(smallButton("১. ব্যাটারি সাশ্রয় বন্ধ করুন (Unrestricted)",
+                v -> askBattery()));
+        guard.addView(smallButton("২. Autostart ON করুন (Xiaomi/Redmi)",
+                v -> openAutostart()));
+        guard.addView(text("৩. Recent apps-এ QuickPay SMS lock করে রাখুন "
+                + "(নিচে টেনে lock চিহ্ন)। উপরে “QuickPay instant চালু” "
+                + "notification-টা থাকবে — ওটা থাকা মানেই নজরদারি চলছে, "
+                + "সরাবেন না।", 12.5f, MUTED, false));
+        page.addView(guard);
         page.addView(smallButton("সংযোগ পরীক্ষা করুন", v -> ping()));
         page.addView(smallButton("App আপডেট check করুন",
                 v -> UpdateChecker.check(this, true)));
@@ -1432,7 +1451,41 @@ public class MainActivity extends Activity {
 
     private boolean hasSmsPermission() {
         return checkSelfPermission(Manifest.permission.RECEIVE_SMS)
-                == PackageManager.PERMISSION_GRANTED;
+                        == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.READ_SMS)
+                        == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean batteryUnrestricted() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        return pm != null
+                && pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    /** Xiaomi/Redmi Autostart page সরাসরি খোলার চেষ্টা, না হলে App settings। */
+    private void openAutostart() {
+        String[][] tries = {
+            {"com.miui.securitycenter",
+             "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+            {"com.coloros.safecenter",
+             "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.vivo.permissionmanager",
+             "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.huawei.systemmanager",
+             "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+        };
+        for (String[] t : tries) {
+            try {
+                Intent i = new Intent();
+                i.setClassName(t[0], t[1]);
+                startActivity(i);
+                toast("QuickPay SMS খুঁজে Autostart ON করুন");
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        toast("Settings > Apps > QuickPay SMS > Autostart ON করুন");
+        openAppSettings();
     }
 
     private void askSmsPermission() {
@@ -1448,7 +1501,11 @@ public class MainActivity extends Activity {
             Sender.prefs(this).edit().putBoolean("perm_asked", true).apply();
             requestPermissions(new String[]{
                     Manifest.permission.RECEIVE_SMS,
-                    Manifest.permission.READ_SMS}, REQ_SMS);
+                    Manifest.permission.READ_SMS,
+                    Manifest.permission.RECEIVE_MMS,
+                    Manifest.permission.RECEIVE_WAP_PUSH,
+                    Manifest.permission.READ_PHONE_STATE,
+                    Manifest.permission.POST_NOTIFICATIONS}, REQ_SMS);
         } else {
             // আর dialog আসবে না (restricted settings / আগেই বন্ধ করা) —
             // ধাপ দেখিয়ে সরাসরি Settings-এ নিয়ে যাই
@@ -1586,6 +1643,11 @@ public class MainActivity extends Activity {
                 + "\n• আজকে ধরেছে " + bnNum((int) s[0]) + "টা · সফল "
                 + bnNum((int) s[1]) + "টা · ফেল " + bnNum((int) s[2])
                 + "টা · অপেক্ষায় " + bnNum((int) s[3]) + "টা"
+                + "\n• ব্যাটারি: " + (batteryUnrestricted()
+                        ? "Unrestricted — ফোন বন্ধ করবে না"
+                        : "সাশ্রয় চালু — প্রোফাইলে গিয়ে বন্ধ করুন")
+                + "\n• Inbox নজরদারি: " + (Sender.lastScanAt(this) > 0
+                        ? "চলছে (missed SMS খুঁজে পাঠায়)" : "শুরু হচ্ছে…")
                 + (pending > 0 ? "\n• পাঠানো বাকি: " + bnNum(pending) + "টা SMS" : ""));
 
         double[] a = Sender.allStats(this);

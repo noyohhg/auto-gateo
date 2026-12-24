@@ -83,14 +83,15 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 19
-APP_VERSION_NAME = "4.8"
+APP_VERSION_CODE = 20
+APP_VERSION_NAME = "4.9"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন update v4.8: নিচে এখন শুধু হোম আর মেনু বাটন "
-                      "থাকবে, বাকি সব বাটন মেনু চাপলেই সাইড মেনুতে পাবেন। "
-                      "আগের setup/নম্বর/history সব থেকে যাবে।")
+APP_UPDATE_MESSAGE = ("নতুন update v4.9: App এখন ২৪ ঘণ্টা ফোনে নজর রাখবে — "
+                      "SMS miss হলেও inbox থেকে খুঁজে পাঠাবে, ফোন চালু/"
+                      "update হলেই নিজে চালু হবে। আগের setup/নম্বর/"
+                      "history সব থেকে যাবে।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে
 # remove করলে ওই TrxID দিয়ে আর কেউ verify করতে পারবে না।
@@ -1947,6 +1948,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/sms": self.api_sms,
             "/api/sms/remove": self.api_sms_remove,
             "/api/sms/ping": self.api_sms_ping,
+            "/api/sms/status": self.api_sms_status,
             "/api/sms/numbers": self.api_sms_numbers,
             "/api/admin/dashboard": self.admin_dashboard,
             "/api/admin/users": self.admin_users,
@@ -2969,6 +2971,42 @@ class Handler(BaseHTTPRequestHandler):
                                     SMS_EXPIRED_MSG if blocked == "expired" else
                                     LIMIT_MSG if limit_done else
                                     "Server-এ জমা হয়েছে, এখনো কোনো deposit-এর সঙ্গে মেলেনি")})
+        finally:
+            c.close()
+
+    def api_sms_status(self, body):
+        """SMS App পরে আবার যাচাই করে: SMS আগে গেছে, customer পরে
+        TrxID দিয়ে verify করেছে — তখন app-এও "Verify হয়েছে" হবে।
+        Body: {"trx_ids": [...]} Header: X-SMS-Secret।"""
+        c = db()
+        try:
+            secret = self.headers.get("X-SMS-Secret", "")
+            owner = self.sms_owner(c, secret)
+            if owner is None:
+                return self.send_json({"ok": False, "error": "Invalid secret"}, 401)
+            out = {}
+            for raw in (body.get("trx_ids") or [])[:50]:
+                trx = clean_trx(raw)
+                if len(trx) < 6:
+                    continue
+                row = c.execute(
+                    "SELECT used, removed FROM sms_trx WHERE trx_id=? AND tg_id=?",
+                    (trx, owner)).fetchone()
+                verified = bool(row and int(row["used"] or 0)
+                                and not int(row["removed"] or 0))
+                if not verified:
+                    pay = c.execute(
+                        "SELECT 1 FROM payments WHERE trx_id=? AND status='paid'"
+                        + (" AND tg_id=?" if owner else ""),
+                        (trx, owner) if owner else (trx,)).fetchone()
+                    dep = c.execute(
+                        "SELECT 1 FROM deposits WHERE trx_id=? AND status='approved'"
+                        + (" AND tg_id=?" if owner else ""),
+                        (trx, owner) if owner else (trx,)).fetchone()
+                    verified = bool(pay or dep)
+                out[trx] = {"verified": verified,
+                            "removed": bool(row and int(row["removed"] or 0))}
+            self.send_json({"ok": True, "status": out})
         finally:
             c.close()
 

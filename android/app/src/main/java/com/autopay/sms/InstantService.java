@@ -75,7 +75,9 @@ public class InstantService extends Service {
         if (!running) {
             running = true;
             watchNetwork();
+            Watchdog.schedule(this);
             handler.post(retryLoop);
+            handler.postDelayed(scanLoop, 3000);
             handler.postDelayed(warmLoop, 5000);
             handler.postDelayed(updateLoop, 20000);
         }
@@ -97,6 +99,16 @@ public class InstantService extends Service {
             netCallback = null;
         }
         super.onDestroy();
+    }
+
+    /** Recent apps থেকে swipe করে সরালেও নিজে আবার চালু হবে। */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        if (Sender.isEnabled(this)) {
+            Watchdog.scheduleRestart(this, 5000);
+            startIfEnabled(this);
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override
@@ -140,6 +152,20 @@ public class InstantService extends Service {
         }
     };
 
+    /** প্রতি ১ মিনিটে inbox scan — receiver miss করলেও SMS ধরা পড়বে। */
+    private final Runnable scanLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            new Thread(() -> {
+                Sender.scanInbox(getApplicationContext());
+                Sender.retryPending(getApplicationContext());
+                Sender.recheckUnverified(getApplicationContext());
+            }).start();
+            handler.postDelayed(this, 60000);
+        }
+    };
+
     /** নতুন App version বের হলেই notification — App বন্ধ থাকলেও। */
     private final Runnable updateLoop = new Runnable() {
         @Override
@@ -178,7 +204,10 @@ public class InstantService extends Service {
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
         return b.setContentTitle("QuickPay instant চালু")
-                .setContentText("SMS এলেই সঙ্গে সঙ্গে verify হবে — এটা বন্ধ করবেন না")
+                .setContentText(Sender.pendingCount(this) > 0
+                        ? "পাঠানো বাকি " + Sender.pendingCount(this)
+                                + "টা SMS — ইন্টারনেট এলেই যাবে, বন্ধ করবেন না"
+                        : "২৪ ঘণ্টা নজর রাখছে — SMS এলেই verify হবে, বন্ধ করবেন না")
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentIntent(pi)
                 .setOngoing(true)

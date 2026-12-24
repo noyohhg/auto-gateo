@@ -2,7 +2,12 @@ package com.autopay.sms;
 
 import android.content.Context;
 import android.content.Intent;
+import android.Manifest;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
 import android.os.PowerManager;
 
 import org.json.JSONArray;
@@ -305,18 +310,93 @@ public final class Sender {
     // ------------------------------------------------------------ পাঠানো
     /** SMS এলে ডাকা হয় (background thread-এ)। পাঠাতে না পারলে queue-তে থাকে। */
     public static void handleSms(Context ctx, SmsParser.Result r, String sender, String raw) {
-        handle(ctx, r, sender, raw, false);
+        handle(ctx, r, sender, raw, false, 0);
+    }
+
+    /** একই TrxID আগে ধরা/queue/remove হয়ে থাকলে true — duplicate যাবে না। */
+    public static boolean knownTrx(Context ctx, String trx) {
+        synchronized (LOCK) {
+            for (String key : new String[]{"history", "pending", "removals"}) {
+                JSONArray a = readList(ctx, key);
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject o = a.optJSONObject(i);
+                    if (o != null && trx != null
+                            && trx.equalsIgnoreCase(o.optString("trx"))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Missed SMS ধরার inbox scan: receiver কোনো কারণে না জাগলেও
+     * (ফোন বন্ধ ছিল, App kill, permission পরে দেওয়া) inbox থেকে
+     * টাকা-আসা SMS খুঁজে পাঠায়। Watermark থাকে, তাই পুরনো SMS
+     * বার বার আসে না; প্রথমবার শেষ ১০ মিনিট, এরপর শেষ scan থেকে
+     * (সর্বোচ্চ ২৪ ঘণ্টা পিছনে)। SMS-এর আসল সময়ই server-এ যায়,
+     * তাই ৫ মিনিট expiry-র নিয়ম বদলায় না।
+     * ফেরত: নতুন ধরা SMS-এর সংখ্যা। Background thread-এ ডাকুন।
+     */
+    public static int scanInbox(Context ctx) {
+        if (!isEnabled(ctx)) return 0;
+        if (Build.VERSION.SDK_INT >= 23
+                && ctx.checkSelfPermission(Manifest.permission.READ_SMS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            return 0;
+        }
+        long now = System.currentTimeMillis();
+        long wm = prefs(ctx).getLong("inbox_scan_wm", 0);
+        long from = wm == 0 ? now - 10 * 60 * 1000L
+                : Math.max(wm - 2 * 60 * 1000L, now - 24 * 3600 * 1000L);
+        int found = 0;
+        Cursor c = null;
+        try {
+            c = ctx.getContentResolver().query(
+                    Uri.parse("content://sms/inbox"),
+                    new String[]{"address", "body", "date"},
+                    "date > ?", new String[]{String.valueOf(from)},
+                    "date ASC");
+            if (c == null) return 0;
+            while (c.moveToNext()) {
+                String addr = c.getString(0);
+                String body = c.getString(1);
+                long date = c.getLong(2);
+                if (body == null) continue;
+                SmsParser.Result r = SmsParser.parse(addr, body);
+                if (r == null || knownTrx(ctx, r.trxId)) continue;
+                long t = date > 0 && date <= now ? date : now;
+                handle(ctx, r, addr == null ? "" : addr, body, false, t);
+                found++;
+            }
+            prefs(ctx).edit().putLong("inbox_scan_wm", now)
+                    .putLong("inbox_scan_at", now).apply();
+        } catch (Exception ignored) {
+            // inbox পড়া না গেলে পরের scan-এ আবার চেষ্টা হবে
+        } finally {
+            if (c != null) c.close();
+        }
+        return found;
+    }
+
+    /** শেষ inbox scan-এর সময় (0 = এখনো হয়নি)। */
+    public static long lastScanAt(Context ctx) {
+        return prefs(ctx).getLong("inbox_scan_at", 0);
     }
 
     /** Manually যোগ করা message (background thread-এ ডাকুন)। ফলাফলের লেখা ফেরত দেয়। */
     public static String addManual(Context ctx, SmsParser.Result r, String raw) {
-        return handle(ctx, r, "manual", raw, true);
+        return handle(ctx, r, "manual", raw, true, 0);
     }
 
     private static String handle(Context ctx, SmsParser.Result r, String sender,
-                                 String raw, boolean manual) {
+                                 String raw, boolean manual, long timeOverride) {
+        if (!manual && knownTrx(ctx, r.trxId)) {
+            return statusBn("unverified");   // আগেই ধরা হয়েছে, duplicate নয়
+        }
         JSONObject item = new JSONObject();
-        long time = System.currentTimeMillis();
+        long time = timeOverride > 0 ? timeOverride : System.currentTimeMillis();
         try {
             item.put("trx", r.trxId);
             item.put("amount", r.amount);
@@ -500,6 +580,60 @@ public final class Sender {
         }
         if (sent > 0) notifyUpdated(ctx);
         return sent;
+    }
+
+    /**
+     * "মেলানো হয়নি" থাকা SMS আবার server-এ যাচাই: customer পরে
+     * TrxID দিয়ে verify করলে app-এও "Verify হয়েছে" হয়ে যাবে।
+     * Background thread-এ ডাকুন। ফেরত: নতুন verify হওয়ার সংখ্যা।
+     */
+    public static int recheckUnverified(Context ctx) {
+        if (!isConfigured(ctx)) return 0;
+        JSONArray ids = new JSONArray();
+        long cutoff = System.currentTimeMillis() - 24 * 3600 * 1000L;
+        synchronized (LOCK) {
+            JSONArray h = readList(ctx, "history");
+            for (int i = 0; i < h.length() && ids.length() < 50; i++) {
+                JSONObject o = h.optJSONObject(i);
+                if (o == null || o.optLong("time") < cutoff) continue;
+                String s = o.optString("state", "");
+                if ("unverified".equals(s) || "expired".equals(s)
+                        || s.isEmpty()) {
+                    ids.put(o.optString("trx"));
+                }
+            }
+        }
+        if (ids.length() == 0) return 0;
+        JSONObject body = new JSONObject();
+        try {
+            body.put("trx_ids", ids);
+        } catch (JSONException ignored) {
+        }
+        JSONObject resp = post(ctx, "/api/sms/status", body);
+        if (resp == null || !resp.optBoolean("ok")) return 0;
+        JSONObject status = resp.optJSONObject("status");
+        if (status == null) return 0;
+        int changed = 0;
+        synchronized (LOCK) {
+            JSONArray h = readList(ctx, "history");
+            for (int i = 0; i < h.length(); i++) {
+                JSONObject o = h.optJSONObject(i);
+                if (o == null) continue;
+                JSONObject st = status.optJSONObject(
+                        o.optString("trx").toUpperCase(java.util.Locale.ROOT));
+                if (st != null && st.optBoolean("verified")
+                        && !"verified".equals(o.optString("state"))) {
+                    try {
+                        o.put("state", "verified");
+                        o.put("status", statusBn("verified"));
+                    } catch (JSONException ignored) {
+                    }
+                    changed++;
+                }
+            }
+            if (changed > 0) writeList(ctx, "history", h);
+        }
+        return changed;
     }
 
     /** সংযোগ গরম রাখা (InstantService প্রতি ৩ মিনিটে ডাকে) — আসল SMS

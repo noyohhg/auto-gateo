@@ -4,27 +4,33 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** ফোন চালু হলে queue-তে থাকা SMS আবার পাঠানোর চেষ্টা করে। */
+/**
+ * ফোন চালু / App update / unlock হলেই instant service আবার চালু,
+ * inbox scan করে বন্ধ থাকা অবস্থায় আসা SMS ধরে, queue পাঠায়।
+ */
 public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+        String a = intent.getAction();
+        if (!Intent.ACTION_BOOT_COMPLETED.equals(a)
+                && !"android.intent.action.QUICKBOOT_POWERON".equals(a)
+                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
+                && !Intent.ACTION_USER_UNLOCKED.equals(a)) {
             return;
         }
         if (!Sender.isEnabled(context)) {
             return;
         }
-        // ফোন চালু হলেই instant service আবার চলবে
         InstantService.startIfEnabled(context);
-        if (Sender.pendingCount(context) == 0) {
-            return;
-        }
+        Watchdog.schedule(context);
         final PendingResult pending = goAsync();
         final Context app = context.getApplicationContext();
         new Thread(() -> {
             try {
+                Sender.scanInbox(app);
                 Sender.retryPending(app);
+                Sender.recheckUnverified(app);
             } finally {
                 pending.finish();
             }
