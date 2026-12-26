@@ -40,6 +40,13 @@ public final class Sender {
     private static final String PREF = "autopay_sms";
     public static final String[] METHODS = {"bkash", "nagad", "rocket",
             "upay", "cellfin", "tap", "surecash", "mcash", "okwallet"};
+    /** সব মাধ্যম — Binanceসহ। হোম card, মেসেজ যোগ, সব list-এ এটাই।
+     *  Binance-এর SMS নেই, তাই নম্বরের বদলে UID/Pay ID/BEP20 ইত্যাদি। */
+    public static final String[] ALL_METHODS = {"bkash", "nagad", "rocket",
+            "upay", "cellfin", "tap", "surecash", "mcash", "okwallet",
+            "binance"};
+    public static final String[] BINANCE_KEYS = {"uid", "pay_id", "bep20",
+            "trc20", "erc20", "polygon", "arbitrum", "solana", "rate"};
     /** History বদলালেই এই broadcast যায় — খোলা হোম সঙ্গে সঙ্গে update হয়। */
     public static final String ACTION_UPDATED = "com.autopay.sms.UPDATED";
     private static final Object LOCK = new Object();
@@ -117,6 +124,21 @@ public final class Sender {
         e.apply();
     }
 
+    /** Binance UID/Pay ID/BEP20 ইত্যাদি — App-এ সেভ, server-এ sync হয়। */
+    public static JSONObject binanceFields(Context ctx) {
+        JSONObject out = new JSONObject();
+        try {
+            JSONObject saved = new JSONObject(
+                    prefs(ctx).getString("binance_json", "{}"));
+            for (String k : BINANCE_KEYS) out.put(k, saved.optString(k, ""));
+        } catch (JSONException ignored) { }
+        return out;
+    }
+
+    public static void saveBinanceFields(Context ctx, JSONObject fields) {
+        prefs(ctx).edit().putString("binance_json", fields.toString()).apply();
+    }
+
     public static String phoneFor(Context ctx, String method) {
         JSONArray arr = numbers(ctx).optJSONArray(method);
         return arr != null && arr.length() > 0 ? arr.optString(0) : "";
@@ -128,7 +150,10 @@ public final class Sender {
         if (!isConfigured(ctx)) {
             return "নম্বর ফোনে সেভ হয়েছে — Server URL + Secret Key বসালে server-এও যাবে";
         }
-        JSONObject resp = post(ctx, "/api/sms/numbers", numbers(ctx));
+        JSONObject payload = numbers(ctx);
+        try { payload.put("binance", binanceFields(ctx)); }
+        catch (JSONException ignored) { }
+        JSONObject resp = post(ctx, "/api/sms/numbers", payload);
         if (resp == null) {
             return "নম্বর ফোনে সেভ হয়েছে, server-এ পাঠানো যায়নি — ইন্টারনেট দেখে আবার সেভ করুন";
         }

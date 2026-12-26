@@ -963,7 +963,12 @@ function renderSettings(){
       </div>
       ${inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number")}
       <h3 class="sec">${ic('diamond')} Binance ($) — UID / Pay ID / BEP20 ইত্যাদি</h3>
-      <div class="mut">Binance সবসময় ডিপোজিট/পেমেন্ট list-এ থাকবে। নিচে UID, Pay ID, BEP20/TRC20/ERC20 wallet address বসান — মেম্বার copy করে USDT পাঠাবে।</div>
+      <div class="mut" style="line-height:1.75"><b>Binance নিয়ম:</b><br>
+      • Binance সবসময় ডিপোজিট/পেমেন্ট/App list-এ থাকবে (বন্ধ না করলে)।<br>
+      • নিচে <b>UID, Pay ID, BEP20, TRC20, ERC20, Polygon, Arbitrum, Solana</b> address বসান — মেম্বার copy করে USDT পাঠাবে। SMS App-এর প্রোফাইল আর আলাদা <b>QuickPay Binance</b> app থেকেও বসানো যাবে।<br>
+      • হিসাব: টাকা ÷ USDT rate = USDT। ডিপোজিট ফি ON থাকলে ফিসহ পাঠাতে হবে (১০০ নিতে ১% ফিতে ১০১ টাকার USDT)।<br>
+      • কাস্টমার Order ID/TxID দেবে — API Key থাকলে অটো যাচাই, না থাকলে প্রমাণ approve করলে একবারই credit, একই Order ID দুইবার চলবে না।<br>
+      • ভুল network-এ পাঠালে টাকা হারাতে পারে — ঠিক network (BEP20/TRC20) বেছে নিতে বলুন।</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
       <div>${inp("binance_uid","Binance UID")}</div>
       <div>${inp("binance_number","Binance Pay ID")}</div>

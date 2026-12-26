@@ -104,6 +104,7 @@ public final class SmsParser {
         if ("surecash".equals(method)) return "শিওরক্যাশ";
         if ("mcash".equals(method)) return "এমক্যাশ";
         if ("okwallet".equals(method)) return "ওকে ওয়ালেট";
+        if ("binance".equals(method)) return "Binance ($)";
         return method;
     }
 }

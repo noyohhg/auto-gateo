@@ -97,17 +97,16 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 25
-APP_VERSION_NAME = "5.4"
+APP_VERSION_CODE = 26
+APP_VERSION_NAME = "5.5"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
-APP_MIN_VERSION_CODE = 25  # force update: popup miss ঠিক করা হয়েছে
-APP_UPDATE_MESSAGE = ("নতুন update v5.4: update popup ঠিক করা হয়েছে — "
-                      "সব মাধ্যম (বিকাশ/নগদ/রকেট/উপায়/সেলফিন/ট্যাপ/"
-                      "শিওরক্যাশ/এমক্যাশ/ওকে ওয়ালেট) ধরা পড়বে, inbox "
-                      "scan আরও ঘন, verify-এর সময় ৩০ মিনিট। আগের "
-                      "setup/নম্বর/history সব থেকে যাবে। Update না "
-                      "করলে App চলবে না।")
+APP_MIN_VERSION_CODE = 26  # force update: popup miss ঠিক করা হয়েছে
+APP_UPDATE_MESSAGE = ("নতুন update v5.5: Binance এখন App-এর সব list-এ "
+                      "(হোম, মেসেজ যোগ, প্রোফাইল) — UID/Pay ID/BEP20 "
+                      "বসানো যাবে, আলাদা QuickPay Binance app icon-ও "
+                      "আসবে, নিয়ম লেখা আছে। আগের setup/নম্বর/history "
+                      "সব থেকে যাবে। Update না করলে App চলবে না।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৩০ মিনিট (আগে ৫ মিনিট ছিল —
 # কাস্টমার দেরি করলে / queue দেরিতে পৌঁছালে SMS miss হয়ে যেত)।
@@ -3061,6 +3060,38 @@ class Handler(BaseHTTPRequestHandler):
                      numbers["nagad"][0] if numbers["nagad"] else "",
                      numbers["rocket"][0] if numbers["rocket"] else "",
                      json.dumps(numbers, ensure_ascii=False), owner))
+            # Binance UID/Pay ID/BEP20 ইত্যাদি App থেকে sync
+            _bin = body.get("binance") if isinstance(body.get("binance"), dict) else None
+            if _bin is not None:
+                _vals = {}
+                for _k, _label in BINANCE_FIELDS:
+                    _vals[_k] = str(_bin.get(_k, "") or "").strip()[:120]
+                _rate = str(_bin.get("rate", "") or "").strip()[:20]
+                if owner == "":
+                    for _k, _v in _vals.items():
+                        _sk = "binance_number" if _k == "pay_id" else "binance_" + _k
+                        c.execute("INSERT INTO settings(k,v) VALUES(?,?) "
+                                  "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+                                  (_sk, _v))
+                    if _rate:
+                        c.execute("INSERT INTO settings(k,v) VALUES('binance_rate',?) "
+                                  "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+                                  (_rate,))
+                else:
+                    c.execute(
+                        "UPDATE users SET binance_uid=?, binance_pay_id=?, "
+                        "binance_bep20=?, binance_trc20=?, binance_erc20=?, "
+                        "binance_polygon=?, binance_arbitrum=?, "
+                        "binance_solana=? WHERE tg_id=?",
+                        (_vals["uid"], _vals["pay_id"], _vals["bep20"],
+                         _vals["trc20"], _vals["erc20"], _vals["polygon"],
+                         _vals["arbitrum"], _vals["solana"], owner))
+                    if _rate:
+                        try:
+                            c.execute("UPDATE users SET binance_rate=? WHERE tg_id=?",
+                                      (float(_rate), owner))
+                        except ValueError:
+                            pass
             c.commit()
             total = sum(len(v) for v in numbers.values())
             self.send_json({"ok": True, "numbers": numbers,

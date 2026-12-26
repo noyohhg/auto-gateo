@@ -605,7 +605,10 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
         • একই Order ID দিয়ে দ্বিতীয়বার টাকা যোগ হবে না।<br>
         • Order ID সঙ্গে সঙ্গে না মিললে ১-২ মিনিট পর একই Order ID দিয়ে আবার যাচাই চাপতে হবে।<br>
         • USDT rate নিজে বসাতে পারবেন, খালি রাখলে এডমিনের rate চলবে।<br>
-        • API Key-তে শুধু <b>Enable Reading ON</b> — Withdrawals আর Trading সবসময় <b>OFF</b>।</div>
+        • API Key-তে শুধু <b>Enable Reading ON</b> — Withdrawals আর Trading সবসময় <b>OFF</b>।<br>
+        • ডিপোজিট ফি চালু থাকলে ফিসহ পাঠাতে হবে (১০০ নিতে ১% ফিতে ১০১ টাকার USDT)।<br>
+        • ভুল network-এ পাঠালে (BEP20-র বদলে ERC20) টাকা হারাতে পারে — ঠিক network বেছে নিন।<br>
+        • ফোনে আলাদা <b>QuickPay Binance</b> app icon-ও আছে — ওখান থেকেও UID/BEP20 সেটআপ আর নিয়ম দেখা যাবে।</div>
       </div>
       <label class="f">আমার Binance UID</label>
       <input id="setBinanceUid" placeholder="যেমন 123456789" autocomplete="off">
@@ -833,7 +836,9 @@ function render(){
     : ic('alert') + " API Key বসানো নেই — Binance list-এ আছে, UID/BEP20-তে পাঠানোর প্রমাণ approve করতে হবে। অটো যাচাই চাইলে Key/Secret বসান।";
   $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
   const nums = u.numbers || {};
-  $("myNumbers").innerHTML = Object.keys(MB).filter(m=>m!=="binance").map(m =>
+  $("myNumbers").innerHTML = Object.keys(MB).map(m => m==="binance"
+    ? `<div class="num-row">${brandLogo(m)}<div><b>Binance ($)</b><small>${(u.binance_destinations||[]).length ? u.binance_destinations.map(d=>esc(d.label)+": "+esc(d.value)).join(", ") : "নিচের Binance সেটআপে UID, Pay ID, BEP20/TRC20 address বসান"}</small></div></div>`
+    :
     `<div class="num-row">${BRAND_IMG[m]?`<img src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`:`<div class="tlogo" style="background:${MB[m][1]};width:64px;height:36px;font-size:12px;margin:0">${EN[m]}</div>`}<div><b>${MB[m][0]}</b><small>${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}</small></div></div>`).join("");
   $("profServer").textContent = state.public_url || location.origin;
   $("profSecret").textContent = u.sms_secret || "—";

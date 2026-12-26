@@ -90,14 +90,16 @@ public class MainActivity extends Activity {
     private TextView histSummary, homeEmpty, histEmpty;
     private LinearLayout homeList, histList;
     private EditText serverEt, secretEt;
+    private EditText[] binanceEts;
     private LinearLayout numbersBox, permCard, updateCard;
     private TextView updateTv;
     private TextView permStatusTv, notifStatusTv;
-    private final String[] methods = Sender.METHODS;
+    private final String[] methods = Sender.ALL_METHODS;
     private final int[] methodColors = {BKASH, NAGAD, ROCKET,
             Color.rgb(0, 87, 168), Color.rgb(0, 122, 61),
             Color.rgb(109, 40, 217), Color.rgb(194, 65, 12),
-            Color.rgb(15, 118, 110), Color.rgb(180, 83, 9)};
+            Color.rgb(15, 118, 110), Color.rgb(180, 83, 9),
+            Color.rgb(184, 134, 11)};
     private final EditText[] addNumberEts = new EditText[9];
     private final java.util.Map<String, LinearLayout> chipMap =
             new java.util.HashMap<>();
@@ -1184,6 +1186,38 @@ public class MainActivity extends Activity {
         numbers.addView(numbersBox);
         page.addView(numbers);
 
+        page.addView(sectionTitle("Binance ($) — আলাদা Binance App-ও আছে"));
+        LinearLayout bin = cardBox(20);
+        bin.addView(text("Binance নিয়ম: ১) নিচে নিজের Binance UID, Pay ID আর "
+                + "BEP20/TRC20/ERC20 wallet address বসিয়ে সেভ করুন। "
+                + "২) কাস্টমার ডিপোজিট/পেমেন্ট পেজে Binance বেছে USDT পাঠাবে "
+                + "(1 USDT = সেট করা rate অনুযায়ী টাকা, ডিপোজিট ফি থাকলে "
+                + "ফিসহ পাঠাতে হবে)। ৩) পাঠানোর পর কাস্টমার Order ID/TxID "
+                + "দেবে — API Key থাকলে অটো যাচাই, না থাকলে এডমিন approve "
+                + "করলে ব্যালেন্সে একবারই যোগ হবে। ৪) ভুল network-এ (যেমন "
+                + "BEP20-র বদলে ERC20) পাঠালে টাকা হারাতে পারে — কাস্টমারকে "
+                + "ঠিক network বেছে নিতে বলুন। ফোনের হোম স্ক্রিনে আলাদা "
+                + "\"QuickPay Binance\" app icon-ও পাবেন — ওখান থেকেও এই "
+                + "সেটআপ আর নিয়ম দেখা যাবে।",
+                12.5f, MUTED, false));
+        String[] binLabels = {"Binance UID", "Binance Pay ID",
+                "BEP20 (BSC) address", "TRC20 (Tron) address",
+                "ERC20 (Ethereum) address", "Polygon address",
+                "Arbitrum address", "Solana address",
+                "USDT rate (1 USDT = কত টাকা)"};
+        binanceEts = new EditText[Sender.BINANCE_KEYS.length];
+        JSONObject binSaved = Sender.binanceFields(this);
+        for (int i = 0; i < Sender.BINANCE_KEYS.length; i++) {
+            bin.addView(label(binLabels[i]));
+            binanceEts[i] = field(binLabels[i], InputType.TYPE_CLASS_TEXT);
+            binanceEts[i].setText(binSaved.optString(Sender.BINANCE_KEYS[i], ""));
+            bin.addView(binanceEts[i]);
+        }
+        bin.addView(bigButton("Binance সেভ করুন", v -> saveBinance()));
+        bin.addView(smallButton("আলাদা Binance App খুলুন", v ->
+                startActivity(new Intent(this, BinanceActivity.class))));
+        page.addView(bin);
+
         page.addView(sectionTitle("SMS permission"));
         LinearLayout perm = cardBox(20);
         permStatusTv = text("", 13.5f, INK, true);
@@ -1291,7 +1325,7 @@ public class MainActivity extends Activity {
         numbersBox.removeAllViews();
         JSONObject all = Sender.numbers(this);
         int[] colors = methodColors;
-        for (int mi = 0; mi < methods.length; mi++) {
+        for (int mi = 0; mi < Sender.METHODS.length; mi++) {
             final String method = methods[mi];
             numbersBox.addView(numberLabel(method,
                     SmsParser.methodBn(method) + " নম্বর", colors[mi]));
@@ -1493,6 +1527,23 @@ public class MainActivity extends Activity {
                 toast(msg);
                 refreshAll();
             });
+        }).start();
+    }
+
+    private void saveBinance() {
+        saveQuiet();
+        try {
+            JSONObject f = new JSONObject();
+            for (int i = 0; i < Sender.BINANCE_KEYS.length; i++) {
+                f.put(Sender.BINANCE_KEYS[i],
+                        binanceEts[i].getText().toString().trim());
+            }
+            Sender.saveBinanceFields(this, f);
+        } catch (Exception ignored) { }
+        toast("Binance সেভ হচ্ছে…");
+        new Thread(() -> {
+            String msg = Sender.syncNumbers(getApplicationContext());
+            runOnUiThread(() -> { toast(msg); refreshAll(); });
         }).start();
     }
 
@@ -2000,6 +2051,7 @@ public class MainActivity extends Activity {
         if ("surecash".equals(method)) return "SureCash";
         if ("mcash".equals(method)) return "mCash";
         if ("okwallet".equals(method)) return "OK Wallet";
+        if ("binance".equals(method)) return "$ Binance";
         return method;
     }
 

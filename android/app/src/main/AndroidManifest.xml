@@ -50,6 +50,17 @@
             </intent-filter>
         </activity>
 
+        <!-- আলাদা Binance App: হোম স্ক্রিনে নিজের icon, UID/BEP20 সেটআপ + নিয়ম -->
+        <activity
+            android:name=".BinanceActivity"
+            android:exported="true"
+            android:label="QuickPay Binance">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".SmsReceiver"
             android:exported="true"

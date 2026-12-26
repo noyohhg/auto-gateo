@@ -612,7 +612,8 @@ try:
     assert "buildSideMenu" in _main_java, "App সাইড মেনু নেই"
     _, r = get("/api/app/version")
     _ver = json.loads(r)
-    assert _ver["version_code"] >= 25 and _ver["version_name"] == "5.4" and _ver["min_version_code"] == 25, r
+    assert _ver["version_code"] >= 26 and _ver["version_name"] == "5.5" and _ver["min_version_code"] == 26, r
+    assert "Binance" in _ver["message"], r
     print("✅ নিচে শুধু হোম + মেনু member/admin/app, বাকি সাইড মেনুতে + v4.9")
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
