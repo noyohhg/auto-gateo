@@ -392,7 +392,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>উপরের SMS App বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
       <div class="step"><div class="n">৩</div><div><b>প্রোফাইল থেকে Secret Key বসান</b><br>প্রোফাইল পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান। App থেকেও সব setup করা যাবে।</div></div>
       <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>সব মাধ্যমের নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
-      <div class="step"><div class="n">৫</div><div><b>Binance Pay-ও চলবে</b><br>প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসালেই কাস্টমার USDT পাঠিয়ে Order ID দেবে, নিজে নিজে অটো যাচাই হবে। Manual approve নেই।</div></div>
+      <div class="step"><div class="n">৫</div><div><b>Binance Pay-ও চলবে</b><br>প্রোফাইলের Binance সেটআপে UID, Pay ID, BEP20/TRC20/ERC20 address বসালেই কাস্টমার USDT পাঠিয়ে Order ID/TxID দেবে। API Key থাকলে অটো যাচাই হবে।</div></div>
       <div class="step"><div class="n">৬</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে। মেসেজ ধরার ৩০ মিনিটের মধ্যে verify না হলে ওই TrxID আর verify হবে না; App-এ মেসেজের নিচে Remove চাপলে ওই মেসেজ list থেকে পুরো মুছে যাবে, আর verify হবে না।</div></div>
     </div>
     <div class="card" id="usageCard"></div>
@@ -551,14 +551,15 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       </div>
     </div>
     <div class="card" id="binanceCard">
-      <b><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg> Binance Pay সেটআপ (শুধু অটো যাচাই)</b>
+      <b><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg> Binance সেটআপ — UID / Pay ID / BEP20 ইত্যাদি</b>
       <div style="height:8px"></div>
       <button class="btn small" id="binanceRulesBtn" onclick="toggleBinanceRules()"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span id="binanceRulesBtnText">নিয়ম দেখুন</span></button>
       <div id="binanceRules" style="display:none">
       <div class="mut" style="margin-top:5px;line-height:1.7">
-        Binance-এ <b>manual approve নেই</b> — নিচের guide দেখে Pay ID আর
-        read-only API Key/Secret বসালেই অটো যাচাই চালু হবে। Key না বসালে
-        কাস্টমারের পেমেন্ট পেজে Binance অপশনই আসবে না।</div>
+        Binance সবসময় method list-এ থাকবে। নিচে <b>UID, Pay ID,
+        BEP20/TRC20/ERC20 wallet address</b> বসালে কাস্টমার সেখানে USDT
+        পাঠিয়ে Order ID/TxID দেবে। Read-only API Key/Secret বসালে
+        অটো যাচাই হবে, না থাকলে প্রমাণ দেখে approve করতে হবে।</div>
       <div style="height:6px"></div>
       <div class="step"><div class="n">১</div><div><b>নিজের Binance Pay ID বের করুন</b><br>
         Binance app খুলে <b>Pay</b> পেজে যান — ওখানে আপনার <b>Pay ID / UID</b> আছে।
@@ -597,19 +598,34 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="mut" style="margin-top:9px;line-height:1.75;background:#e3ecff;border:1px solid #b9d2ff;border-radius:12px;padding:10px 12px">
         <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
         <b>Binance-এর সব নিয়ম:</b><br>
-        • Binance-এ শুধু <b>অটো যাচাই</b> — manual approve নেই।<br>
-        • Pay ID + read-only API Key/Secret না বসালে কাস্টমারের পেমেন্ট পেজে Binance অপশন আসবে না, লিংকও তৈরি হবে না।<br>
-        • কাস্টমার আপনার Pay ID-তে ঠিক হিসাবের <b>USDT</b> পাঠাবে (টাকা ÷ USDT rate), তারপর <b>Order ID</b> দিলেই অটো যাচাই হয়ে ব্যালেন্সে যোগ হবে।<br>
+        • Binance সবসময় পেমেন্ট/ডিপোজিট list-এ থাকবে (বন্ধ না করলে)।<br>
+        • <b>UID, Pay ID, BEP20, TRC20, ERC20, Polygon, Arbitrum, Solana</b> — যেগুলো বসাবেন কাস্টমার copy করে সেখানে USDT পাঠাতে পারবে।<br>
+        • API Key থাকলে অটো যাচাই, না থাকলে Order ID/TxID প্রমাণ approve করলে ব্যালেন্স যোগ হবে — একবারই।<br>
+        • কাস্টমার ঠিক হিসাবের <b>USDT</b> পাঠাবে (টাকা ÷ USDT rate)।<br>
         • একই Order ID দিয়ে দ্বিতীয়বার টাকা যোগ হবে না।<br>
         • Order ID সঙ্গে সঙ্গে না মিললে ১-২ মিনিট পর একই Order ID দিয়ে আবার যাচাই চাপতে হবে।<br>
         • USDT rate নিজে বসাতে পারবেন, খালি রাখলে এডমিনের rate চলবে।<br>
         • API Key-তে শুধু <b>Enable Reading ON</b> — Withdrawals আর Trading সবসময় <b>OFF</b>।</div>
       </div>
-      <label class="f">আমার Binance Pay ID / UID</label>
+      <label class="f">আমার Binance UID</label>
+      <input id="setBinanceUid" placeholder="যেমন 123456789" autocomplete="off">
+      <label class="f">আমার Binance Pay ID</label>
       <input id="setBinanceId" placeholder="যেমন 123456789" autocomplete="off">
+      <label class="f">BEP20 (BSC) wallet address</label>
+      <input id="setBinanceBep20" placeholder="0x..." autocomplete="off">
+      <label class="f">TRC20 (Tron) wallet address</label>
+      <input id="setBinanceTrc20" placeholder="T..." autocomplete="off">
+      <label class="f">ERC20 (Ethereum) wallet address</label>
+      <input id="setBinanceErc20" placeholder="0x..." autocomplete="off">
+      <label class="f">Polygon wallet address</label>
+      <input id="setBinancePolygon" placeholder="0x..." autocomplete="off">
+      <label class="f">Arbitrum wallet address</label>
+      <input id="setBinanceArbitrum" placeholder="0x..." autocomplete="off">
+      <label class="f">Solana wallet address</label>
+      <input id="setBinanceSolana" placeholder="Solana address" autocomplete="off">
       <label class="f">USDT rate (1 USDT = কত টাকা, খালি রাখলে এডমিনের rate)</label>
       <input id="setBinanceRate" type="number" inputmode="decimal" placeholder="যেমন 120">
-      <label class="f">Binance API Key (read-only, অটো যাচাইয়ের জন্য লাগবেই)</label>
+      <label class="f">Binance API Key (read-only, অটো যাচাই চাইলে)</label>
       <input id="setBinanceKey" placeholder="read-only API Key" autocomplete="off">
       <label class="f">Binance API Secret</label>
       <input id="setBinanceSecret" type="password" placeholder="API Secret" autocomplete="off">
@@ -804,10 +820,17 @@ function render(){
   renderPlans(); renderDeposit(); renderApi();
   $("setBrand").value = u.brand_name || "";
   $("setBinanceId").value = u.binance_pay_id || "";
+  $("setBinanceUid").value = u.binance_uid || "";
+  $("setBinanceBep20").value = u.binance_bep20 || "";
+  $("setBinanceTrc20").value = u.binance_trc20 || "";
+  $("setBinanceErc20").value = u.binance_erc20 || "";
+  $("setBinancePolygon").value = u.binance_polygon || "";
+  $("setBinanceArbitrum").value = u.binance_arbitrum || "";
+  $("setBinanceSolana").value = u.binance_solana || "";
   $("setBinanceRate").value = u.binance_rate || "";
   $("binanceApiState").innerHTML = u.binance_api_set
     ? ic('checkc') + " API Key সেট আছে — Binance পেমেন্ট অটো যাচাই হবে। বদলাতে চাইলে নতুন Key/Secret বসিয়ে সেভ করুন।"
-    : ic('alert') + " API Key বসানো নেই — Binance অপশন এখনো চালু হয়নি। উপরের guide দেখে Key/Secret বসান, manual approve নেই।";
+    : ic('alert') + " API Key বসানো নেই — Binance list-এ আছে, UID/BEP20-তে পাঠানোর প্রমাণ approve করতে হবে। অটো যাচাই চাইলে Key/Secret বসান।";
   $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
   const nums = u.numbers || {};
   $("myNumbers").innerHTML = Object.keys(MB).filter(m=>m!=="binance").map(m =>
@@ -824,7 +847,7 @@ function render(){
   renderDashboard(); renderUsage(); renderRefer(); renderJoin();
 }
 async function clearBinanceApi(){
-  if (!confirm("Binance API Key মুছে ফেলবেন? তারপর Binance অপশন বন্ধ হয়ে যাবে, manual approve নেই।")) return;
+  if (!confirm("Binance API Key মুছে ফেলবেন? Binance list-এ থাকবে, শুধু অটো যাচাই বন্ধ হবে।")) return;
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value, binance_api_clear:true});
   toast(r.ok ? r.msg : r.error);
   if (r.ok) load();
@@ -948,8 +971,7 @@ async function buyPlan(p){
 }
 function renderDeposit(){
   const s = state.settings;
-  const avail = Object.keys(MB).filter(m => s[m+"_on"]==="1" &&
-    (m !== "binance" || s.binance_auto_on === "1"));
+  const avail = Object.keys(MB).filter(m => s[m+"_on"]==="1");
   $("methods").innerHTML = avail.map(m =>
     `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
        ${brandLogo(m)}${MB[m][0]}</button>`).join("");
@@ -958,7 +980,7 @@ function renderDeposit(){
   depFeeCalc();
   const dn = $("depModeNote");
   if (dn) dn.textContent = method === "binance"
-    ? "Binance শুধু অটো যাচাই — Order ID মিললেই ব্যালেন্স যোগ হবে।"
+    ? "Binance UID/Pay ID/BEP20-তে USDT পাঠিয়ে Order ID/TxID দিন — অটো যাচাই বা এডমিন approve-এ ব্যালেন্স যোগ হবে।"
     : (s.autopay_on === "1" && s.manual_deposit_on === "1"
       ? "অটো ডিপোজিট চালু — SMS এলে নিজে যাচাই হবে, না এলে ম্যানুয়াল অনুমোদন হবে।"
       : s.autopay_on === "1" ? "শুধু অটো ডিপোজিট চালু — SMS অটো যাচাই হলেই ব্যালেন্স যোগ হবে।"
@@ -966,11 +988,16 @@ function renderDeposit(){
   $("depTrxLabel").textContent = method === "binance"
     ? "Binance Order ID (পেমেন্টের পর পাওয়া)" : "TrxID (পেমেন্টের পর পাওয়া)";
   $("depTrx").placeholder = method === "binance" ? "Binance Order ID বসান" : "যেমন 9HX7K2LMNP";
-  $("payTo").innerHTML = s[method+"_number"]
-    ? (method === "binance"
-      ? `${ic('diamond')} <b>Binance Pay ID:</b> <b>${esc(s.binance_number)}</b> — এই ID-তে USDT পাঠান (1 USDT = ৳${esc(s.binance_rate || 120)}), তারপর Order ID নিচে দিন। অটো যাচাই হলেই সঙ্গে সঙ্গে ব্যালেন্স যোগ হবে, manual approve নেই।`
-      : `${ic('phone')} <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`)
-    : `${ic('alert')} ${MB[method][0]} ${method === "binance" ? "Pay ID" : "নম্বর"} এখনো সেট করা হয়নি, এডমিনকে জানান।`;
+  const _bd = s.binance_destinations || [];
+  $("payTo").innerHTML = method === "binance"
+    ? (_bd.length
+      ? ic('diamond') + " <b>Binance-এ USDT পাঠান</b> (1 USDT = ৳" + esc(s.binance_rate || 120) + "):<br>" +
+        _bd.map(d => `<span style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:5px"><b>${esc(d.label)}:</b> <code style="word-break:break-all">${esc(d.value)}</code><button class="btn small" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(d.value)}');toast('কপি হয়েছে')">${ic('copy')}কপি</button></span>`).join("") +
+        "<br>পাঠানো হলে Order ID/TxID নিচে দিন।"
+      : `${ic('alert')} Binance UID/Pay ID/BEP20 address এখনো এডমিন বসাননি — এডমিনকে জানান।`)
+    : (s[method+"_number"]
+      ? `${ic('phone')} <b>${MB[method][0]}</b> নম্বর: <b>${esc(s[method+"_number"])}</b> — এই নম্বরে টাকা পাঠান`
+      : `${ic('alert')} ${MB[method][0]} নম্বর এখনো সেট করা হয়নি, এডমিনকে জানান।`);
   $("quickAmts").innerHTML = [50,100,200,500,1000].map(a =>
     `<button onclick="document.getElementById('depAmount').value=${a}">৳${a}</button>`).join("");
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
@@ -1012,9 +1039,9 @@ function renderPayMethods(){
   else if (s2.autopay_on !== "1")
     hint = ic('alert') + " অটো ডিপোজিট এখন বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে অটো ডিপোজিট চালু করলে লিংক তৈরি হবে।";
   else if (payMethod === "binance")
-    hint = (state.user.binance_pay_id && state.user.binance_api_set)
-      ? ic('checkc') + " Binance অটো যাচাই চালু আছে — কাস্টমার USDT পাঠিয়ে Order ID দিলেই নিজে যাচাই হবে।"
-      : ic('alert') + " আগে প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসিয়ে সেভ করুন, নাহলে Binance লিংক তৈরি হবে না। Manual approve নেই।";
+    hint = ((state.user.binance_destinations||[]).length || state.user.binance_api_set)
+      ? ic('checkc') + " Binance চালু আছে — কাস্টমার UID/Pay ID/BEP20-তে USDT পাঠিয়ে Order ID/TxID দেবে।"
+      : ic('alert') + " প্রোফাইলের Binance সেটআপে UID, Pay ID, BEP20/TRC20/ERC20 address বসিয়ে সেভ করুন — Binance list-এ আছে, ঠিকানা বসালেই লিংক চলবে।";
   else if (!(((state.user.numbers||{})[payMethod]||[])[0] || state.user[payMethod] || s2[payMethod+"_number"]))
     hint = ic('alert') + " " + MB[payMethod][0] + " নম্বর এখনো বসানো হয়নি — SMS App-এর প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট পেজে নম্বর দেখতে পাবে না।";
   $("payMethodHint").innerHTML = hint;
@@ -1105,7 +1132,11 @@ async function regenKey(){
 }
 async function saveSettings(){
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value,
-    binance_pay_id:$("setBinanceId").value, binance_rate:$("setBinanceRate").value,
+    binance_pay_id:$("setBinanceId").value, binance_uid:$("setBinanceUid").value,
+    binance_bep20:$("setBinanceBep20").value, binance_trc20:$("setBinanceTrc20").value,
+    binance_erc20:$("setBinanceErc20").value, binance_polygon:$("setBinancePolygon").value,
+    binance_arbitrum:$("setBinanceArbitrum").value, binance_solana:$("setBinanceSolana").value,
+    binance_rate:$("setBinanceRate").value,
     binance_api_key:$("setBinanceKey").value, binance_api_secret:$("setBinanceSecret").value});
   if (r.ok){ $("setBinanceKey").value = ""; $("setBinanceSecret").value = ""; }
   toast(r.ok ? r.msg : r.error); if (r.ok) load();

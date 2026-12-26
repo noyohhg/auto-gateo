@@ -453,7 +453,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
   </section>
   <section class="view" id="v-set-binance">
     <div class="page-head"><div class="ph-in"><span class="ph-ic"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span>
-    <div><b>Binance Pay</b><small>শুধু অটো যাচাই — Pay ID আর USDT rate।</small></div></div></div>
+    <div><b>Binance Pay</b><small>UID, Pay ID, BEP20/TRC20/ERC20 address আর USDT rate — Auto Deposit page-এ।</small></div></div></div>
     <div id="setBinance"><div class="card empty">লোড হচ্ছে…</div></div>
   </section>
   <section class="view" id="v-set-sms">
@@ -859,10 +859,10 @@ async function loadDeps(){
     <div class="row"><div class="ic" style="background:${(MB[d.method]||MB.bkash)[1]}22">${BRAND_IMG[d.method] ? brandImg(d.method,30) : ic('card')}</div>
       <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
       <small>${(MB[d.method]||[d.method])[0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
-      ${d.status==="pending" && d.method!=="binance"
+      ${d.status==="pending"
         ? `<button class="btn small icon-only" onclick="decideDep(${d.id},'approve')" aria-label="অনুমোদন" title="অনুমোদন">${ic('check')}</button>
            <button class="btn small red icon-only" onclick="decideDep(${d.id},'reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>`
-        : (d.status==="pending" ? '<span class="pill warn">অটো যাচাই বাকি</span>' : st[d.status])}
+        : st[d.status]}
       <button class="btn small red icon-only" onclick="deleteDep(${d.id})" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">ডিপোজিট নেই</div>';
 }
@@ -886,8 +886,16 @@ async function loadPays(){
       <div class="main"><b>${esc(p.name || p.tg_id)} · ${tk(p.amount)}</b>
       <small>${(MB[p.method]||[""])[0]}${p.trx_id?" · "+esc(p.trx_id):""} · ${new Date(p.created*1000).toLocaleString("bn-BD")}</small></div>
       ${st[p.status] || ""}
+      ${p.status==="pending" && p.method==="binance" && p.trx_id
+        ? `<button class="btn small icon-only" onclick="decidePay('${esc(p.id)}','approve')" aria-label="অনুমোদন" title="Binance প্রমাণ approve">${ic('check')}</button>
+           <button class="btn small red icon-only" onclick="decidePay('${esc(p.id)}','reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>` : ""}
       <button class="btn small red icon-only" onclick="deletePay('${esc(p.id)}')" aria-label="ডিলিট" title="ডিলিট">${ic('trash')}</button>
     </div>`).join("") : '<div class="empty">পেমেন্ট নেই</div>';
+}
+async function decidePay(id, action){
+  const r = await api("/api/admin/payment/decide", {payment_id:id, action});
+  toast(r.ok ? r.msg : r.error);
+  if (r.ok){ loadPays(); refreshDash(); }
 }
 async function deletePay(id){
   if (!confirm("এই পেমেন্ট ডিলিট করবেন?\nশুধু history থেকে সরবে, কারো ব্যালেন্স বদলাবে না।")) return;
@@ -954,10 +962,20 @@ function renderSettings(){
       ${METHODS.map(m=>`<div>${inp(m+"_number", brandImg(m) + " " + MB[m][0] + " নম্বর")}${sw(m+"_on", MB[m][0] + " চালু")}</div>`).join("")}
       </div>
       ${inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number")}
-      <h3 class="sec">${ic('diamond')} Binance Pay ($) — শুধু অটো</h3>
-      ${inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)")}
+      <h3 class="sec">${ic('diamond')} Binance ($) — UID / Pay ID / BEP20 ইত্যাদি</h3>
+      <div class="mut">Binance সবসময় ডিপোজিট/পেমেন্ট list-এ থাকবে। নিচে UID, Pay ID, BEP20/TRC20/ERC20 wallet address বসান — মেম্বার copy করে USDT পাঠাবে।</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
+      <div>${inp("binance_uid","Binance UID")}</div>
+      <div>${inp("binance_number","Binance Pay ID")}</div>
+      <div>${inp("binance_bep20","BEP20 (BSC) address")}</div>
+      <div>${inp("binance_trc20","TRC20 (Tron) address")}</div>
+      <div>${inp("binance_erc20","ERC20 (Ethereum) address")}</div>
+      <div>${inp("binance_polygon","Polygon address")}</div>
+      <div>${inp("binance_arbitrum","Arbitrum address")}</div>
+      <div>${inp("binance_solana","Solana address")}</div>
+      </div>
       ${inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120")}
-      ${sw("binance_on","Binance Pay চালু")}
+      ${sw("binance_on","Binance চালু (list-এ দেখাবে)")}
       <h3 class="sec">${ic('key')} Brand Key বসান</h3>
       <div class="mut">${st.admin_brand_key_set
         ? "Brand Key বসানো আছে (শেষ ৪টা: " + esc(st.admin_brand_key_last4 || "") + ")। পুরো Key নিরাপত্তার জন্য দেখানো হয় না।"
@@ -1156,6 +1174,8 @@ async function saveSettings(popupTitle){
   const keys = ["site_name","welcome_text","min_deposit","sms_app_url","live_channel",
     "referral_percent","referral_fixed_amount","referral_days",
     "bot_username","binance_number","binance_rate","deposit_fee_percent",
+    "binance_uid","binance_bep20","binance_trc20","binance_erc20",
+    "binance_polygon","binance_arbitrum","binance_solana",
     "welcome_photo_url","panel_effect"].concat(METHODS.map(m=>m+"_number"));
   const sws = ["autopay_on","manual_deposit_on","registration_on","maintenance",
     "live_channel_on","live_on_deposit","deposit_fee_on",

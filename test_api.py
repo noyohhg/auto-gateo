@@ -952,7 +952,7 @@ try:
                       encoding="utf-8").read()
     for needle in ("API Management", "Create API", "System Generated",
                    "Enable Reading", "Enable Withdrawals", "Unrestricted",
-                   "manual approve নেই", "Secret শুধু"):
+                   "BEP20", "Secret শুধু"):
         assert needle in guide_html, needle
     assert "binanceReviewCard" not in guide_html
     # Binance card প্রোফাইলের উপরেই (অটো পে সেটআপের আগে), নিয়ম দেখুন বাটনে সব নিয়ম
@@ -965,19 +965,25 @@ try:
     brand3 = me3["user"]["brand_key"]
     code, r = call("/api/payment/create", {"amount": 500, "method": "binance"},
                    {"BRAND-KEY": brand3})
-    assert not r["ok"] and "guide" in r["error"], r
+    assert not r["ok"] and "UID" in r["error"], r  # ঠিকানা নেই, কিন্তু Binance list-এ থাকে
     code, r = call("/api/settings/save",
                    {"binance_pay_id": "123456789", "binance_rate": 100,
                     "binance_api_key": "x" * 30}, demo(333))
     assert not r["ok"], r  # Key একা বসবে না, Secret-ও লাগবে
-    # শুধু Pay ID, API Key নেই — তবু লিংক হবে না (manual approve নেই)
+    # শুধু UID/Pay ID/BEP20, API Key নেই — লিংক হবে, প্রমাণ approve পথে যাবে
     code, r = call("/api/settings/save",
-                   {"binance_pay_id": "123456789", "binance_rate": 100},
+                   {"binance_pay_id": "123456789", "binance_uid": "987654321",
+                    "binance_bep20": "0xABCDEF0123456789ABCDEF0123456789ABCDEF01",
+                    "binance_trc20": "TABCDEF0123456789ABCDEF0123456789",
+                    "binance_rate": 100},
                    demo(333))
     assert r["ok"], r
+    _, me3 = call("/api/me", headers=demo(333))
+    _labels = [d["label"] for d in me3["user"]["binance_destinations"]]
+    assert "Binance UID" in _labels and "BEP20 (BSC)" in _labels, _labels
     code, r = call("/api/payment/create", {"amount": 500, "method": "binance"},
                    {"BRAND-KEY": brand3})
-    assert not r["ok"] and "Manual approve নেই" in r["error"], r
+    assert r["ok"] and r["binance_destinations"], r
     code, r = call("/api/settings/save",
                    {"binance_pay_id": "123456789", "binance_rate": 100,
                     "binance_api_key": "k" * 40,
@@ -989,7 +995,7 @@ try:
     assert "binance_review" not in me3, me3.keys()
     code, r = call("/api/payment/create", {"amount": 500, "method": "binance"},
                    {"BRAND-KEY": brand3})
-    assert r["ok"] and r["pay_to"] == "123456789" and r["usdt_amount"] == 5.0, r
+    assert r["ok"] and r["pay_to"] == "987654321" and r["usdt_amount"] == 5.0, r
     bpid = r["payment_id"]
     with urllib.request.urlopen(BASE + "/api/pay/" + bpid, timeout=5) as resp:
         info = json.loads(resp.read().decode())
@@ -1005,28 +1011,30 @@ try:
     assert r["status"] == "pending", r
     _, me3 = call("/api/me", headers=demo(333))
     assert me3["user"]["balance"] == 0, me3["user"]
-    # manual approve পথ বন্ধ — মালিক/এডমিন কেউই পারবে না
-    for uid, path in ((333, "/api/payment/decide"),
-                      (111, "/api/admin/payment/decide")):
-        code, r = call(path, {"payment_id": bpid, "action": "approve"},
-                       demo(uid))
-        assert not r["ok"] and "manual approve নেই" in r["error"], r
+    # UID/BEP20 প্রমাণ: এডমিন approve করলে একবারই credit
+    code, r = call("/api/admin/payment/decide",
+                   {"payment_id": bpid, "action": "approve"}, demo(111))
+    assert r["ok"], r
+    code, r = call("/api/admin/payment/decide",
+                   {"payment_id": bpid, "action": "approve"}, demo(111))
+    assert not r["ok"], r  # দ্বিতীয়বার হবে না
     _, me3 = call("/api/me", headers=demo(333))
-    assert me3["user"]["balance"] == 0, me3["user"]
-    # Key মুছলে Binance অপশন বন্ধ: নতুন লিংক না, পেজেও অপশন না
+    assert me3["user"]["balance"] == 500, me3["user"]
+    # পরের test-এর জন্য balance আবার 0 ধরে নেওয়া হবে না — admin কেটে দাও
+    call("/api/admin/user/balance", {"tg_id": "333", "amount": -500}, demo(111))
+    # Key মুছলেও Binance list-এ থাকে (UID/BEP20 আছে), লিংকও হয়
     code, r = call("/api/settings/save", {"binance_api_clear": True}, demo(333))
     assert r["ok"], r
     _, me3 = call("/api/me", headers=demo(333))
     assert not me3["user"]["binance_api_set"], me3["user"]
+    assert me3["settings"]["binance_auto_on"] == "1", me3["settings"]
     code, r = call("/api/payment/create", {"amount": 500, "method": "binance"},
                    {"BRAND-KEY": brand3})
-    assert not r["ok"], r
-    with urllib.request.urlopen(BASE + "/api/pay/" + bpid, timeout=5) as resp:
+    assert r["ok"], r
+    with urllib.request.urlopen(BASE + "/api/pay/" + r["payment_id"], timeout=5) as resp:
         info = json.loads(resp.read().decode())
-    assert not info["methods"]["binance"]["on"], info
-    code, r = call(f"/api/pay/{bpid}/verify",
-                   {"trx_id": "BNORDER001", "method": "binance"})
-    assert not r["ok"], r
+    assert info["methods"]["binance"]["on"], info
+    assert info["methods"]["binance"]["destinations"], info
     # এডমিন Binance বন্ধ করলে নতুন লিংক হবে না
     call("/api/settings/save",
          {"binance_api_key": "k" * 40, "binance_api_secret": "s" * 40},
@@ -1041,13 +1049,17 @@ try:
     code, r = call("/api/admin/settings/save",
                    {"settings": {"binance_on": "1"}}, demo(111))
     assert r["ok"], r
-    # Binance ডিপোজিট শুধু অটো: এডমিনের API সেটআপ না থাকলে বন্ধ
+    # Binance ডিপোজিট: এডমিন UID/BEP20 বসালে list+ঠিকানা দেখাবে
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"binance_uid": "111222333",
+                                 "binance_bep20": "0x1111111111111111111111111111111111111111",
+                                 "binance_trc20": "T111111111111111111111111111111111"}},
+                   demo(111))
+    assert r["ok"], r
     _, me3 = call("/api/me", headers=demo(333))
-    assert me3["settings"]["binance_auto_on"] == "0", me3["settings"]
-    code, r = call("/api/deposit/create",
-                   {"method": "binance", "amount": 200, "trx_id": "BNDEP00001"},
-                   demo(333))
-    assert not r["ok"], r
+    assert me3["settings"]["binance_auto_on"] == "1", me3["settings"]
+    assert me3["settings"]["binance_uid"] == "111222333", me3["settings"]
+    assert any(d["key"] == "bep20" for d in me3["settings"]["binance_destinations"])
     # এডমিন নিজের প্রোফাইলে Pay ID + API বসালে ডিপোজিট অপশন চালু,
     # কিন্তু ভুয়া Order ID অটো মিলবে না — জমা/credit কিছুই হবে না,
     # একই Order ID দিয়ে আবার চেষ্টা চলবে
@@ -1057,16 +1069,31 @@ try:
          demo(111))
     _, me3 = call("/api/me", headers=demo(333))
     assert me3["settings"]["binance_auto_on"] == "1", me3["settings"]
-    for _ in range(2):
-        code, r = call("/api/deposit/create",
-                       {"method": "binance", "amount": 200,
-                        "trx_id": "BNDEP00001"}, demo(333))
-        assert not r["ok"] and r["status"] == "pending", r
+    # ভুয়া Order ID অটো মিলবে না — pending প্রমাণ জমবে, credit হবে না;
+    # একই Order ID দ্বিতীয়বার জমবে না
+    code, r = call("/api/deposit/create",
+                   {"method": "binance", "amount": 200,
+                    "trx_id": "BNDEP00001"}, demo(333))
+    assert r["ok"] and not r["auto_approved"], r
+    code, r = call("/api/deposit/create",
+                   {"method": "binance", "amount": 200,
+                    "trx_id": "BNDEP00001"}, demo(333))
+    assert not r["ok"], r
     _, me3 = call("/api/me", headers=demo(333))
     assert me3["user"]["balance"] == 0, me3["user"]
-    assert not [d for d in me3["deposits"]
-                if d["trx_id"] == "BNDEP00001"], me3["deposits"]
-    # পুরনো pending Binance ডিপোজিটও এডমিন manual approve পারবে না
+    _dep = [d for d in me3["deposits"] if d["trx_id"] == "BNDEP00001"]
+    assert _dep and _dep[0]["status"] == "pending", me3["deposits"]
+    # এডমিন approve করলে একবারই credit, আবার approve হবে না
+    code, r = call("/api/admin/deposit/decide",
+                   {"id": _dep[0]["id"], "action": "approve"}, demo(111))
+    assert r["ok"], r
+    code, r = call("/api/admin/deposit/decide",
+                   {"id": _dep[0]["id"], "action": "approve"}, demo(111))
+    assert not r["ok"], r
+    _, me3 = call("/api/me", headers=demo(333))
+    assert me3["user"]["balance"] == 200, me3["user"]
+    call("/api/admin/user/balance", {"tg_id": "333", "amount": -200}, demo(111))
+    # পুরনো pending Binance ডিপোজিট এডমিন approve পারবে (একবারই)
     import sqlite3 as _sq
     _db = _sq.connect("/tmp/autopay-test.db")
     _cur = _db.execute(
@@ -1075,10 +1102,11 @@ try:
     _db.commit(); _old_dep = _cur.lastrowid; _db.close()
     code, r = call("/api/admin/deposit/decide",
                    {"id": _old_dep, "action": "approve"}, demo(111))
-    assert not r["ok"] and "manual approve নেই" in r["error"], r
+    assert r["ok"], r
     _, me3 = call("/api/me", headers=demo(333))
-    assert me3["user"]["balance"] == 0, me3["user"]
-    print("✅ Binance Pay: guide/শুধু অটো যাচাই/manual approve বন্ধ/ডিপোজিট অটো")
+    assert me3["user"]["balance"] == 200, me3["user"]
+    call("/api/admin/user/balance", {"tg_id": "333", "amount": -200}, demo(111))
+    print("✅ Binance: সবসময় list-এ/UID-PayID-BEP20-TRC20/প্রমাণ approve একবারই")
 
     # Page gate security: demo ছাড়া আলাদা server-এ link খুললে শুধু
     # ছোট loader যাবে, panel code না; initData যাচাই হলেই আসল page।

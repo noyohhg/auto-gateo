@@ -154,13 +154,17 @@ function pick(method){
  if(method==="binance"){
   $("sendAmount").textContent=Number(m.usdt||0).toFixed(2)+" USDT";
   $("feeLine").textContent=fee>0?("ব্যালেন্সে যোগ হবে "+taka(info.amount)+" · ফি "+taka(fee)):"ফি নেই — ব্যালেন্সে যোগ হবে "+taka(info.amount);
-  $("trxLabel").textContent="Binance Order ID";$("trx").placeholder="Binance Order ID বসান";
+  $("trxLabel").textContent="Binance Order ID / TxID";$("trx").placeholder="Order ID / TxID বসান";
+  const dests=(m.destinations&&m.destinations.length)?m.destinations
+    :(m.number?[{label:"Binance Pay ID",value:m.number}]:[]);
   $("steps").innerHTML=
-   `<li>Binance app খুলে <b>Pay, Send</b>-এ যান</li>
-    <li class="numrow"><span>Pay ID:</span><span class="num">${esc(m.number||"")}</span>
-      <button class="copy" id="copyBtn" onclick="copyNumber()">${ic("copy")}কপি</button></li>
-    <li>পরিমাণ: <b>${Number(m.usdt||0).toFixed(2)} USDT</b> (1 USDT = ৳${esc(m.rate||120)})</li>
-    <li>পাঠানো হলে <b>Order ID</b> উপরে বসিয়ে Verify চাপ দিন</li>`;
+   `<li>Binance app খুলে <b>Pay / Send / Withdraw</b>-এ যান</li>`+
+   (dests.length?dests.map((d,i)=>
+    `<li class="numrow"><span>${esc(d.label)}:</span><span class="num" style="font-size:15px">${esc(d.value)}</span>
+      <button class="copy" onclick="copyVal(${i},this)">${ic("copy")}কপি</button></li>`).join("")
+    :`<li>Binance UID/Pay ID/BEP20 address এখনো বসানো হয়নি — মালিককে জানান</li>`)+
+   `<li>পরিমাণ: <b>${Number(m.usdt||0).toFixed(2)} USDT</b> (1 USDT = ৳${esc(m.rate||120)})</li>
+    <li>ঠিক network বেছে পাঠান (BEP20 হলে BEP20-ই), পাঠানো হলে <b>Order ID/TxID</b> উপরে বসিয়ে Verify চাপ দিন</li>`;
  }else{
   $("sendAmount").textContent=taka(send);
   $("feeLine").textContent=fee>0?("ব্যালেন্সে যোগ হবে "+taka(info.amount)+" + ফি "+taka(fee)+" = পাঠাতে হবে "+taka(send))
@@ -177,6 +181,11 @@ function pick(method){
     <li>PIN দিয়ে পাঠানো হলে SMS-এর <b>Transaction ID</b> উপরে বসিয়ে Verify চাপ দিন</li>`;
  }
  window.scrollTo(0,0);
+}
+async function copyVal(i,btn){
+ const d=((info.methods[selected]||{}).destinations||[])[i]||{};
+ try{await navigator.clipboard.writeText(d.value||"");}catch(e){}
+ if(btn){btn.innerHTML=ic("check")+"কপি হয়েছে";setTimeout(()=>btn.innerHTML=ic("copy")+"কপি",1600);}
 }
 async function copyNumber(){
  const num=(info.methods[selected]||{}).number||"";
@@ -215,7 +224,7 @@ async function load(){
   ?("ব্যালেন্সে যোগ হবে "+taka(info.amount)+" · ফি "+taka(fee)+" · পাঠাতে হবে "+taka(send))
   :("পাঠাতে হবে "+taka(send)+" · ফি নেই");
  if(info.demo)$("demoBox").style.display="block";
- const avail=Object.keys(MB).filter(m=>info.methods[m]&&info.methods[m].on&&info.methods[m].number);
+ const avail=Object.keys(MB).filter(m=>info.methods[m]&&info.methods[m].on&&(info.methods[m].number||m==="binance"));
  $("methods").innerHTML=avail.map(m=>
   `<button class="m" data-m="${m}" onclick="pick('${m}')">${brandLogo(m)}<b>${MB[m][0]}</b>
    <small>${m==="binance"?"$ USDT পাঠান":"Send Money"}</small></button>`).join("")

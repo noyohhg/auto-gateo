@@ -80,6 +80,16 @@ METHOD_BN = {"bkash": "বিকাশ", "nagad": "নগদ", "rocket": "রক
              "surecash": "শিওরক্যাশ", "mcash": "এমক্যাশ",
              "okwallet": "ওকে ওয়ালেট", "binance": "Binance Pay"}
 BINANCE_DEFAULT_RATE = 120  # 1 USDT = কত টাকা (মেম্বার/এডমিন বদলাতে পারবে)
+# Binance সবসময় method list-এ থাকবে (ON থাকলে) — UID/Pay ID/wallet
+# address (BEP20/TRC20/ERC20 ইত্যাদি) এডমিন/মেম্বার নিজে বসাবে।
+BINANCE_FIELDS = (("uid", "Binance UID"), ("pay_id", "Binance Pay ID"),
+                  ("bep20", "BEP20 (BSC)"), ("trc20", "TRC20 (Tron)"),
+                  ("erc20", "ERC20 (Ethereum)"), ("polygon", "Polygon"),
+                  ("arbitrum", "Arbitrum"), ("solana", "Solana"))
+BINANCE_SETTING_KEYS = tuple("binance_" + k for k, _ in BINANCE_FIELDS
+                             if k != "pay_id")  # pay_id = পুরনো binance_number
+BINANCE_USER_COLS = tuple("binance_" + k for k, _ in BINANCE_FIELDS
+                          if k != "pay_id")
 PLANS = ("free", "pro", "premium")
 
 # ------------------------------------------------------------ SMS App update
@@ -186,6 +196,9 @@ def init_db():
         # করে পাঠাতে হবে (১০০ নিতে ১% ফিতে ১০১); OFF = ফ্রি (১০০=১০০)
         "deposit_fee_on": "0", "deposit_fee_percent": "1",
         "binance_on": "1", "binance_number": "",
+        "binance_uid": "", "binance_bep20": "", "binance_trc20": "",
+        "binance_erc20": "", "binance_polygon": "",
+        "binance_arbitrum": "", "binance_solana": "",
         "binance_rate": str(BINANCE_DEFAULT_RATE),
         "autopay_on": "1", "registration_on": "1", "maintenance": "0",
         "plan_pro_month": "299", "plan_pro_year": "2990",
@@ -279,6 +292,13 @@ def init_db():
     # read-only API key/secret — secret encrypted থাকে, কখনো বাইরে যায় না
     # callback_url: পেমেন্ট paid হলে মেম্বারের নিজের বট/panel-এ খবর যাবে
     for col, ddl in (("binance_pay_id", "TEXT DEFAULT ''"),
+                     ("binance_uid", "TEXT DEFAULT ''"),
+                     ("binance_bep20", "TEXT DEFAULT ''"),
+                     ("binance_trc20", "TEXT DEFAULT ''"),
+                     ("binance_erc20", "TEXT DEFAULT ''"),
+                     ("binance_polygon", "TEXT DEFAULT ''"),
+                     ("binance_arbitrum", "TEXT DEFAULT ''"),
+                     ("binance_solana", "TEXT DEFAULT ''"),
                      ("binance_rate", "REAL DEFAULT 0"),
                      ("binance_api_key", "TEXT DEFAULT ''"),
                      ("binance_api_secret", "TEXT DEFAULT ''"),
@@ -932,9 +952,41 @@ def binance_auto_owner(c):
     return None
 
 
-BINANCE_SETUP_MSG = ("Binance অটো যাচাই চালু নেই — প্রোফাইলের Binance Pay "
-                     "সেটআপ guide দেখে Pay ID + read-only API Key/Secret "
-                     "বসিয়ে সেভ করুন। Manual approve নেই।")
+BINANCE_SETUP_MSG = ("Binance UID / Pay ID / BEP20 wallet address এখনো "
+                     "বসানো হয়নি — প্রোফাইলের Binance সেটআপে UID, Pay ID, "
+                     "BEP20/TRC20/ERC20 address বসিয়ে সেভ করুন।")
+
+
+def binance_destinations(c, u=None):
+    """Binance-এ টাকা পাঠানোর ঠিকানা: UID/Pay ID/BEP20/TRC20/ERC20 ইত্যাদি।
+    u থাকলে মেম্বারের নিজের; না থাকলে এডমিন settings (+ এডমিন প্রোফাইল)।
+    খালি ঘর বাদ। Binance option দেখানো এর উপর নির্ভর করে না।"""
+    vals = {}
+    if u is not None:
+        keys = u.keys()
+        vals["uid"] = (u["binance_uid"] or "") if "binance_uid" in keys else ""
+        vals["pay_id"] = (u["binance_pay_id"] or "") if "binance_pay_id" in keys else ""
+        for k, _ in BINANCE_FIELDS:
+            if k not in vals:
+                col = "binance_" + k
+                vals[k] = (u[col] or "") if col in keys else ""
+        if is_admin(u["tg_id"]):
+            for k, _ in BINANCE_FIELDS:
+                if not str(vals.get(k) or "").strip():
+                    sk = "binance_number" if k == "pay_id" else "binance_" + k
+                    vals[k] = setting(c, sk)
+    else:
+        for k, _ in BINANCE_FIELDS:
+            sk = "binance_number" if k == "pay_id" else "binance_" + k
+            vals[k] = setting(c, sk)
+        if not any(str(v or "").strip() for v in vals.values()):
+            for aid in ADMIN_IDS:
+                row = c.execute("SELECT * FROM users WHERE tg_id=?",
+                                (aid,)).fetchone()
+                if row:
+                    return binance_destinations(c, row)
+    return [{"key": k, "label": label, "value": str(vals.get(k) or "").strip()}
+            for k, label in BINANCE_FIELDS if str(vals.get(k) or "").strip()]
 
 
 def binance_api_verify(u, order_id, expected_usdt, since_ts):
@@ -2052,16 +2104,19 @@ class Handler(BaseHTTPRequestHandler):
                 "deposit_fee_on", "deposit_fee_percent"] + \
                [m + "_number" for m in METHODS] + [m + "_on" for m in METHODS] + [
                 "binance_on", "binance_number", "binance_rate",
+                "binance_uid", "binance_bep20", "binance_trc20",
+                "binance_erc20", "binance_polygon", "binance_arbitrum",
+                "binance_solana",
                 "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
                 "sms_app_url", "referral_on", "referral_percent", "bot_username",
                 "referral_fixed_amount", "referral_lifetime_on", "referral_days",
                 "manual_deposit_on", "effect_on", "panel_effect"]
         out = {k: setting(c, k) for k in keys}
-        # ডিপোজিটে Binance শুধু অটো — এডমিনের API সেটআপ না থাকলে
-        # মেম্বারদের Binance ডিপোজিট অপশনই দেখাবে না
-        out["binance_auto_on"] = "1" if (
-            out["binance_on"] == "1" and out["binance_number"].strip()
-            and binance_auto_owner(c)) else "0"
+        # Binance সবসময় দেখাবে (ON থাকলে) — API key/ঠিকানা না থাকলেও
+        # লুকানো হবে না, ভিতরে সেটআপের কথা বলবে
+        out["binance_auto_on"] = out["binance_on"]
+        out["binance_api_on"] = "1" if binance_auto_owner(c) else "0"
+        out["binance_destinations"] = binance_destinations(c)
         if not out["sms_app_url"].strip():
             # admin আলাদা লিংক না বসালে server-এর নিজের download route
             out["sms_app_url"] = "/download/app.apk"
@@ -2138,6 +2193,10 @@ class Handler(BaseHTTPRequestHandler):
                                      "rocket": u["rocket"],
                                      "numbers": parse_numbers(u["numbers_json"], u),
                                      "binance_pay_id": u["binance_pay_id"] or "",
+                                     **{col: (u[col] or "") if col in u.keys() else ""
+                                        for col in BINANCE_USER_COLS},
+                                     "binance_destinations":
+                                         binance_destinations(c, u),
                                      "binance_rate": float(u["binance_rate"] or 0),
                                      "binance_api_set": bool(
                                          (u["binance_api_key"] or "").strip()
@@ -2202,28 +2261,27 @@ class Handler(BaseHTTPRequestHandler):
                                        "error": SMS_REMOVED_MSG if blocked == "removed"
                                                 else SMS_EXPIRED_MSG})
             fee, send_amount = deposit_fee(c, amount)
+            binance_auto = False
             if method == "binance":
-                # Binance ডিপোজিট শুধু অটো — এডমিনের read-only API দিয়ে
-                # Order ID মিললেই যোগ হবে, manual approve নেই। না মিললে
-                # ডিপোজিট জমাই হবে না, একই Order ID দিয়ে আবার চেষ্টা চলবে।
-                owner = binance_auto_owner(c)
-                if not owner or not setting(c, "binance_number").strip():
+                # API key থাকলে অটো যাচাই; না মিললে/না থাকলে UID/BEP20-তে
+                # পাঠানোর প্রমাণ (Order ID/TxID) pending যাবে, এডমিন
+                # approve করলে একবারই credit (trx UNIQUE + pending guard)
+                if not binance_destinations(c) and not binance_auto_owner(c):
                     return self.send_json({"ok": False, "error":
-                        "Binance ডিপোজিট এখন চালু নেই — এডমিনের অটো যাচাই "
-                        "সেটআপ শেষ হয়নি। অন্য মাধ্যমে ডিপোজিট করুন।"})
+                        "Binance UID/Pay ID/BEP20 address এখনো এডমিন "
+                        "বসাননি — এডমিনকে জানান, অন্য মাধ্যমে ডিপোজিট করুন।"})
+                owner = binance_auto_owner(c)
                 usdt = binance_usdt(send_amount, binance_rate_of(c))
-                if not binance_api_verify(owner, trx, usdt, now() - 82800):
-                    return self.send_json({"ok": False, "status": "pending",
-                        "error": "Binance Order ID এখনো মেলেনি — ঠিক "
-                                 f"{usdt:.2f} USDT পাঠানো হয়েছে কিনা দেখে "
-                                 "১-২ মিনিট পর একই Order ID দিয়ে আবার "
-                                 "চেষ্টা করুন। Manual approve নেই।"})
+                binance_auto = bool(owner and binance_api_verify(
+                    owner, trx, usdt, now() - 82800))
             c.execute("BEGIN IMMEDIATE")
             cur = c.execute("INSERT INTO deposits(tg_id,method,amount,trx_id,created,send_amount,fee) VALUES(?,?,?,?,?,?,?)",
                             (u["tg_id"], method, amount, trx, now(), send_amount, fee))
             dep = c.execute("SELECT * FROM deposits WHERE id=?", (cur.lastrowid,)).fetchone()
-            auto = approve_deposit(c, dep) if method == "binance" \
-                else try_auto_approve(c, dep)
+            auto = approve_deposit(c, dep) if (method == "binance"
+                                               and binance_auto) \
+                else (False if method == "binance"
+                      else try_auto_approve(c, dep))
             c.commit()
             live_notify(c, live_card(
                 "💰", "ডিপোজিট যোগ হয়েছে" if auto else "নতুন ডিপোজিট এসেছে",
@@ -2376,6 +2434,14 @@ class Handler(BaseHTTPRequestHandler):
                         "Binance Pay ID/UID ঠিক নেই — Binance app-এর Pay "
                         "পেজে যেই ID আছে সেটাই বসান"})
                 updates["binance_pay_id"] = pay_id
+            for _col in BINANCE_USER_COLS:
+                if _col in body:
+                    _v = str(body.get(_col) or "").strip()
+                    if _v and not re.fullmatch(r"[A-Za-z0-9]{4,128}", _v):
+                        return self.send_json({"ok": False, "error":
+                            "Binance UID/wallet address ঠিক নেই — "
+                            "Binance app থেকে copy করে বসান"})
+                    updates[_col] = _v
             if "binance_rate" in body:
                 try:
                     rate = float(body.get("binance_rate") or 0)
@@ -2397,7 +2463,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json({"ok": False, "error":
                             "Binance শুধু অটো যাচাই — API Key আর Secret "
                             "দুটোই বসাতে হবে। Manual approve নেই, Key "
-                            "না বসালে Binance অপশন চালু হবে না।"})
+                            "না বসালে অটো যাচাই হবে না, UID/BEP20 প্রমাণ এডমিন দেখবেন।"})
                     if len(api_key) < 20 or len(api_secret) < 20:
                         return self.send_json({"ok": False, "error":
                             "Binance API Key/Secret ঠিক মনে হচ্ছে না, "
@@ -2581,8 +2647,7 @@ class Handler(BaseHTTPRequestHandler):
                 if setting(c, "binance_on", "1") != "1":
                     return self.send_json({"ok": False,
                                            "error": "Binance Pay এখন বন্ধ আছে"})
-                if not (u["binance_pay_id"] or "").strip() \
-                        or not binance_api_set(u):
+                if not binance_destinations(c, u) and not binance_api_set(u):
                     return self.send_json({"ok": False,
                                            "error": BINANCE_SETUP_MSG})
             # autopay-return: পেমেন্ট শেষে কাস্টমারকে বট/panel-এ ফেরত পাঠানোর
@@ -2612,12 +2677,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({
                     "ok": True, "payment_id": pid, "amount": amount,
                     "fee": fee, "send_amount": send_amount,
-                    "method": method, "pay_to": u["binance_pay_id"],
+                    "method": method,
+                    "pay_to": (binance_destinations(c, u) or
+                               [{"value": u["binance_pay_id"] or ""}])[0]["value"],
+                    "binance_destinations": binance_destinations(c, u),
                     "usdt_amount": usdt, "usdt_rate": rate, "status": "pending",
                     "callback_url": cb_url or (u["callback_url"] if "callback_url" in u.keys() else "") or "",
                     "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
-                    "msg": f"Binance Pay ID-তে {usdt:.2f} USDT পাঠিয়ে Order ID "
-                           f"দিয়ে verify করুন"})
+                    "msg": f"Binance UID/Pay ID/BEP20-তে {usdt:.2f} USDT "
+                           f"পাঠিয়ে Order ID/TxID দিয়ে verify করুন"})
             _nums = parse_numbers(u["numbers_json"], u) if "numbers_json" in u.keys() else {}
             number = (_nums.get(method) or [""])[0] or setting(c, method + "_number")
             warn = "" if number else (
@@ -2643,13 +2711,14 @@ class Handler(BaseHTTPRequestHandler):
             return "rejected", "সঠিক Binance Order ID দিন"
         if binance_order_used(c, order_id, pay["id"]):
             return "used", "এই Binance Order ID আগেই ব্যবহার হয়েছে"
-        if not owner or not (owner["binance_pay_id"] or "").strip() \
-                or not binance_api_set(owner):
-            return "rejected", ("মালিকের Binance অটো যাচাই সেটআপ শেষ "
-                                "হয়নি — অন্য মাধ্যমে পেমেন্ট করুন")
+        if not owner or (not binance_destinations(c, owner)
+                         and not binance_api_set(owner)):
+            return "rejected", ("মালিকের Binance UID/Pay ID/BEP20 সেটআপ "
+                                "শেষ হয়নি — অন্য মাধ্যমে পেমেন্ট করুন")
         rate = binance_rate_of(c, owner)
         usdt = binance_usdt(row_send_amount(pay), rate)
-        if binance_api_verify(owner, order_id, usdt, pay["created"]):
+        if binance_api_set(owner) and binance_api_verify(
+                owner, order_id, usdt, pay["created"]):
             c.execute("BEGIN IMMEDIATE")
             fresh = c.execute("SELECT * FROM payments WHERE id=?",
                               (pay["id"],)).fetchone()
@@ -2666,26 +2735,60 @@ class Handler(BaseHTTPRequestHandler):
                 return "paid", "Binance পেমেন্ট যাচাই হয়েছে"
         c.execute("BEGIN IMMEDIATE")
         cur = c.execute(
-            "UPDATE payments SET trx_id=?, method='binance', review=0, "
+            "UPDATE payments SET trx_id=?, method='binance', review=1, "
             "submitted_at=? WHERE id=? AND status='pending'",
             (order_id, now(), pay["id"]))
         c.commit()
         if cur.rowcount != 1:
             return "rejected", "এই পেমেন্ট আর pending নেই"
-        return "pending", ("Order ID এখনো Binance-এ মেলেনি — ঠিক "
-                           f"{usdt:.2f} USDT পাঠানো হয়েছে কিনা দেখে "
-                           "১-২ মিনিট পর আবার যাচাই চাপুন। "
-                           "Manual approve নেই, API দিয়ে মিললেই "
-                           "নিজে নিজে সফল হবে।")
+        return "pending", ("Order ID/TxID পাওয়া গেছে — ঠিক "
+                           f"{usdt:.2f} USDT পাঠানো হয়েছে কিনা মালিক/এডমিন "
+                           "যাচাই করে approve করলেই সফল হবে। API অটো "
+                           "যাচাই থাকলে নিজে নিজেও মিলতে পারে।")
+
+    def _binance_payment_decide(self, body, admin=False):
+        """UID/BEP20 প্রমাণ pending পেমেন্ট approve/reject — একবারই credit।"""
+        c = db()
+        try:
+            if admin:
+                if not self.require_admin(c, body):
+                    return
+            else:
+                u = self.auth_user(c, body)
+                if not u:
+                    return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            pay = c.execute("SELECT * FROM payments WHERE id=?",
+                            (str(body.get("payment_id", "")),)).fetchone()
+            if not pay or pay["status"] != "pending":
+                return self.send_json({"ok": False, "error": "পেমেন্ট pending নেই"})
+            if not admin and pay["tg_id"] != u["tg_id"]:
+                return self.send_json({"ok": False, "error": "এটা আপনার পেমেন্ট না"}, 403)
+            if body.get("action") == "reject":
+                c.execute("UPDATE payments SET status='rejected' WHERE id=? "
+                          "AND status='pending'", (pay["id"],)); c.commit()
+                return self.send_json({"ok": True, "msg": "পেমেন্ট বাতিল হয়েছে"})
+            trx = pay["trx_id"] or clean_trx(body.get("trx_id", ""))
+            if trx and binance_order_used(c, trx, pay["id"]):
+                return self.send_json({"ok": False, "error":
+                    "এই Binance Order ID/TxID আগেই ব্যবহার হয়েছে"})
+            c.execute("BEGIN IMMEDIATE")
+            fresh = c.execute("SELECT * FROM payments WHERE id=?",
+                              (pay["id"],)).fetchone()
+            done = fresh["status"] == "pending" and settle_payment_paid(
+                c, fresh, trx, "binance")
+            c.commit()
+            if done:
+                queue_payment_callback(pay["id"])
+            self.send_json({"ok": True, "msg": "Approve হয়েছে, ব্যালেন্স যোগ হয়েছে"
+                            if done else "আগেই যোগ হয়েছে"})
+        finally:
+            c.close()
 
     def payment_decide(self, body):
-        # Manual approve সরানো হয়েছে — Binance শুধু অটো যাচাই
-        return self.send_json({"ok": False, "error":
-            "Binance manual approve নেই — শুধু API দিয়ে অটো যাচাই হবে"})
+        return self._binance_payment_decide(body, admin=False)
 
     def admin_payment_decide(self, body):
-        return self.send_json({"ok": False, "error":
-            "Binance manual approve নেই — শুধু API দিয়ে অটো যাচাই হবে"})
+        return self._binance_payment_decide(body, admin=True)
 
     def payment_check_link(self, body):
         """Member panel থেকে transaction মিলিয়ে দেখা: Telegram login-এই
@@ -2799,9 +2902,17 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 c.close()
             demo_methods = {m: {"number": "01700-000000", "on": True} for m in METHODS}
-            demo_methods["binance"] = {"number": "123456789", "on": True,
-                                       "usdt": binance_usdt(send_amount, BINANCE_DEFAULT_RATE),
-                                       "rate": BINANCE_DEFAULT_RATE}
+            demo_methods["binance"] = {
+                "number": "123456789", "on": True,
+                "destinations": [
+                    {"key": "uid", "label": "Binance UID", "value": "123456789"},
+                    {"key": "pay_id", "label": "Binance Pay ID", "value": "123456789"},
+                    {"key": "bep20", "label": "BEP20 (BSC)",
+                     "value": "0xDEMO000000000000000000000000000000000000"},
+                    {"key": "trc20", "label": "TRC20 (Tron)",
+                     "value": "TDEMO00000000000000000000000000000"}],
+                "usdt": binance_usdt(send_amount, BINANCE_DEFAULT_RATE),
+                "rate": BINANCE_DEFAULT_RATE}
             return self.send_json({
                 "ok": True, "demo": True, "status": "pending", "amount": 100,
                 "fee": fee, "send_amount": send_amount,
@@ -2820,11 +2931,12 @@ class Handler(BaseHTTPRequestHandler):
                 methods[m] = {"number": number,
                               "on": setting(c, m + "_on", "1") == "1" and bool(number)}
             rate = binance_rate_of(c, u)
+            _dests = binance_destinations(c, u) if u else []
             methods["binance"] = {
-                "number": (u["binance_pay_id"] if u else "") or "",
-                "on": setting(c, "binance_on", "1") == "1"
-                      and bool(u and (u["binance_pay_id"] or "").strip())
-                      and binance_api_set(u),
+                "number": (_dests[0]["value"] if _dests else ""),
+                "destinations": _dests,
+                # Binance সবসময় list-এ (ON থাকলে), key/ঠিকানা না থাকলেও
+                "on": setting(c, "binance_on", "1") == "1",
                 "usdt": binance_usdt(row_send_amount(pay), rate), "rate": rate}
             self.send_json({
                 "ok": True, "demo": False, "status": pay["status"],
@@ -2871,11 +2983,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "status": "limit",
                                        "error": LIMIT_MSG, "msg": LIMIT_MSG})
             if method == "binance" or pay["method"] == "binance":
-                if setting(c, "binance_on", "1") != "1" or not owner \
-                        or not (owner["binance_pay_id"] or "").strip() \
-                        or not binance_api_set(owner):
+                if setting(c, "binance_on", "1") != "1" or not owner:
                     return self.send_json({"ok": False,
-                                           "error": "Binance Pay এখন চালু নেই"})
+                                           "error": "Binance Pay এখন বন্ধ আছে"})
                 status, msg = self.binance_submit(c, pay, owner, trx)
                 return self.send_json({"ok": status == "paid",
                                        "status": status,
@@ -3503,10 +3613,7 @@ class Handler(BaseHTTPRequestHandler):
             dep = c.execute("SELECT * FROM deposits WHERE id=?", (body.get("id"),)).fetchone()
             if not dep or dep["status"] != "pending":
                 return self.send_json({"ok": False, "error": "এই ডিপোজিট আগেই সিদ্ধান্ত হয়েছে"})
-            if dep["method"] == "binance" and body.get("action") == "approve":
-                # Binance শুধু অটো যাচাই — এডমিনও manual approve পারবে না
-                return self.send_json({"ok": False, "error":
-                    "Binance manual approve নেই — শুধু API দিয়ে অটো যাচাই হবে"})
+            # Binance UID/BEP20 প্রমাণ: এডমিন approve করলে একবারই credit
             if body.get("action") == "approve" \
                     and setting(c, "manual_deposit_on", "1") != "1":
                 return self.send_json({"ok": False, "error":
@@ -3515,7 +3622,8 @@ class Handler(BaseHTTPRequestHandler):
             if body.get("action") == "approve":
                 # SMS ৫ মিনিট পার/remove হলে এডমিনও আর verify করতে পারবে না
                 # (SMS-ই আসেনি এমন manual ডিপোজিটে এই বাধা নেই)
-                blocked = sms_blocked_reason(c, dep["trx_id"], dep["tg_id"])
+                blocked = "" if dep["method"] == "binance" else \
+                    sms_blocked_reason(c, dep["trx_id"], dep["tg_id"])
                 if blocked:
                     return self.send_json({"ok": False, "status": blocked,
                                            "error": SMS_REMOVED_MSG if blocked == "removed"
@@ -3618,6 +3726,9 @@ class Handler(BaseHTTPRequestHandler):
                        "deposit_fee_on", "deposit_fee_percent"} | \
                       {m + "_number" for m in METHODS} | {m + "_on" for m in METHODS} | {
                        "binance_on", "binance_number", "binance_rate",
+                       "binance_uid", "binance_bep20", "binance_trc20",
+                       "binance_erc20", "binance_polygon",
+                       "binance_arbitrum", "binance_solana",
                        "maintenance", "plan_pro_month", "plan_pro_year",
                        "plan_premium_month", "plan_premium_year", "welcome_text",
                        "sms_app_url", "live_channel", "live_channel_on",
