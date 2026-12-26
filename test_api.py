@@ -618,8 +618,8 @@ try:
     assert "buildSideMenu" in _main_java, "App সাইড মেনু নেই"
     _, r = get("/api/app/version")
     _ver = json.loads(r)
-    assert _ver["version_code"] >= 27 and _ver["version_name"] == "5.6" and _ver["min_version_code"] == 27, r
-    assert "Binance" in _ver["message"], r
+    assert _ver["version_code"] >= 28 and _ver["version_name"] == "5.7" and _ver["min_version_code"] == 28, r
+    assert "ফি" in _ver["message"], r
     print("✅ নিচে শুধু হোম + মেনু member/admin/app, বাকি সাইড মেনুতে + v4.9")
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
@@ -1293,6 +1293,21 @@ try:
                     "upay": ["01800000001"], "cellfin": ["01800000002"]},
                    {"X-SMS-Secret": my_sms})
     assert r["ok"], r
+    # প্রতি মেম্বারের নিজের ফি: 222 নিজে App sync দিয়ে ১% ON করলেন;
+    # এডমিন global ফি ON থাকলেও অন্য মেম্বার 333 ফ্রি থাকবেন
+    code, r = call("/api/sms/numbers",
+                   {"bkash": ["01711111111"], "nagad": ["01933333333"],
+                    "upay": ["01800000001"], "cellfin": ["01800000002"],
+                    "fee": {"on": "1", "percent": "1"}},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["deposit_fee_on"] and me["user"]["deposit_fee_percent"] == 1, me["user"]
+    _, me_b = call("/api/me", headers=demo(333))
+    assert not me_b["user"]["deposit_fee_on"], me_b["user"]
+    code, r = call("/api/payment/create", {"amount": 100, "method": "bkash"},
+                   {"BRAND-KEY": me_b["user"]["brand_key"]})
+    assert r["ok"] and r["fee"] == 0 and r["send_amount"] == 100, r
     call("/api/admin/user/plan", {"tg_id": "222", "plan": "pro", "days": 30}, demo(111))
     _, me = call("/api/me", headers=demo(222))
     bal_fee = me["user"]["balance"]
@@ -1319,7 +1334,10 @@ try:
     assert r["ok"] and r["verified"], r
     _, me = call("/api/me", headers=demo(222))
     assert me["user"]["balance"] == bal_fee + 137, me["user"]
-    # ফি OFF = ফ্রি
+    # ফি OFF = ফ্রি (মেম্বার নিজে প্রোফাইল থেকে বন্ধ করলেন)
+    code, r = call("/api/settings/save",
+                   {"deposit_fee_on": "0", "deposit_fee_percent": "1"}, demo(222))
+    assert r["ok"], r
     call("/api/admin/settings/save",
          {"settings": {"deposit_fee_on": "0"}}, demo(111))
     code, r = call("/api/payment/create", {"amount": 100, "method": "cellfin"},

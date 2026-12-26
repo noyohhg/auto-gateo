@@ -10,8 +10,8 @@ android {
         applicationId 'com.autopay.sms'
         minSdk 21
         targetSdk 34
-        versionCode 27
-        versionName '5.6'
+        versionCode 28
+        versionName '5.7'
     }
 
     // আসল APK সবসময় একই signing key দিয়ে build হয়, যাতে member-রা

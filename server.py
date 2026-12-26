@@ -97,17 +97,17 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 27
-APP_VERSION_NAME = "5.6"
+APP_VERSION_CODE = 28
+APP_VERSION_NAME = "5.7"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
-APP_MIN_VERSION_CODE = 27  # force update: popup miss ঠিক করা হয়েছে
-APP_UPDATE_MESSAGE = ("নতুন update v5.6: প্রতি মাধ্যমের ON/OFF এখন "
-                      "App-এর প্রোফাইল থেকেই — যেটা OFF করবেন বা যেটার "
-                      "নম্বর/Binance UID বসাননি, সেটা আপনার কাস্টমার পেমেন্ট "
-                      "পেজে দেখাবে না; শুধু চালু + বসানো মাধ্যমই "
-                      "দেখাবে। আগের setup/নম্বর/history সব থেকে যাবে। "
-                      "Update না করলে App চলবে না।")
+APP_MIN_VERSION_CODE = 28  # force update: popup miss ঠিক করা হয়েছে
+APP_UPDATE_MESSAGE = ("নতুন update v5.7: ডিপোজিট ফি এখন প্রতি মেম্বার নিজে "
+                      "App-এর প্রোফাইল থেকে ON/OFF + % সেট করতে পারবেন — "
+                      "আপনার নিজের পেমেন্ট পেজে আপনার ফি-ই চলবে (১০০ নিতে "
+                      "১% ফিতে কাস্টমার পাঠাবে ১০১, ব্যালেন্সে যোগ ১০০); "
+                      "ফি বন্ধ রাখলে ফ্রি। আগের setup/নম্বর/history সব "
+                      "থেকে যাবে। Update না করলে App চলবে না।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৩০ মিনিট (আগে ৫ মিনিট ছিল —
 # কাস্টমার দেরি করলে / queue দেরিতে পৌঁছালে SMS miss হয়ে যেত)।
@@ -303,7 +303,11 @@ def init_db():
                      ("binance_api_key", "TEXT DEFAULT ''"),
                      ("binance_api_secret", "TEXT DEFAULT ''"),
                      ("callback_url", "TEXT DEFAULT ''"),
-                     ("methods_off", "TEXT DEFAULT ''")):
+                     ("methods_off", "TEXT DEFAULT ''"),
+                     # প্রতি মেম্বারের নিজের ডিপোজিট ফি (App/প্রোফাইল থেকে)
+                     ("deposit_fee_on", "INTEGER DEFAULT 0"),
+                     ("deposit_fee_percent", "REAL DEFAULT 1"),
+                     ("deposit_fee_set", "INTEGER DEFAULT 0")):
         if col not in ucols:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
     # payment page থেকে বট/panel-এ ফেরার লিংক (autopay-return: success/cancel URL)
@@ -764,17 +768,38 @@ def parse_numbers(raw, u=None):
                 out[m] = [clean_number(u[m])]
     return out
 
-def deposit_fee(c, amount):
-    """(fee, send_amount): ফি ON থাকলে amount-এর উপর % যোগ করে
-    পাঠাতে হবে; OFF/ফ্রি হলে send = amount। ১০০ + ১% = ১০১ পাঠালে
-    ব্যালেন্সে ১০০ যোগ হবে।"""
+def member_fee(c, u):
+    """(on, percent) মেম্বারের নিজের ফি। নিজে সেট না করলে ফ্রি —
+    এডমিনের global ফি মেম্বারের পেজে যাবে না। এডমিন নিজে সেট না
+    করলে তার নিজের পেজে admin panel-এর global ফি-ই default।"""
+    if u is not None and "deposit_fee_set" in u.keys() \
+            and int(u["deposit_fee_set"] or 0) == 1:
+        return (int(u["deposit_fee_on"] or 0) == 1,
+                min(max(money(u["deposit_fee_percent"]), 0), 100))
+    if u is None or is_admin(u["tg_id"]):
+        return (setting(c, "deposit_fee_on", "0") == "1",
+                min(max(money(setting(c, "deposit_fee_percent", "1")), 0), 100))
+    return False, 0.0
+
+
+def deposit_fee(c, amount, u=None):
+    """(fee, send_amount): মালিকের ফি ON থাকলে amount-এর উপর % যোগ
+    করে পাঠাতে হবে; OFF/ফ্রি হলে send = amount। ১০০ + ১% = ১০১
+    পাঠালে ব্যালেন্সে ১০০ যোগ হবে। u = যার পেজে টাকা যাচ্ছে।"""
     amount = money(amount)
-    if setting(c, "deposit_fee_on", "0") != "1":
+    on, pct = member_fee(c, u)
+    if not on:
         return 0.0, amount
-    pct = money(setting(c, "deposit_fee_percent", "1"))
-    pct = min(max(pct, 0), 100)
     fee = money(amount * pct / 100)
     return fee, money(amount + fee)
+
+
+def admin_user_row(c):
+    for aid in ADMIN_IDS:
+        row = c.execute("SELECT * FROM users WHERE tg_id=?", (aid,)).fetchone()
+        if row:
+            return row
+    return None
 
 
 def row_send_amount(row):
@@ -2150,6 +2175,10 @@ class Handler(BaseHTTPRequestHandler):
                 "referral_fixed_amount", "referral_lifetime_on", "referral_days",
                 "manual_deposit_on", "effect_on", "panel_effect"]
         out = {k: setting(c, k) for k in keys}
+        # QuickPay ব্যালেন্স ডিপোজিটে এডমিনের নিজের ফি দেখাবে
+        _aon, _apct = member_fee(c, admin_user_row(c))
+        out["deposit_fee_on"] = "1" if _aon else "0"
+        out["deposit_fee_percent"] = str(_apct)
         # ডিপোজিট list-এ Binance শুধু ON + ঠিকানা বসানো থাকলে দেখাবে;
         # সেটআপ screen-এ সবসময় থাকবে যাতে বসানো/ON-OFF করা যায়
         out["binance_auto_on"] = out["binance_on"]
@@ -2231,6 +2260,8 @@ class Handler(BaseHTTPRequestHandler):
                                      "rocket": u["rocket"],
                                      "numbers": parse_numbers(u["numbers_json"], u),
                                      "methods_off": sorted(methods_off_of(u)),
+                                     "deposit_fee_on": member_fee(c, u)[0],
+                                     "deposit_fee_percent": member_fee(c, u)[1],
                                      "binance_pay_id": u["binance_pay_id"] or "",
                                      **{col: (u[col] or "") if col in u.keys() else ""
                                         for col in BINANCE_USER_COLS},
@@ -2303,7 +2334,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "status": blocked,
                                        "error": SMS_REMOVED_MSG if blocked == "removed"
                                                 else SMS_EXPIRED_MSG})
-            fee, send_amount = deposit_fee(c, amount)
+            fee, send_amount = deposit_fee(c, amount, admin_user_row(c))
             binance_auto = False
             if method == "binance":
                 # API key থাকলে অটো যাচাই; না মিললে/না থাকলে UID/BEP20-তে
@@ -2468,6 +2499,17 @@ class Handler(BaseHTTPRequestHandler):
             if "methods_off" in body:
                 updates["methods_off"] = json.dumps(
                     clean_methods_off(body.get("methods_off")))
+            if "deposit_fee_on" in body or "deposit_fee_percent" in body:
+                _pct = money(body.get("deposit_fee_percent",
+                                      member_fee(c, u)[1]))
+                if _pct < 0 or _pct > 100:
+                    return self.send_json({"ok": False, "error":
+                        "ডিপোজিট ফি 0–100%-এর মধ্যে হতে হবে"})
+                updates["deposit_fee_on"] = 1 if str(
+                    body.get("deposit_fee_on", "")).lower() in (
+                    "1", "true", "on") else 0
+                updates["deposit_fee_percent"] = _pct
+                updates["deposit_fee_set"] = 1
             if "callback_url" in body:
                 cb_url = valid_callback_url(body.get("callback_url"))
                 if cb_url is None:
@@ -2713,7 +2755,7 @@ class Handler(BaseHTTPRequestHandler):
             cb_url = valid_callback_url(cb_raw)
             if cb_url is None:
                 return self.send_json({"ok": False, "error": CALLBACK_ERR})
-            fee, send_amount = deposit_fee(c, amount)
+            fee, send_amount = deposit_fee(c, amount, u)
             pid = "pay_" + secrets.token_hex(10)
             c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created,success_url,cancel_url,callback_url,send_amount,fee) "
                       "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -3144,6 +3186,19 @@ class Handler(BaseHTTPRequestHandler):
                                       (float(_rate), owner))
                         except ValueError:
                             pass
+            # App প্রোফাইল থেকে মেম্বারের নিজের ডিপোজিট ফি ON/OFF + %
+            if isinstance(body.get("fee"), dict):
+                _fee = body["fee"]
+                _pct = min(max(money(_fee.get("percent", 1)), 0), 100)
+                _on = 1 if str(_fee.get("on", "")).lower() in (
+                    "1", "true", "on") else 0
+                if owner == "":
+                    set_setting(c, "deposit_fee_on", str(_on))
+                    set_setting(c, "deposit_fee_percent", str(_pct))
+                else:
+                    c.execute("UPDATE users SET deposit_fee_on=?, "
+                              "deposit_fee_percent=?, deposit_fee_set=1 "
+                              "WHERE tg_id=?", (_on, _pct, owner))
             # App থেকে প্রতি মাধ্যম ON/OFF: OFF গুলো কাস্টমার পেজে লুকাবে
             if "off" in body:
                 _off = clean_methods_off(body.get("off"))

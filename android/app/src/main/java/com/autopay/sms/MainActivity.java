@@ -89,7 +89,9 @@ public class MainActivity extends Activity {
     private TextView statDeposit, statVerifyTaka, statMissTaka;
     private TextView histSummary, homeEmpty, histEmpty;
     private LinearLayout homeList, histList;
-    private EditText serverEt, secretEt;
+    private EditText serverEt, secretEt, feePercentEt;
+    private Switch feeSw;
+    private TextView feeExampleTv;
     private EditText[] binanceEts;
     private LinearLayout numbersBox, permCard, updateCard;
     private TextView updateTv;
@@ -1188,6 +1190,39 @@ public class MainActivity extends Activity {
         numbers.addView(numbersBox);
         page.addView(numbers);
 
+        page.addView(sectionTitle("আমার ডিপোজিট ফি"));
+        LinearLayout feeCard = cardBox(20);
+        feeCard.addView(text("আপনার নিজের বট/সাইটের পেমেন্ট পেজে এই ফি "
+                + "চলবে। ফি ON থাকলে কাস্টমার ফিসহ পাঠাবে — যেমন ১০০ "
+                + "টাকা নিতে ১% ফিতে পাঠাতে হবে ১০১, ব্যালেন্সে যোগ হবে "
+                + "১০০। ফি বন্ধ রাখলে ফ্রি — ১০০ পাঠালেই ১০০।",
+                12.5f, MUTED, false));
+        LinearLayout feeRow = new LinearLayout(this);
+        feeRow.setOrientation(LinearLayout.HORIZONTAL);
+        feeRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView feeT = text("ডিপোজিট ফি চালু", 13, INK, true);
+        feeT.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        feeRow.addView(feeT);
+        feeSw = new Switch(this);
+        feeSw.setText("চালু");
+        feeSw.setTextSize(12.5f);
+        feeSw.setChecked(Sender.feeOn(this));
+        feeSw.setOnCheckedChangeListener((v, on) -> updateFeeExample());
+        feeRow.addView(feeSw);
+        feeCard.addView(feeRow);
+        feeCard.addView(label("ফি কত % (যেমন 1 = ১০০ টাকায় ১ টাকা ফি)"));
+        feePercentEt = field("যেমন 1",
+                InputType.TYPE_CLASS_NUMBER
+                        | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        feePercentEt.setText(Sender.feePercent(this));
+        feeCard.addView(feePercentEt);
+        feeExampleTv = text("", 12.5f, MUTED, false);
+        feeCard.addView(feeExampleTv);
+        updateFeeExample();
+        feeCard.addView(bigButton("ফি সেভ করুন", v -> saveFee()));
+        page.addView(feeCard);
+
         page.addView(sectionTitle("Binance ($) — আলাদা Binance App-ও আছে"));
         LinearLayout bin = cardBox(20);
         bin.addView(text("Binance নিয়ম: ১) নিচে নিজের Binance UID, Pay ID আর "
@@ -1562,6 +1597,41 @@ public class MainActivity extends Activity {
                 toast(msg);
                 refreshAll();
             });
+        }).start();
+    }
+
+    private void updateFeeExample() {
+        if (feeExampleTv == null || feeSw == null) return;
+        double pct = 0;
+        try {
+            pct = Double.parseDouble(feePercentEt.getText().toString().trim());
+        } catch (Exception ignored) { }
+        feeExampleTv.setText(feeSw.isChecked()
+                ? "উদাহরণ: ব্যালেন্সে ৳100 নিতে ফি " + pct
+                        + "% সহ কাস্টমার পাঠাবে ৳" + (100 + pct)
+                : "ফি বন্ধ (ফ্রি): কাস্টমার ৳100 পাঠালেই ব্যালেন্সে ৳100 যোগ হবে।");
+    }
+
+    private void saveFee() {
+        saveQuiet();
+        String pct = feePercentEt.getText().toString().trim();
+        double v;
+        try {
+            v = Double.parseDouble(pct);
+        } catch (Exception e) {
+            toast("ফি % ঠিক করে বসান (যেমন 1)");
+            return;
+        }
+        if (v < 0 || v > 100) {
+            toast("ডিপোজিট ফি 0–100%-এর মধ্যে হতে হবে");
+            return;
+        }
+        Sender.saveFee(this, feeSw.isChecked(), pct);
+        updateFeeExample();
+        toast("ফি সেভ হচ্ছে…");
+        new Thread(() -> {
+            String msg = Sender.syncNumbers(getApplicationContext());
+            runOnUiThread(() -> toast(msg));
         }).start();
     }
 

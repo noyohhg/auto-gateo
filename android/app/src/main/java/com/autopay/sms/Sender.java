@@ -158,6 +158,21 @@ public final class Sender {
         prefs(ctx).edit().putString("methods_off", sb.toString()).apply();
     }
 
+    /** মেম্বারের নিজের ডিপোজিট ফি ON/OFF + % — App প্রোফাইল থেকে। */
+    public static boolean feeOn(Context ctx) {
+        return prefs(ctx).getBoolean("deposit_fee_on", false);
+    }
+
+    public static String feePercent(Context ctx) {
+        return prefs(ctx).getString("deposit_fee_percent", "1");
+    }
+
+    public static void saveFee(Context ctx, boolean on, String percent) {
+        prefs(ctx).edit().putBoolean("deposit_fee_on", on)
+                .putBoolean("deposit_fee_set", true)
+                .putString("deposit_fee_percent", percent).apply();
+    }
+
     public static void saveBinanceFields(Context ctx, JSONObject fields) {
         prefs(ctx).edit().putString("binance_json", fields.toString()).apply();
     }
@@ -179,6 +194,14 @@ public final class Sender {
             JSONArray off = new JSONArray();
             for (String m : methodsOff(ctx)) off.put(m);
             payload.put("off", off);
+            // শুধু App থেকে ফি সেভ করলেই পাঠাবে — নাহলে মিনি অ্যাপে
+            // সেট করা ফি নম্বর sync-এ মুছে যেত
+            if (prefs(ctx).getBoolean("deposit_fee_set", false)) {
+                JSONObject fee = new JSONObject();
+                fee.put("on", feeOn(ctx) ? "1" : "0");
+                fee.put("percent", feePercent(ctx));
+                payload.put("fee", fee);
+            }
         }
         catch (JSONException ignored) { }
         JSONObject resp = post(ctx, "/api/sms/numbers", payload);

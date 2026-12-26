@@ -656,6 +656,17 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="mut app-dl-note" style="margin-top:7px;text-align:center"></div>
       <div class="mut" style="margin-top:7px;line-height:1.7"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Secret Key / Brand Key কাউকে দেবেন না।</div>
     </div>
+    <div class="card" id="feeCard">
+      <b><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg> আমার ডিপোজিট ফি</b>
+      <div class="mut" style="margin-top:5px;line-height:1.7">আপনার নিজের বট/সাইটের পেমেন্ট পেজে এই ফি চলবে। ফি ON থাকলে কাস্টমার ফিসহ পাঠাবে — যেমন ১০০ টাকা নিতে ১% ফিতে পাঠাতে হবে <b>১০১</b>, ব্যালেন্সে যোগ হবে ১০০। ফি বন্ধ রাখলে ফ্রি — ১০০ পাঠালেই ১০০।</div>
+      <label class="f">ডিপোজিট ফি চালু</label>
+      <button class="btn small" id="feeToggle" onclick="toggleFee()">OFF (ফ্রি)</button>
+      <label class="f">ফি কত % (যেমন 1 = ১০০ টাকায় ১ টাকা ফি)</label>
+      <input id="setFeePercent" type="number" inputmode="decimal" placeholder="যেমন 1">
+      <div class="mut" id="feeExample" style="margin-top:7px"></div>
+      <div style="height:11px"></div>
+      <button class="btn" onclick="saveFee()"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>ফি সেভ করুন</button>
+    </div>
     <div class="card">
       <b><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg> আমার সেটিংস</b>
       <label class="f">ব্র্যান্ডের নাম</label><input id="setBrand" placeholder="আপনার শপের নাম">
@@ -822,6 +833,8 @@ function render(){
     : '<div class="empty">এখনো কোনো লেনদেন নেই</div>';
   renderPlans(); renderDeposit(); renderApi();
   $("setBrand").value = u.brand_name || "";
+  $("setFeePercent").value = u.deposit_fee_percent ?? 1;
+  renderFee(u.deposit_fee_on);
   $("setBinanceId").value = u.binance_pay_id || "";
   $("setBinanceUid").value = u.binance_uid || "";
   $("setBinanceBep20").value = u.binance_bep20 || "";
@@ -1151,6 +1164,22 @@ function openAdminPage(){
 async function regenKey(){
   if (!confirm("নতুন Brand Key নিলে পুরনোটা বন্ধ হয়ে যাবে। ঠিক আছে?")) return;
   const r = await api("/api/brand/regenerate"); toast(r.ok ? r.msg : r.error); if (r.ok) load();
+}
+function renderFee(on){
+  const pct = Number($("setFeePercent").value || 0);
+  $("feeToggle").textContent = on ? "ON (ফি চালু)" : "OFF (ফ্রি)";
+  $("feeToggle").className = "btn small" + (on ? "" : " red");
+  $("feeExample").textContent = on
+    ? "উদাহরণ: ব্যালেন্সে ৳100 নিতে ফি " + pct + "% সহ কাস্টমার পাঠাবে ৳" + (100 + pct).toFixed(2)
+    : "ফি বন্ধ (ফ্রি): কাস্টমার ৳100 পাঠালেই ব্যালেন্সে ৳100 যোগ হবে।";
+  state.feeOn = !!on;
+}
+function toggleFee(){ renderFee(!state.feeOn); }
+async function saveFee(){
+  const r = await api("/api/settings/save", {
+    deposit_fee_on: state.feeOn ? "1" : "0",
+    deposit_fee_percent: $("setFeePercent").value});
+  toast(r.ok ? "ডিপোজিট ফি সেভ হয়েছে" : r.error); if (r.ok) load();
 }
 async function saveSettings(){
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value,
