@@ -68,6 +68,20 @@
                 android:value="SMS এলেই সঙ্গে সঙ্গে পেমেন্ট verify করার জন্য চালু থাকে" />
         </service>
 
+        <!--  Taniya-র মতো notification নজরদারি: বিকাশ/নগদ/রকেটের
+              টাকা-আসা notification এলেই সঙ্গে সঙ্গে server-এ।
+              Settings > Notification access-এ QuickPay SMS Allow
+              করলেই list-এ আসবে ও চালু হবে। -->
+        <service
+            android:name=".NotifListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name=".ApkProvider"
             android:authorities="com.autopay.sms.fileprovider"

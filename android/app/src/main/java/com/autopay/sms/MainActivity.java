@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
     private LinearLayout homeList, histList;
     private EditText serverEt, secretEt;
     private LinearLayout numbersBox, permCard;
-    private TextView permStatusTv;
+    private TextView permStatusTv, notifStatusTv;
     private final String[] methods = {"bkash", "nagad", "rocket"};
     private final EditText[] addNumberEts = new EditText[3];
     private EditText manualPasteEt, manualTrxEt, manualAmountEt;
@@ -1159,6 +1159,27 @@ public class MainActivity extends Activity {
                 12.5f, MUTED, false));
         page.addView(perm);
 
+        page.addView(sectionTitle("Notification নজরদারি (২৪ ঘণ্টা)"));
+        LinearLayout notif = cardBox(20);
+        notifStatusTv = text("", 13.5f, INK, true);
+        notifStatusTv.setLineSpacing(0, 1.3f);
+        notif.addView(notifStatusTv);
+        notif.addView(text("Taniya AI-র মতো ফোনের notification ২৪ ঘণ্টা নজরে "
+                + "থাকবে। বিকাশ/নগদ/রকেটের টাকা-আসা notification এলেই "
+                + "সঙ্গে সঙ্গে server-এ যাবে — SMS miss হলেও verify হবে। "
+                + "একই টাকা SMS + notification দুই দিয়েই এলে একবারই "
+                + "credit হবে, double হবে না। Data/internet না থাকলে "
+                + "queue-তে থাকবে, internet এলেই নিজে যাবে। অন্য "
+                + "notification-এর লেখা পড়া/পাঠানো হয় না।", 12.5f, MUTED, false));
+        notif.addView(bigButton("Notification access চালু করুন",
+                v -> openNotificationAccess()));
+        notif.addView(text("বাটনে চাপ দিলে ফোনের Settings খুলবে > "
+                + "QuickPay SMS খুঁজে Allow / ON করুন > ফিরে আসুন। "
+                + "Allow ধূসর থাকলে: Settings > Apps > QuickPay SMS > "
+                + "উপরের ডানদিকের ⋮ “Allow restricted settings” দিয়ে "
+                + "আবার এই বাটনে আসুন।", 12.5f, MUTED, false));
+        page.addView(notif);
+
         page.addView(bigButton("সেভ করুন", v -> save()));
         page.addView(sectionTitle("২৪ ঘণ্টা নজরদারি (SMS miss হবে না)"));
         LinearLayout guard = cardBox(20);
@@ -1535,6 +1556,26 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /** Notification access-এর Settings page সরাসরি খোলে। */
+    private void openNotificationAccess() {
+        if (NotifListener.isAccessEnabled(this)) {
+            toast("Notification access আগেই চালু আছে — ২৪ ঘণ্টা নজরদারি চলছে");
+            refreshAll();
+            return;
+        }
+        try {
+            startActivity(new Intent(
+                    "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+            toast("QuickPay SMS খুঁজে Allow / ON করুন");
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (Exception ignored) {
+            }
+            toast("Settings > Notification access > QuickPay SMS Allow করুন");
+        }
+    }
+
     private void openAppSettings() {
         try {
             Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -1618,6 +1659,15 @@ public class MainActivity extends Activity {
                     : "SMS permission দেওয়া হয়নি — নিচের বাটনে চাপ দিয়ে Allow করুন");
             permStatusTv.setTextColor(perm ? GREEN : RED);
         }
+        if (notifStatusTv != null) {
+            boolean nAccess = NotifListener.isAccessEnabled(this);
+            notifStatusTv.setText(nAccess
+                    ? "Notification access চালু আছে — বিকাশ/নগদ/রকেটের "
+                            + "টাকা-আসা notification এলেই সঙ্গে সঙ্গে যাবে"
+                    : "Notification access চালু হয়নি — নিচের বাটনে চাপ "
+                            + "দিয়ে QuickPay SMS Allow করুন");
+            notifStatusTv.setTextColor(nAccess ? GREEN : RED);
+        }
         connectPill.setText(live ? "সংযুক্ত" : "সংযুক্ত নয়");
         connectPill.setTextColor(live ? BLUE_DARK : Color.WHITE);
         connectPill.setBackground(rounded(live ? Color.WHITE
@@ -1646,6 +1696,10 @@ public class MainActivity extends Activity {
                         : "সাশ্রয় চালু — প্রোফাইলে গিয়ে বন্ধ করুন")
                 + "\n• Inbox নজরদারি: " + (Sender.lastScanAt(this) > 0
                         ? "চলছে (missed SMS খুঁজে পাঠায়)" : "শুরু হচ্ছে…")
+                + "\n• Notification নজরদারি: "
+                + (NotifListener.isAccessEnabled(this)
+                        ? "চালু (২৪ ঘণ্টা, টাকার notification এলেই যাবে)"
+                        : "বন্ধ — প্রোফাইলে গিয়ে Notification access চালু করুন")
                 + (pending > 0 ? "\n• পাঠানো বাকি: " + bnNum(pending) + "টা SMS" : ""));
 
         double[] a = Sender.allStats(this);

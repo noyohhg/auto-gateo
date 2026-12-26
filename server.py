@@ -83,16 +83,18 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 22
-APP_VERSION_NAME = "5.1"
+APP_VERSION_CODE = 23
+APP_VERSION_NAME = "5.2"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন update v5.1: notification থাকলেও হবে, "
-                      "না থাকলেও হবে — notification permission না দিলে / "
-                      "বন্ধ রাখলেও App ২৪ ঘণ্টা চালু থাকবে, SMS এলেই সঙ্গে "
-                      "সঙ্গে server-এ যাবে। Notification একদম minimal/"
-                      "silent করা হয়েছে। আগের setup/নম্বর/history সব "
+APP_UPDATE_MESSAGE = ("নতুন update v5.2: Taniya AI-র মতো Notification "
+                      "নজরদারি — প্রোফাইলে গিয়ে “Notification access "
+                      "চালু করুন” বাটনে QuickPay SMS Allow করলেই বিকাশ/"
+                      "নগদ/রকেটের টাকা-আসা notification এলেই সঙ্গে সঙ্গে "
+                      "server-এ যাবে, SMS miss হলেও verify হবে, double "
+                      "credit হবে না। Data না থাকলে queue-তে থেকে "
+                      "internet এলেই যাবে। আগের setup/নম্বর/history সব "
                       "থেকে যাবে।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে
