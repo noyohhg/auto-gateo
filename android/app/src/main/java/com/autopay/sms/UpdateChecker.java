@@ -362,7 +362,8 @@ public final class UpdateChecker {
             int latest = info.optInt("version_code", 0);
             if (latest <= currentVersionCode(app)) return;
             if (Sender.prefs(app).getInt("update_notified_code", 0) == latest) return;
-            Sender.prefs(app).edit().putInt("update_notified_code", latest).apply();
+            // Notification OFF থাকলে চুপচাপ বাদ — App খুললেই popup
+            // আসবে, আর notified mark করা হবে না যাতে পরে জানা যায়।
             String name = info.optString("version_name", "");
             NotificationManager nm = (NotificationManager)
                     app.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -383,13 +384,21 @@ public final class UpdateChecker {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(app, "quickpay_update")
                     : new Notification.Builder(app);
-            nm.notify(77, b.setContentTitle("QuickPay App আপডেট করুন")
-                    .setContentText("নতুন version v" + name
-                            + " এসেছে — tap করে আপডেট করুন")
-                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentIntent(pi)
-                    .setAutoCancel(true)
-                    .build());
+            try {
+                if (Build.VERSION.SDK_INT >= 24
+                        && !nm.areNotificationsEnabled()) return;
+                nm.notify(77, b.setContentTitle("QuickPay App আপডেট করুন")
+                        .setContentText("নতুন version v" + name
+                                + " এসেছে — tap করে আপডেট করুন")
+                        .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                        .setContentIntent(pi)
+                        .setAutoCancel(true)
+                        .build());
+                Sender.prefs(app).edit()
+                        .putInt("update_notified_code", latest).apply();
+            } catch (Exception ignored) {
+                // notification permission না থাকলেও App/service চলবে
+            }
         }).start();
     }
 }

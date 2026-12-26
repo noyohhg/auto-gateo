@@ -178,7 +178,8 @@ public class MainActivity extends Activity {
         enabledSw.setOnCheckedChangeListener((b, on) -> {
             Sender.prefs(this).edit().putBoolean("enabled", on).apply();
             if (on) {
-                askNotificationPermission();
+                // Notification permission লাগবে না — না দিলে / OFF
+                // থাকলেও ২৪ ঘণ্টা চালু থাকবে, SMS সঙ্গে সঙ্গে যাবে।
                 InstantService.startIfEnabled(this);
                 toast("Instant চালু — SMS এলেই সঙ্গে সঙ্গে verify হবে");
             } else {
@@ -237,15 +238,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Instant notification দেখাতে Android 13+ permission লাগে। */
-    private void askNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, 11);
-        }
-    }
 
     // ============================================================ header
     private View buildHeader() {
@@ -1182,8 +1174,9 @@ public class MainActivity extends Activity {
                 v -> openAutostart()));
         guard.addView(text("৩. Recent apps-এ QuickPay SMS lock করে রাখুন "
                 + "(নিচে টেনে lock চিহ্ন)। উপরে “QuickPay instant চালু” "
-                + "notification-টা থাকবে — ওটা থাকা মানেই নজরদারি চলছে, "
-                + "সরাবেন না।", 12.5f, MUTED, false));
+                + "notification থাকলেও হবে, না থাকলেও হবে — "
+                + "notification বন্ধ রাখলেও App ২৪ ঘণ্টা চালু থাকবে, "
+                + "SMS এলেই সঙ্গে সঙ্গে server-এ যাবে।", 12.5f, MUTED, false));
         page.addView(guard);
         page.addView(smallButton("সংযোগ পরীক্ষা করুন", v -> ping()));
         page.addView(smallButton("App আপডেট check করুন",
@@ -1203,8 +1196,8 @@ public class MainActivity extends Activity {
                 + "৬. “সংযোগ পরীক্ষা” সফল আসলেই setup শেষ, উপরে “সংযুক্ত” দেখাবে।\n"
                 + "৭. এরপর এই ফোনে টাকা আসার SMS এলেই সঙ্গে সঙ্গে (১ সেকেন্ডে) "
                 + "অটো verify হবে। ফোনে ইন্টারনেট থাকতে হবে।\n"
-                + "Instant ঠিক রাখতে: উপরে “QuickPay instant চালু” "
-                + "notification-টা থাকবে — ওটা বন্ধ/সরাবেন না। Xiaomi/Redmi হলে "
+                + "Notification থাকলেও হবে, না থাকলেও হবে — বন্ধ "
+                + "রাখলেও ২৪ ঘণ্টা নজরদারি চলবে। Xiaomi/Redmi হলে "
                 + "Autostart ON + Battery “No restrictions” + Recent apps-এ "
                 + "App-টা lock করে রাখুন, নাহলে ফোন background-এ বন্ধ করে "
                 + "দিলে SMS ধরতে দেরি হবে।\n"
@@ -1508,8 +1501,9 @@ public class MainActivity extends Activity {
                     Manifest.permission.READ_SMS,
                     Manifest.permission.RECEIVE_MMS,
                     Manifest.permission.RECEIVE_WAP_PUSH,
-                    Manifest.permission.READ_PHONE_STATE,
-                    Manifest.permission.POST_NOTIFICATIONS}, REQ_SMS);
+                    Manifest.permission.READ_PHONE_STATE}, REQ_SMS);
+            // Notification permission ইচ্ছা করে চাওয়া হয় না — ওটা
+            // না দিলেও / OFF থাকলেও App ২৪ ঘণ্টা চলবে।
         } else {
             // আর dialog আসবে না (restricted settings / আগেই বন্ধ করা) —
             // ধাপ দেখিয়ে সরাসরি Settings-এ নিয়ে যাই

@@ -26,11 +26,16 @@ import android.os.Looper;
  *  - প্রতি ৩০ সেকেন্ডে বাকি SMS আবার চেষ্টা করে (delay-ওয়ালা WorkManager নেই)
  *  - প্রতি ৩ মিনিটে server-এ ছোট্ট ping দিয়ে সংযোগ গরম (warm) রাখে,
  *    যাতে আসল SMS পাঠাতে DNS/TLS-এ সময় না লাগে
- * Notification-টা থাকবেই (Android-এর নিয়ম) — ওটা দেখা মানেই instant চালু।
+ * Notification থাকলেও হবে, না থাকলেও হবে: user notification permission
+ * না দিলে / notification OFF রাখলেও foreground service, SMS capture আর
+ * queue send বন্ধ হবে না — Android তখন notification-টা শুধু দেখায় না,
+ * service ঠিকই চলতে থাকে। Notification দেওয়া থাকলে একদম minimal/
+ * silent (IMPORTANCE_MIN, শব্দ/কাঁপুনি/badge নেই)।
  */
 public class InstantService extends Service {
 
-    private static final String CHANNEL = "autopay_instant";
+    private static final String CHANNEL = "autopay_instant_min";
+    private static final String OLD_CHANNEL = "autopay_instant";
     private static final int NOTIF_ID = 41;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ConnectivityManager.NetworkCallback netCallback;
@@ -66,11 +71,23 @@ public class InstantService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, buildNotification(),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIF_ID, buildNotification());
+        // Notification permission না থাকলেও / notification OFF থাকলেও
+        // startForeground চলবে (Android শুধু notification দেখায় না)।
+        // কোনো ফোনে তবু exception এলে service মরবে না — loop গুলো
+        // plain service হিসেবেই চলবে, watchdog আবার চেষ্টা করবে।
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIF_ID, buildNotification(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIF_ID, buildNotification());
+            }
+        } catch (Exception e) {
+            try {
+                startForeground(NOTIF_ID, buildNotification());
+            } catch (Exception ignored) {
+                // notification ছাড়াই চলবে — SMS capture/queue বন্ধ না
+            }
         }
         if (!running) {
             running = true;
@@ -198,15 +215,28 @@ public class InstantService extends Service {
     };
 
     private Notification buildNotification() {
-        NotificationManager nm =
-                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
-            NotificationChannel ch = new NotificationChannel(
-                    CHANNEL, "অটো verify (instant)",
-                    NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("SMS এলেই সঙ্গে সঙ্গে verify করার জন্য চালু থাকে");
-            ch.setShowBadge(false);
-            nm.createNotificationChannel(ch);
+        try {
+            NotificationManager nm =
+                    (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+                // পুরনো LOW channel সরিয়ে নতুন MIN channel — একদম
+                // minimal/silent, উপরে ভেসে উঠবে না, শব্দ হবে না।
+                try { nm.deleteNotificationChannel(OLD_CHANNEL); }
+                catch (Exception ignored) {}
+                NotificationChannel ch = new NotificationChannel(
+                        CHANNEL, "অটো verify (instant)",
+                        NotificationManager.IMPORTANCE_MIN);
+                ch.setDescription("SMS এলেই সঙ্গে সঙ্গে verify করার জন্য চালু থাকে। "
+                        + "Notification বন্ধ রাখলেও App ২৪ ঘণ্টা চলবে।");
+                ch.setShowBadge(false);
+                ch.enableVibration(false);
+                ch.enableLights(false);
+                ch.setSound(null, null);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+                nm.createNotificationChannel(ch);
+            }
+        } catch (Exception ignored) {
+            // notification তৈরি না হলেও service চলবে
         }
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open,
@@ -214,7 +244,7 @@ public class InstantService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        return b.setContentTitle("QuickPay instant চালু")
+        b.setContentTitle("QuickPay instant চালু")
                 .setContentText(Sender.pendingCount(this) > 0
                         ? "পাঠানো বাকি " + Sender.pendingCount(this)
                                 + "টা SMS — ইন্টারনেট এলেই যাবে, বন্ধ করবেন না"
@@ -222,6 +252,11 @@ public class InstantService extends Service {
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentIntent(pi)
                 .setOngoing(true)
-                .build();
+                .setPriority(Notification.PRIORITY_MIN)
+                .setVisibility(Notification.VISIBILITY_SECRET)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false);
+        // silent: channel-এ sound null + IMPORTANCE_MIN
+        return b.build();
     }
 }
