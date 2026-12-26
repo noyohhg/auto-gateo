@@ -90,7 +90,8 @@ public class MainActivity extends Activity {
     private TextView histSummary, homeEmpty, histEmpty;
     private LinearLayout homeList, histList;
     private EditText serverEt, secretEt;
-    private LinearLayout numbersBox, permCard;
+    private LinearLayout numbersBox, permCard, updateCard;
+    private TextView updateTv;
     private TextView permStatusTv, notifStatusTv;
     private final String[] methods = Sender.METHODS;
     private final int[] methodColors = {BKASH, NAGAD, ROCKET,
@@ -795,6 +796,16 @@ public class MainActivity extends Activity {
     // ============================================================ হোম
     private LinearLayout buildHome() {
         LinearLayout page = page();
+
+        // Update banner — popup মিস হলেও Home-এই update বাটন থাকবে
+        updateCard = cardBox(18);
+        updateCard.setBackground(rounded(RED_BG, 18));
+        updateTv = text("", 14, RED, true);
+        updateCard.addView(updateTv);
+        updateCard.addView(bigButton("এখনই আপডেট করুন",
+                v -> UpdateChecker.check(this, true)));
+        updateCard.setVisibility(View.GONE);
+        page.addView(updateCard);
 
         // শুভেচ্ছা card (pic-এর মতো সাদা বড় card)
         LinearLayout greet = cardBox(22);
@@ -1681,6 +1692,16 @@ public class MainActivity extends Activity {
 
         if (permCard != null) {
             permCard.setVisibility(perm ? View.GONE : View.VISIBLE);
+        }
+        if (updateCard != null) {
+            int latest = Sender.prefs(this).getInt("update_latest_code", 0);
+            boolean need = latest > UpdateChecker.currentVersionCode(this);
+            updateCard.setVisibility(need ? View.VISIBLE : View.GONE);
+            if (need) {
+                updateTv.setText("নতুন update v"
+                        + Sender.prefs(this).getString("update_latest_name", "")
+                        + " এসেছে — আপডেট করুন");
+            }
         }
         if (permStatusTv != null) {
             permStatusTv.setText(perm

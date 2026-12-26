@@ -62,7 +62,7 @@ public final class UpdateChecker {
     // check হয় (MainActivity), background-এ থাকলে notification আসে।
     private static final long RESHOW_AFTER_MS = 5L * 60L * 1000L;
     private static volatile long checkingSince = 0;
-    private static volatile boolean dialogShowing = false;
+    private static volatile AlertDialog currentDialog = null;
 
     private UpdateChecker() {
     }
@@ -100,10 +100,12 @@ public final class UpdateChecker {
     /** যেসব server-এ version check হবে: সেভ করা, মূল, আগেরটা। */
     private static java.util.List<String> serverBases(Context a) {
         java.util.List<String> out = new java.util.ArrayList<>();
+        // মূল server আগে — সেভ করা পুরনো server পুরনো version দিলে
+        // সেটা যেন নতুন update ঢেকে না দেয়।
+        out.add(DEFAULT_SERVER);
         String saved = normalizeBase(
                 Sender.prefs(a).getString("server", ""));
-        if (!saved.isEmpty()) out.add(saved);
-        if (!out.contains(DEFAULT_SERVER)) out.add(DEFAULT_SERVER);
+        if (!saved.isEmpty() && !out.contains(saved)) out.add(saved);
         if (!out.contains(FALLBACK_SERVER)) out.add(FALLBACK_SERVER);
         return out;
     }
@@ -126,19 +128,20 @@ public final class UpdateChecker {
         final java.util.List<String> bases = serverBases(a);
         final int mine = currentVersionCode(a);
         new Thread(() -> {
+          try {
             JSONObject info = null;
             String base = DEFAULT_SERVER;
-            // সেভ করা server, মূল server, আগের server — যেটা আগে
-            // উত্তর দেবে সেটাই। Cache-এ পুরনো উত্তর যেন না আসে,
-            // তাই প্রতিবার নতুন query।
+            // সব server check করে সবচেয়ে নতুন version-টাই নেওয়া হয় —
+            // কোনো পুরনো server আগে উত্তর দিয়ে update ঢাকতে পারবে না।
             for (int attempt = 0; attempt < 2 && info == null; attempt++) {
                 for (String b : bases) {
                     JSONObject r = getJson(b + "/api/app/version?t="
                             + System.currentTimeMillis());
-                    if (r != null && r.optBoolean("ok")) {
+                    if (r != null && r.optBoolean("ok")
+                            && (info == null || r.optInt("version_code", 0)
+                                    > info.optInt("version_code", 0))) {
                         info = r;
                         base = b;
-                        break;
                     }
                 }
                 if (info == null && attempt == 0) {
@@ -148,7 +151,6 @@ public final class UpdateChecker {
                     }
                 }
             }
-            checkingSince = 0;
             if (info == null) {
                 if (manual) {
                     a.runOnUiThread(() -> toast(a,
@@ -158,6 +160,20 @@ public final class UpdateChecker {
             }
             int latest = info.optInt("version_code", 0);
             int min = info.optInt("min_version_code", 0);
+            final boolean force = min > 0 && mine < min;
+            // Home banner-এর জন্য সেভ + refresh broadcast — popup
+            // কোনো কারণে মিস হলেও App-এ update বাটন দেখা যাবে।
+            Sender.prefs(a).edit()
+                    .putInt("update_latest_code", latest)
+                    .putString("update_latest_name",
+                            info.optString("version_name", ""))
+                    .apply();
+            try {
+                Intent upd = new Intent(Sender.ACTION_UPDATED);
+                upd.setPackage(a.getPackageName());
+                a.sendBroadcast(upd);
+            } catch (Exception ignored) {
+            }
             if (latest <= mine) {
                 if (manual) {
                     a.runOnUiThread(() -> toast(a,
@@ -166,7 +182,9 @@ public final class UpdateChecker {
                 }
                 return;
             }
-            if (!manual) {
+            // Force update হলে কখনো চুপ থাকা যাবে না — App খুললেই
+            // popup। শুধু optional update-এ ৫ মিনিটের বিরতি।
+            if (!manual && !force) {
                 int shownCode = Sender.prefs(a)
                         .getInt("update_shown_code", 0);
                 long shownAt = Sender.prefs(a)
@@ -182,12 +200,8 @@ public final class UpdateChecker {
             String url = info.optString("download_url", "");
             if (url.startsWith("/")) url = base + url;
             if (url.isEmpty()) url = base + "/download/app.apk";
-            // cache-এ পুরনো APK থাকলে যেন সেটা না নামে
             final String dl = url + (url.contains("?") ? "&" : "?") + "v=" + latest;
-            final boolean force = min > 0 && mine < min;
             a.runOnUiThread(() -> {
-                // popup সত্যিই দেখানো হলেই শুধু "দেখানো" ধরা হয় —
-                // না হলে পরেরবার App খুললেই আবার আসবে।
                 if (showPopup(a, name, msg, dl, force)) {
                     Sender.prefs(a).edit()
                             .putInt("update_shown_code", latest)
@@ -196,13 +210,22 @@ public final class UpdateChecker {
                             .apply();
                 }
             });
+          } finally {
+            checkingSince = 0;
+          }
         }).start();
     }
 
     private static boolean showPopup(Activity a, String versionName,
                                      String msg, String downloadUrl,
                                      boolean force) {
-        if (a.isFinishing() || a.isDestroyed() || dialogShowing) return false;
+        if (a.isFinishing() || a.isDestroyed()) return false;
+        // আগের dialog আটকে থাকলে (Activity বদলে গেলে) reset —
+        // static flag আটকে থেকে popup চিরদিন বন্ধ হবে না।
+        if (currentDialog != null) {
+            if (currentDialog.isShowing()) return true;
+            currentDialog = null;
+        }
         String body = "QuickPay SMS App-এর নতুন version v" + versionName
                 + "এসেছে।\nআপনার এখনকার version: v" + currentVersionName(a)
                 + "\n\n" + (msg == null || msg.isEmpty()
@@ -219,12 +242,14 @@ public final class UpdateChecker {
         }
         try {
             AlertDialog d = b.create();
-            d.setOnDismissListener(x -> dialogShowing = false);
-            dialogShowing = true;
+            d.setOnDismissListener(x -> {
+                if (currentDialog == d) currentDialog = null;
+            });
+            currentDialog = d;
             d.show();
             return true;
         } catch (Exception e) {
-            dialogShowing = false;
+            currentDialog = null;
             return false;
         }
     }
@@ -320,8 +345,8 @@ public final class UpdateChecker {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(12000);
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(8000);
             conn.setUseCaches(false);
             conn.setRequestProperty("Cache-Control", "no-cache");
             conn.setRequestProperty("Pragma", "no-cache");
@@ -360,6 +385,11 @@ public final class UpdateChecker {
             }
             if (info == null) return;
             int latest = info.optInt("version_code", 0);
+            Sender.prefs(app).edit()
+                    .putInt("update_latest_code", latest)
+                    .putString("update_latest_name",
+                            info.optString("version_name", ""))
+                    .apply();
             if (latest <= currentVersionCode(app)) return;
             if (Sender.prefs(app).getInt("update_notified_code", 0) == latest) return;
             // Notification OFF থাকলে চুপচাপ বাদ — App খুললেই popup

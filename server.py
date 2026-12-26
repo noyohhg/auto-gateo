@@ -97,12 +97,12 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 24
-APP_VERSION_NAME = "5.3"
+APP_VERSION_CODE = 25
+APP_VERSION_NAME = "5.4"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
-APP_MIN_VERSION_CODE = 24  # force update: পুরনো App-এ SMS miss হতো
-APP_UPDATE_MESSAGE = ("নতুন update v5.3: SMS miss ঠিক করা হয়েছে — "
+APP_MIN_VERSION_CODE = 25  # force update: popup miss ঠিক করা হয়েছে
+APP_UPDATE_MESSAGE = ("নতুন update v5.4: update popup ঠিক করা হয়েছে — "
                       "সব মাধ্যম (বিকাশ/নগদ/রকেট/উপায়/সেলফিন/ট্যাপ/"
                       "শিওরক্যাশ/এমক্যাশ/ওকে ওয়ালেট) ধরা পড়বে, inbox "
                       "scan আরও ঘন, verify-এর সময় ৩০ মিনিট। আগের "
