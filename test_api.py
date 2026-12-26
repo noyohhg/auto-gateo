@@ -141,6 +141,19 @@ try:
     assert code == 401, (code, r)
     print("✅ Payment API create/verify + double credit বন্ধ")
     print("✅ Member panel অটো ডিপোজিট লিংক login দিয়েই তৈরি + বাংলা সংখ্যা")
+    # যেকোনো amount transaction (ছোট-বড়) + panel থেকে মিলিয়ে দেখা
+    for amt in (1, "5.50", 100000):
+        code, r = call("/api/payment/create-link",
+                       {"amount": amt, "method": "bkash"}, demo(222))
+        assert r["ok"] and r["amount"] == float(amt), r
+    code, r = call("/api/payment/create-link",
+                   {"amount": 33, "method": "bkash"}, demo(222))
+    pid_chk = r["payment_id"]
+    code, r = call("/api/payment/check-link",
+                   {"payment_id": "https://x/pay/" + pid_chk,
+                    "trx_id": "TRXCHK0001"}, demo(222))
+    assert r["ok"] and r["status"] == "pending" and r["amount"] == 33, r
+    print("✅ যেকোনো amount transaction + মিলিয়ে দেখা (check-link)")
 
     # Callback/Webhook: API পেজে লিংক সেভ + টেস্ট + paid হলে খবর একবারই
     import threading as _th

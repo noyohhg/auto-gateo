@@ -437,11 +437,34 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
 
   <!-- API -->
   <section class="view" id="v-api">
+    <div class="card">
+      <b><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg> Server দিয়ে কী কী পারবেন</b>
+      <div class="mut" style="margin:5px 0 10px">প্রতিটা কাজের আলাদা বাটন — চাপলেই ওই জায়গায় নিয়ে যাবে।</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn small" onclick="document.getElementById('payAmount').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('payAmount').focus()"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Transaction তৈরি</button>
+        <button class="btn small" onclick="document.getElementById('chkPid').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('chkPid').focus()"><svg class="icon" aria-hidden="true"><use href="#i-checkc"/></svg>Transaction মিলিয়ে দেখুন</button>
+        <button class="btn small ghost" onclick="document.getElementById('brandKey').scrollIntoView({behavior:'smooth',block:'center'})"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>Brand Key</button>
+        <button class="btn small ghost" onclick="document.getElementById('callbackUrl').scrollIntoView({behavior:'smooth',block:'center'})"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>Callback / Webhook</button>
+        <button class="btn small ghost" onclick="document.getElementById('epCreate').scrollIntoView({behavior:'smooth',block:'center'})"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Payment API লিংক</button>
+        <button class="btn small ghost" onclick="downloadSmsApp()"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>SMS App (২৪ ঘণ্টা)</button>
+      </div>
+    </div>
+    <div class="card">
+      <b><svg class="icon" aria-hidden="true"><use href="#i-checkc"/></svg> Transaction মিলিয়ে দেখুন</b>
+      <div class="mut" style="margin-top:5px">Transaction তৈরি করার পর Payment ID/লিংক আর কাস্টমারের TrxID বসিয়ে চাপ দিন — মিলেছে কিনা সঙ্গে সঙ্গে দেখা যাবে, মিললে একবারই ব্যালেন্সে যোগ হবে।</div>
+      <label class="f">Payment ID বা পুরো লিংক</label>
+      <input id="chkPid" placeholder="pay_... বা পুরো পেমেন্ট লিংক" autocomplete="off">
+      <label class="f">TrxID / Binance Order ID</label>
+      <input id="chkTrx" placeholder="যেমন: 9HX7K2LMNP" style="text-transform:uppercase" autocomplete="off">
+      <div style="height:12px"></div>
+      <button class="btn" id="chkBtn" onclick="checkTransaction()"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>মিলিয়ে দেখুন</button>
+      <div class="mut" id="chkOut" style="display:none;margin-top:10px;font-weight:700;line-height:1.7"></div>
+    </div>
     <div class="card paylink">
       <b><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো ডিপোজিট লিংক তৈরি করুন</b>
       <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে বিকাশ/নগদ/রকেট/Binance Pay-তে টাকা পাঠিয়ে TrxID/Order ID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
-      <label class="f">পরিমাণ (৳)</label>
-      <input id="payAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
+      <label class="f">পরিমাণ (৳) — যেকোনো সংখ্যা, ছোট-বড় যা মন চায়</label>
+      <input id="payAmount" type="text" inputmode="decimal" placeholder="যেমন 1, 5.50, 100, 100000">
       <label class="f">মাধ্যম</label>
       <div class="methods" id="payMethods"></div><div class="mut" id="payMethodHint" style="margin-top:7px"></div>
       <div style="height:12px"></div>
@@ -992,6 +1015,7 @@ async function createPayLink(){
     const d = await api("/api/payment/create-link", {amount:amtRaw, method:payMethod});
     if(d.ok && d.pay_url){
       lastPayUrl = d.pay_url.startsWith("/") ? (state.public_url||location.origin)+d.pay_url : d.pay_url;
+      if (d.payment_id) $("chkPid").value = d.payment_id;
       $("payLinkUrl").textContent = lastPayUrl;
       $("payLinkOut").style.display="block";
       if (d.warning) showErr(d.warning);
@@ -1002,6 +1026,20 @@ async function createPayLink(){
   btn.disabled=false; btn.innerHTML=ic("bolt")+"লিংক তৈরি করুন";
 }
 function openPayLink(){ if(lastPayUrl) window.open(lastPayUrl,"_blank"); }
+async function checkTransaction(){
+  const pid = $("chkPid").value.trim(), trx = $("chkTrx").value.trim();
+  const out = $("chkOut"); out.style.display = "block";
+  if (!pid){ out.textContent = "আগে Payment ID বা লিংক বসান (Transaction তৈরি করলেই নিজে বসে যাবে)"; return; }
+  const btn = $("chkBtn"); btn.disabled = true; btn.innerHTML = ic("clock") + "মিলিয়ে দেখছি…";
+  try {
+    const d = await api("/api/payment/check-link", {payment_id: pid, trx_id: trx});
+    if (d.status === "paid") out.innerHTML = ic("checkc") + " মিলেছে! " + tk(d.amount) + " PAID" + (d.trx_id ? " · TrxID: " + d.trx_id : "") + " — ব্যালেন্সে যোগ হয়েছে।";
+    else if (d.status === "pending") out.innerHTML = ic("clock") + " এখনো মেলেনি · পরিমাণ " + tk(d.amount) + (d.msg ? "<br>" + cleanText(d.msg) : "");
+    else out.textContent = cleanText(d.msg || d.error || "মেলেনি, আবার দেখুন");
+    if (d.status === "paid") load();
+  } catch(e){ out.textContent = "নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন"; }
+  btn.disabled = false; btn.innerHTML = ic("eye") + "মিলিয়ে দেখুন";
+}
 function renderAppDownload(){
   const v = (state && state.app && state.app.version_name) || "3.4";
   document.querySelectorAll(".app-dl-btn").forEach(b =>

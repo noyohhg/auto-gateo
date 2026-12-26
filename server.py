@@ -1945,6 +1945,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/payment/key-check": self.payment_key_check,
             "/api/brand/check": self.payment_key_check,
             "/api/payment/verify": lambda b: self.payment_verify(b),
+            "/api/payment/check-link": self.payment_check_link,
             "/api/payment/decide": self.payment_decide,
             "/api/sms": self.api_sms,
             "/api/sms/remove": self.api_sms_remove,
@@ -2628,13 +2629,38 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"ok": False, "error":
             "Binance manual approve নেই — শুধু API দিয়ে অটো যাচাই হবে"})
 
-    def payment_verify(self, body):
+    def payment_check_link(self, body):
+        """Member panel থেকে transaction মিলিয়ে দেখা: Telegram login-এই
+        হবে, Brand Key লাগবে না। Payment link/ID + TrxID দিলে মিলেছে
+        কিনা (paid/pending + কারণ) দেখাবে, মিললে একবারই credit।"""
         c = db()
         try:
-            u = self.brand_user(c, body)
+            u = self.auth_user(c, body)
             if not u:
-                return self.send_json({"ok": False, "error": getattr(self, "_brand_err", "Invalid Brand Key")}, 401)
-            pid = str(body.get("payment_id", ""))
+                return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            if self.join_blocked(c, u):
+                return self.send_json({"ok": False, "error": "আগে চ্যানেলে জয়েন করুন"})
+            tg_id = u["tg_id"]
+        finally:
+            c.close()
+        return self.payment_verify(body, member_tg_id=tg_id)
+
+    def payment_verify(self, body, member_tg_id=None):
+        c = db()
+        try:
+            if member_tg_id is not None:
+                u = c.execute("SELECT * FROM users WHERE tg_id=? AND banned=0",
+                              (member_tg_id,)).fetchone()
+                if not u:
+                    return self.send_json({"ok": False, "error": "বট থেকে অ্যাপ খুলুন"}, 401)
+            else:
+                u = self.brand_user(c, body)
+                if not u:
+                    return self.send_json({"ok": False, "error": getattr(self, "_brand_err", "Invalid Brand Key")}, 401)
+            # payment_id সরাসরি বা পুরো pay link বসালেও চলবে
+            pid = str(body.get("payment_id", "") or body.get("pay_url", "")).strip()
+            if "/pay/" in pid:
+                pid = pid.rsplit("/pay/", 1)[-1].split("/")[0].split("?")[0]
             trx = clean_trx(body.get("trx_id", ""))
             pay = c.execute("SELECT * FROM payments WHERE id=? AND tg_id=?", (pid, u["tg_id"])).fetchone()
             if not pay:
