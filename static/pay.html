@@ -120,6 +120,48 @@ h3.sec .icon,b>.icon{color:var(--green-d,#0b3fa8)}
 .nav button[data-v="home"].on{background:radial-gradient(circle at 35% 28%,#ffe27a,#f5a623 72%);color:#071a4d}
 .side-btn.on{color:#0b3fa8}
 h3.sec .icon,b>.icon{color:#f5a623}
+
+/* ===== Full page payment: kata/chhoto noy, scroll chhara sob button ===== */
+html,body{height:100%}
+body{min-height:100dvh}
+.wrap{max-width:560px;width:100%;min-height:100dvh;margin:0 auto;
+  padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column}
+#main{display:flex;flex-direction:column;gap:9px;flex:1}
+.hero{padding:12px 14px 10px;border-radius:20px}
+.hero .btag{margin-bottom:5px}
+.hero .brand{font-size:13px}
+.hero .amt{font-size:32px;margin:1px 0}
+.hero .sub{font-size:12px}
+.card{padding:11px 13px;margin-top:0;border-radius:17px}
+.card h3{margin:0 0 8px;font-size:14px}
+.methods{gap:8px}
+.m{padding:7px 4px 6px}
+.blogo{height:38px;width:76px;margin-bottom:3px}
+.m b{font-size:13px}
+.numbox{margin-top:9px;padding:8px 11px}
+.numbox .num{font-size:19px}
+.steps{font-size:13px;line-height:1.55}
+label.f{margin:0 0 5px}
+input{padding:11px 13px}
+.pay{margin-top:9px;padding:13px;font-size:15.5px}
+.hint{margin-top:6px;font-size:11.5px;line-height:1.45}
+.trust{gap:8px;margin-top:0}
+.trust div{padding:7px 3px;border-radius:14px}
+.trust span{width:28px;height:28px;margin-bottom:3px}
+.foot{margin-top:2px}
+.demo{margin-top:0;padding:8px 10px}
+@media (max-height:680px){
+  .trust{display:none}
+  .hero .amt{font-size:27px}
+  .blogo{height:30px}
+}
+
+/* TrxID bosanor jayga sobsomoy sposhto dekhabe */
+#trx{display:block;width:100%;border:2px solid #155eef;background:#fff;
+  font-size:17px;font-weight:700;letter-spacing:1px;padding:13px}
+#trx::placeholder{color:#8aa3cc;font-weight:600;letter-spacing:0}
+@media (max-height:760px){.trust{display:none}.foot{display:none}}
 </style>
 </head>
 <body>
@@ -130,7 +172,7 @@ h3.sec .icon,b>.icon{color:#f5a623}
   <div id="main" style="display:none">
     <div class="hero">
       <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো পেমেন্ট · সঙ্গে সঙ্গে যাচাই</span>
-      <div style="width:56px;height:56px;margin:0 auto 8px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+      <div style="width:42px;height:42px;margin:0 auto 5px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.22)"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <div class="brand" id="brand">QuickPay</div>
       <div class="amt" id="amount">৳0</div>
       <div class="sub">নিচের যেকোনো মাধ্যমে পেমেন্ট করুন</div>
@@ -327,7 +369,7 @@ async function load(){
     $("cancelLink").href = info.cancel_url;
     $("cancelLink").style.display = "inline-block";
   }
-  $("main").style.display = "block";
+  $("main").style.display = "flex";
   // অন্য জায়গা থেকে যাচাই হয়ে গেলে নিজে নিজে সফল দেখাবে
   if (!info.demo) setInterval(async () => {
     try {
