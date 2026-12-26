@@ -52,7 +52,7 @@ import java.util.Locale;
  *                    verify/miss টাকার হিসাব, "পেমেন্টের খবর"list + filter
  *    মেসেজ যোগ  — manually message যোগ, নিজের মনমতো TrxID তৈরি করে বসানো
  *    হিস্ট্রি     — সব মেসেজ, সফল/ফেল/অপেক্ষায় filter, মোট হিসাব
- *    প্রোফাইল   — Server URL, Secret Key, বিকাশ/নগদ/রকেট নম্বর, permission
+ *    প্রোফাইল   — Server URL, Secret Key, সব মাধ্যমের নম্বর, permission
  * বাটন নিচে না, সাইড মেনুতে (উপরে মেনু বাটন), সব লেখা বাংলা,
  * ছোট colorful বাটন, সাজানো সাদা card।
  */
@@ -92,8 +92,14 @@ public class MainActivity extends Activity {
     private EditText serverEt, secretEt;
     private LinearLayout numbersBox, permCard;
     private TextView permStatusTv, notifStatusTv;
-    private final String[] methods = {"bkash", "nagad", "rocket"};
-    private final EditText[] addNumberEts = new EditText[3];
+    private final String[] methods = Sender.METHODS;
+    private final int[] methodColors = {BKASH, NAGAD, ROCKET,
+            Color.rgb(0, 87, 168), Color.rgb(0, 122, 61),
+            Color.rgb(109, 40, 217), Color.rgb(194, 65, 12),
+            Color.rgb(15, 118, 110), Color.rgb(180, 83, 9)};
+    private final EditText[] addNumberEts = new EditText[9];
+    private final java.util.Map<String, LinearLayout> chipMap =
+            new java.util.HashMap<>();
     private EditText manualPasteEt, manualTrxEt, manualAmountEt;
     private LinearLayout chipBkash, chipNagad, chipRocket;
     private Switch enabledSw;
@@ -426,7 +432,7 @@ public class MainActivity extends Activity {
                     UpdateChecker.check(this, true);
                 }));
 
-        TextView foot = text("SMS এলেই অটো verify — ৫ মিনিটের মধ্যে।",
+        TextView foot = text("SMS এলেই অটো verify — ৩০ মিনিটের মধ্যে।",
                 11, Color.rgb(147, 169, 196), false);
         foot.setPadding(dp(5), dp(12), dp(5), 0);
         content.addView(foot);
@@ -682,7 +688,7 @@ public class MainActivity extends Activity {
         grid.setPadding(0, dp(12), 0, 0);
         grid.addView(footItem(R.drawable.ic_shield, "নিরাপদ যাচাই",
                 "Key কাউকে দেবেন না", Color.rgb(0, 168, 107)));
-        grid.addView(footItem(R.drawable.ic_clock, "৫ মিনিট নিয়ম",
+        grid.addView(footItem(R.drawable.ic_clock, "৩০ মিনিট নিয়ম",
                 "এর মধ্যে verify করুন", Color.rgb(245, 166, 35)));
         grid.addView(footItem(R.drawable.ic_phone, "SMS চালু রাখুন",
                 "permission Allow করুন", Color.rgb(56, 182, 255)));
@@ -935,15 +941,23 @@ public class MainActivity extends Activity {
                 + "এই TrxID সার্ভারে জমা থাকবে — ওই ID দিয়ে পরে verify হবে।",
                 12.5f, MUTED, false));
 
+        // প্রতি লাইনে ২টা করে সব মাধ্যম
         LinearLayout chips = new LinearLayout(this);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setOrientation(LinearLayout.VERTICAL);
         chips.setPadding(0, dp(10), 0, dp(2));
-        chipBkash = chip("bkash", "বিকাশ", BKASH, v -> setManualMethod("bkash"));
-        chipNagad = chip("nagad", "নগদ", NAGAD, v -> setManualMethod("nagad"));
-        chipRocket = chip("rocket", "রকেট", ROCKET, v -> setManualMethod("rocket"));
-        chips.addView(chipBkash);
-        chips.addView(chipNagad);
-        chips.addView(chipRocket);
+        LinearLayout chipRow = null;
+        for (int i = 0; i < methods.length; i++) {
+            if (i % 2 == 0) {
+                chipRow = new LinearLayout(this);
+                chipRow.setOrientation(LinearLayout.HORIZONTAL);
+                chips.addView(chipRow);
+            }
+            final String m = methods[i];
+            LinearLayout c = chip(m, SmsParser.methodBn(m),
+                    methodColors[i], v -> setManualMethod(m));
+            chipMap.put(m, c);
+            chipRow.addView(c);
+        }
         manual.addView(chips);
 
         manual.addView(label("TrxID (নিজের মনমতো বসান বা তৈরি করুন)"));
@@ -969,7 +983,7 @@ public class MainActivity extends Activity {
         return page;
     }
 
-    /** বিকাশ/নগদ/রকেট আসল logo pic-সহ বেছে নেওয়ার card। */
+    /** সব মাধ্যমের আসল logo pic-সহ বেছে নেওয়ার card। */
     private LinearLayout chip(String method, String s, int color,
                               View.OnClickListener click) {
         LinearLayout b = new LinearLayout(this);
@@ -981,7 +995,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
-        b.addView(logoView(method, 52));
+        b.addView(methodLogoView(method, 52));
         TextView lb = text(s, 13, color, true);
         lb.setGravity(Gravity.CENTER);
         lb.setPadding(0, dp(6), 0, 0);
@@ -1003,9 +1017,24 @@ public class MainActivity extends Activity {
 
     private void setManualMethod(String method) {
         manualMethod = method;
-        styleChip(chipBkash, "bkash".equals(method));
-        styleChip(chipNagad, "nagad".equals(method));
-        styleChip(chipRocket, "rocket".equals(method));
+        for (java.util.Map.Entry<String, LinearLayout> e : chipMap.entrySet()) {
+            styleChip(e.getValue(), e.getKey().equals(method));
+        }
+    }
+
+    /** আসল logo থাকলে pic, না থাকলে রঙিন নামের badge। */
+    private View methodLogoView(String method, int sizeDp) {
+        if ("bkash".equals(method) || "nagad".equals(method)
+                || "rocket".equals(method)) {
+            return logoView(method, sizeDp);
+        }
+        int idx = java.util.Arrays.asList(methods).indexOf(method);
+        TextView t = text(methodEn(method), 13, Color.WHITE, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(rounded(idx >= 0 ? methodColors[idx] : BLUE, 12));
+        t.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(sizeDp + 28), dp(sizeDp)));
+        return t;
     }
 
     /** নিজের মনমতো TrxID: ১০ অক্ষরের random ID, চাইলে বদলে নেওয়া যাবে। */
@@ -1136,7 +1165,7 @@ public class MainActivity extends Activity {
         page.addView(sectionTitle("আমার QuickPay নম্বর"));
         LinearLayout numbers = cardBox(20);
         numbers.addView(text("নম্বর শুধু এই App-এর ভিতরেই add/edit/delete হবে — "
-                + "মিনি অ্যাপে বসাতে হবে না। বিকাশ/নগদ/রকেটে একাধিক নম্বরও রাখা যাবে। "
+                + "মিনি অ্যাপে বসাতে হবে না। সব মাধ্যমেরে একাধিক নম্বরও রাখা যাবে। "
                 + "প্রতি method-এর প্রথম নম্বরটা কাস্টমার পেমেন্ট পেজে দেখবে।",
                 12.5f, MUTED, false));
         numbersBox = new LinearLayout(this);
@@ -1165,7 +1194,7 @@ public class MainActivity extends Activity {
         notifStatusTv.setLineSpacing(0, 1.3f);
         notif.addView(notifStatusTv);
         notif.addView(text("Taniya AI-র মতো ফোনের notification ২৪ ঘণ্টা নজরে "
-                + "থাকবে। বিকাশ/নগদ/রকেটের টাকা-আসা notification এলেই "
+                + "থাকবে। সব মাধ্যমেরের টাকা-আসা notification এলেই "
                 + "সঙ্গে সঙ্গে server-এ যাবে — SMS miss হলেও verify হবে। "
                 + "একই টাকা SMS + notification দুই দিয়েই এলে একবারই "
                 + "credit হবে, double হবে না। Data/internet না থাকলে "
@@ -1207,7 +1236,7 @@ public class MainActivity extends Activity {
         LinearLayout guide = cardBox(20);
         TextView g = text("১. Telegram বটের মিনি অ্যাপ প্রোফাইল পেজ থেকে Server URL আর "
                 + "আপনার SMS Secret Key কপি করে উপরে বসান।\n"
-                + "২. এই পেজে নিজের বিকাশ/নগদ/রকেট নম্বর যোগ করুন (একাধিকও পারবেন, "
+                + "২. এই পেজে নিজের সব মাধ্যমের নম্বর যোগ করুন (একাধিকও পারবেন, "
                 + "edit/delete বাটন দিয়ে বদলানো যাবে)। নম্বর মিনি অ্যাপে বসাতে হবে না।\n"
                 + "৩. হোমের অটো পাঠানো switch ON করুন।\n"
                 + "৪. “SMS permission দিন” > Allow করুন। Allow না এলে উপরের "
@@ -1222,7 +1251,7 @@ public class MainActivity extends Activity {
                 + "Autostart ON + Battery “No restrictions” + Recent apps-এ "
                 + "App-টা lock করে রাখুন, নাহলে ফোন background-এ বন্ধ করে "
                 + "দিলে SMS ধরতে দেরি হবে।\n"
-                + "Secret Key কাউকে দেবেন না। এই App শুধু বিকাশ/নগদ/রকেটের "
+                + "Secret Key কাউকে দেবেন না। এই App শুধু সব মাধ্যমেরের "
                 + "টাকা-আসা SMS পড়ে, অন্য SMS পড়ে না।", 13, INK, false);
         g.setLineSpacing(0, 1.3f);
         guide.addView(g);
@@ -1235,7 +1264,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(12), 0, dp(6));
-        row.addView(logoView(method, 34));
+        row.addView(methodLogoView(method, 34));
         TextView t = text(s, 14, color, true);
         t.setPadding(dp(10), 0, 0, 0);
         row.addView(t);
@@ -1243,14 +1272,14 @@ public class MainActivity extends Activity {
     }
 
     // ============================================================ নম্বর manager
-    /** বিকাশ/নগদ/রকেট — প্রতিটার সব নম্বর, add/edit/deleteসহ। */
+    /** সব মাধ্যমের — প্রতিটার সব নম্বর, add/edit/deleteসহ। */
     private void refreshNumbers() {
         if (numbersBox == null) {
             return;
         }
         numbersBox.removeAllViews();
         JSONObject all = Sender.numbers(this);
-        int[] colors = {BKASH, NAGAD, ROCKET};
+        int[] colors = methodColors;
         for (int mi = 0; mi < methods.length; mi++) {
             final String method = methods[mi];
             numbersBox.addView(numberLabel(method,
@@ -1662,7 +1691,7 @@ public class MainActivity extends Activity {
         if (notifStatusTv != null) {
             boolean nAccess = NotifListener.isAccessEnabled(this);
             notifStatusTv.setText(nAccess
-                    ? "Notification access চালু আছে — বিকাশ/নগদ/রকেটের "
+                    ? "Notification access চালু আছে — সব মাধ্যমেরের "
                             + "টাকা-আসা notification এলেই সঙ্গে সঙ্গে যাবে"
                     : "Notification access চালু হয়নি — নিচের বাটনে চাপ "
                             + "দিয়ে QuickPay SMS Allow করুন");
@@ -1837,7 +1866,7 @@ public class MainActivity extends Activity {
             badgeColor = RED;
             badgeBg = RED_BG;
         } else if ("expired".equals(state)) {
-            badgeText = "সময় শেষ · ৫ মিনিট পার, আর verify হবে না";
+            badgeText = "সময় শেষ · ৩০ মিনিট পার, আর verify হবে না";
             badgeColor = RED;
             badgeBg = RED_BG;
         } else if ("unverified".equals(state)) {
@@ -1866,7 +1895,7 @@ public class MainActivity extends Activity {
         }
         card.addView(badges);
 
-        // বাকি সময় (৫ মিনিট expiry) — verify না হওয়া মেসেজে countdown
+        // বাকি সময় (৩০ মিনিট expiry) — verify না হওয়া মেসেজে countdown
         if (!"verified".equals(state) && !"removed".equals(state)
                 && !"expired".equals(state)) {
             long left = Sender.remainingMs(o);
@@ -1943,7 +1972,14 @@ public class MainActivity extends Activity {
     private String methodEn(String method) {
         if ("bkash".equals(method)) return "bKash";
         if ("nagad".equals(method)) return "NAGAD";
-        return "ROCKET";
+        if ("rocket".equals(method)) return "ROCKET";
+        if ("upay".equals(method)) return "upay";
+        if ("cellfin".equals(method)) return "CellFin";
+        if ("tap".equals(method)) return "TAP";
+        if ("surecash".equals(method)) return "SureCash";
+        if ("mcash".equals(method)) return "mCash";
+        if ("okwallet".equals(method)) return "OK Wallet";
+        return method;
     }
 
     // ============================================================ drawn icon / logo
@@ -1957,7 +1993,7 @@ public class MainActivity extends Activity {
         return iv;
     }
 
-    /** বিকাশ/নগদ/রকেটের আসল logo pic, গোল কোণায় কাটা। */
+    /** সব মাধ্যমেরের আসল logo pic, গোল কোণায় কাটা। */
         private ImageView quickLogoView(int sizeDp) {
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(LogoImages.get("quickpay"));
@@ -2026,13 +2062,18 @@ public class MainActivity extends Activity {
         return item;
     }
 
-    /** বিকাশ/নগদ/রকেট আসল logo card সারি — চাপলেই ওই method-এ মেসেজ যোগ। */
+    /** সব মাধ্যমের আসল logo card সারি — চাপলেই ওই method-এ মেসেজ যোগ। */
     private View logoRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(8), 0, dp(6));
-        String[] names = {"বিকাশ", "নগদ", "রকেট"};
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(0, dp(8), 0, dp(6));
+        LinearLayout row = null;
         for (int i = 0; i < methods.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                wrap.addView(row);
+            }
             final String method = methods[i];
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
@@ -2046,8 +2087,8 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             lp.setMargins(dp(4), 0, dp(4), 0);
             card.setLayoutParams(lp);
-            card.addView(logoView(method, 54));
-            TextView lb = text(names[i], 13, INK, true);
+            card.addView(methodLogoView(method, 54));
+            TextView lb = text(SmsParser.methodBn(method), 13, INK, true);
             lb.setGravity(Gravity.CENTER);
             lb.setPadding(0, dp(7), 0, 0);
             card.addView(lb);
@@ -2057,7 +2098,7 @@ public class MainActivity extends Activity {
             });
             row.addView(card);
         }
-        return row;
+        return wrap;
     }
 
     // ============================================================ ছোট UI helper
@@ -2180,7 +2221,7 @@ public class MainActivity extends Activity {
         return out.toString();
     }
 
-    /** "Verify করার বাকি সময়: ৪:৩২" — ৫ মিনিট expiry-র countdown। */
+    /** "Verify করার বাকি সময়: ৪:৩২" — ৩০ মিনিট expiry-র countdown। */
     private String countdownText(long leftMs) {
         long sec = (leftMs + 999) / 1000;
         return "Verify করার বাকি সময়: "

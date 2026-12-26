@@ -612,7 +612,7 @@ try:
     assert "buildSideMenu" in _main_java, "App সাইড মেনু নেই"
     _, r = get("/api/app/version")
     _ver = json.loads(r)
-    assert _ver["version_code"] >= 23 and _ver["version_name"] == "5.2", r
+    assert _ver["version_code"] >= 24 and _ver["version_name"] == "5.3" and _ver["min_version_code"] == 24, r
     print("✅ নিচে শুধু হোম + মেনু member/admin/app, বাকি সাইড মেনুতে + v4.9")
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
     code, r = call("/api/app/send")
@@ -853,16 +853,16 @@ try:
     assert "renderForceChannels" in _adm and "load(keep" in _adm
     print("✅ unlimited force channel + refer fixed/lifetime + dashboard + admin Brand Key")
 
-    # SMS expiry (৫ মিনিট) + Remove: পার হলে/remove করলে আর verify হবে না
+    # SMS expiry (৩০ মিনিট) + Remove: পার হলে/remove করলে আর verify হবে না
     _, me = call("/api/me", headers=demo(222))
     bal_exp = me["user"]["balance"]
     now_ms = int(time.time() * 1000)
-    # ৫ মিনিট আগের মেসেজ: server-এ এলেও expired, payment verify হবে না
+    # ৩০ মিনিট আগের মেসেজ: server-এ এলেও expired, payment verify হবে না
     code, r = call("/api/payment/create", {"amount": 21, "method": "bkash"},
                    {"BRAND-KEY": brand})
     pid_exp = r["payment_id"]
     code, r = call("/api/sms", {"trx_id": "TRXEXPIRE1", "amount": 21,
-                                "method": "bkash", "sms_time": now_ms - 301_000},
+                                "method": "bkash", "sms_time": now_ms - 1801_000},
                    {"X-SMS-Secret": my_sms})
     assert r["ok"] and r["expired"] and not r["verified"], r
     code, r = call("/api/payment/verify",
@@ -887,7 +887,7 @@ try:
     code, r = call("/api/sms", {"trx_id": "TRXREMOVE1", "amount": 22,
                                 "method": "bkash", "sms_time": now_ms},
                    {"X-SMS-Secret": my_sms})
-    assert r["ok"] and not r["verified"] and r["expires_in_seconds"] > 250, r
+    assert r["ok"] and not r["verified"] and r["expires_in_seconds"] > 1700, r
     code, r = call("/api/sms/remove", {"trx_id": "TRXREMOVE1"},
                    {"X-SMS-Secret": "wrong"})
     assert code == 401, (code, r)
@@ -917,17 +917,17 @@ try:
     assert r["status"] == "removed", r
     _, me = call("/api/me", headers=demo(222))
     assert me["user"]["balance"] == bal_exp, me["user"]
-    # ৫ মিনিটের ভিতরে (৪ মিনিট) হলে আগের মতোই verify হবে
+    # ৩০ মিনিটের ভিতরে (৪ মিনিট) হলে আগের মতোই verify হবে
     code, r = call("/api/payment/create", {"amount": 24, "method": "bkash"},
                    {"BRAND-KEY": brand})
     pid_ok = r["payment_id"]
     code, r = call("/api/sms", {"trx_id": "TRXWITHIN1", "amount": 24,
-                                "method": "bkash", "sms_time": now_ms - 240_000},
+                                "method": "bkash", "sms_time": now_ms - 1740_000},
                    {"X-SMS-Secret": my_sms})
     assert r["ok"] and r["verified"], r
     _, me = call("/api/me", headers=demo(222))
     assert me["user"]["balance"] == bal_exp + 24, me["user"]
-    print("✅ SMS ৫ মিনিট expiry + Remove-এ verify বন্ধ, ভিতরে হলে চালু")
+    print("✅ SMS ৩০ মিনিট expiry + Remove-এ verify বন্ধ, ভিতরে হলে চালু")
 
     # Database backup/restore: শুধু এডমিন, restore-এ Secret Key একই থাকবে
     code, r = call("/api/admin/db/backup", headers=demo(222))
@@ -1239,6 +1239,46 @@ try:
     assert _src.count("live_card(") >= 8, _src.count("live_card(")
     assert "icon_custom_emoji_id" in _src
     print("✅ Telegram message premium emoji + সাজানো card, panel emoji ছাড়া")
+
+    # ডিপোজিট ফি + সব মাধ্যম: ফি ১% ON হলে ১০০ নিতে ১০১ পাঠাতে হবে,
+    # ব্যালেন্সে ১০০; OFF/ফ্রি হলে ১০০ পাঠালে ১০০
+    code, r = call("/api/admin/settings/save", {"settings": {
+        "deposit_fee_on": "1", "deposit_fee_percent": "1",
+        "upay_number": "01700000001", "cellfin_number": "01700000002",
+        "tap_number": "01700000003", "surecash_number": "01700000004",
+        "mcash_number": "01700000005", "okwallet_number": "01700000006"}},
+        demo(111))
+    assert r["ok"], r
+    code, r = call("/api/admin/dashboard", headers=demo(111))
+    assert r["settings"]["deposit_fee_on"] == "1", r["settings"]
+    assert r["settings"]["upay_number"] == "01700000001", r["settings"]
+    call("/api/admin/user/plan", {"tg_id": "222", "plan": "pro", "days": 30}, demo(111))
+    _, me = call("/api/me", headers=demo(222))
+    bal_fee = me["user"]["balance"]
+    code, r = call("/api/payment/create", {"amount": 137, "method": "upay"},
+                   {"BRAND-KEY": brand})
+    assert r["ok"] and r["fee"] == 1.37 and r["send_amount"] == 138.37, r
+    pid_fee = r["payment_id"]
+    with urllib.request.urlopen(BASE + "/api/pay/" + pid_fee, timeout=5) as resp:
+        info = json.loads(resp.read().decode())
+    assert info["amount"] == 137 and info["send_amount"] == 138.37, info
+    assert info["methods"]["upay"]["on"] and info["methods"]["binance"], info
+    # ১০০ পাঠালে মিলবে না, ১০১ পাঠালে মিলবে, credit ১০০ একবারই
+    code, r = call("/api/sms", {"trx_id": "TRXFEE100A", "amount": 137,
+                                "method": "upay"}, {"X-SMS-Secret": my_sms})
+    assert r["ok"] and not r["verified"], r
+    code, r = call("/api/sms", {"trx_id": "TRXFEE101A", "amount": 138.37,
+                                "method": "upay"}, {"X-SMS-Secret": my_sms})
+    assert r["ok"] and r["verified"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["balance"] == bal_fee + 137, me["user"]
+    # ফি OFF = ফ্রি
+    call("/api/admin/settings/save",
+         {"settings": {"deposit_fee_on": "0"}}, demo(111))
+    code, r = call("/api/payment/create", {"amount": 100, "method": "cellfin"},
+                   {"BRAND-KEY": brand})
+    assert r["ok"] and r["fee"] == 0 and r["send_amount"] == 100, r
+    print("✅ ডিপোজিট ফি ১০০+১%=১০১, ফ্রি ১০০=১০০, সব মাধ্যম")
 
     print("\n🎉 সব test পাস")
 finally:

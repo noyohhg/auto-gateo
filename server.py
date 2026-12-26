@@ -71,10 +71,14 @@ SMS_SECRET = os.environ.get("SMS_SECRET", "").strip() or (
     hashlib.sha256(("sms:" + SECRET_KEY).encode()).hexdigest()[:40] if SECRET_KEY else "")
 WEBHOOK_SECRET = hashlib.sha256(("webhook:" + SECRET_KEY).encode()).hexdigest()[:32] if SECRET_KEY else "dev"
 BASE = os.path.dirname(os.path.abspath(__file__))
-METHODS = ("bkash", "nagad", "rocket")  # SMS দিয়ে যাচাই হয় এমন মাধ্যম
+# সব মোবাইল ব্যাংকিং মাধ্যম (SMS দিয়ে যাচাই) + Binance Pay ($/USDT)
+METHODS = ("bkash", "nagad", "rocket", "upay", "cellfin", "tap",
+           "surecash", "mcash", "okwallet")
 PAY_METHODS = METHODS + ("binance",)    # Binance Pay: SMS নেই, Order ID দিয়ে যাচাই
 METHOD_BN = {"bkash": "বিকাশ", "nagad": "নগদ", "rocket": "রকেট",
-             "binance": "Binance Pay"}
+             "upay": "উপায়", "cellfin": "সেলফিন", "tap": "ট্যাপ",
+             "surecash": "শিওরক্যাশ", "mcash": "এমক্যাশ",
+             "okwallet": "ওকে ওয়ালেট", "binance": "Binance Pay"}
 BINANCE_DEFAULT_RATE = 120  # 1 USDT = কত টাকা (মেম্বার/এডমিন বদলাতে পারবে)
 PLANS = ("free", "pro", "premium")
 
@@ -83,24 +87,25 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 23
-APP_VERSION_NAME = "5.2"
+APP_VERSION_CODE = 24
+APP_VERSION_NAME = "5.3"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
-APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন update v5.2: Taniya AI-র মতো Notification "
-                      "নজরদারি — প্রোফাইলে গিয়ে “Notification access "
-                      "চালু করুন” বাটনে QuickPay SMS Allow করলেই বিকাশ/"
-                      "নগদ/রকেটের টাকা-আসা notification এলেই সঙ্গে সঙ্গে "
-                      "server-এ যাবে, SMS miss হলেও verify হবে, double "
-                      "credit হবে না। Data না থাকলে queue-তে থেকে "
-                      "internet এলেই যাবে। আগের setup/নম্বর/history সব "
-                      "থেকে যাবে।")
+APP_MIN_VERSION_CODE = 24  # force update: পুরনো App-এ SMS miss হতো
+APP_UPDATE_MESSAGE = ("নতুন update v5.3: SMS miss ঠিক করা হয়েছে — "
+                      "সব মাধ্যম (বিকাশ/নগদ/রকেট/উপায়/সেলফিন/ট্যাপ/"
+                      "শিওরক্যাশ/এমক্যাশ/ওকে ওয়ালেট) ধরা পড়বে, inbox "
+                      "scan আরও ঘন, verify-এর সময় ৩০ মিনিট। আগের "
+                      "setup/নম্বর/history সব থেকে যাবে। Update না "
+                      "করলে App চলবে না।")
 
-# SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে
-# remove করলে ওই TrxID দিয়ে আর কেউ verify করতে পারবে না।
-SMS_EXPIRY_SECONDS = 300
-SMS_EXPIRED_MSG = "৫ মিনিট পার হয়ে গেছে — এই TrxID আর verify হবে না"
+# SMS ধরার পর verify করার সময়সীমা: ৩০ মিনিট (আগে ৫ মিনিট ছিল —
+# কাস্টমার দেরি করলে / queue দেরিতে পৌঁছালে SMS miss হয়ে যেত)।
+# পার হলে বা App থেকে remove করলে ওই TrxID আর verify হবে না।
+# এক TrxID একবারই credit হবে (used flag), তাই সময় বাড়ালেও
+# double credit হবে না।
+SMS_EXPIRY_SECONDS = 1800
+SMS_EXPIRED_MSG = "৩০ মিনিট পার হয়ে গেছে — এই TrxID আর verify হবে না"
 SMS_REMOVED_MSG = "এই মেসেজ remove করা হয়েছে — এই TrxID আর verify হবে না"
 
 _BN_DIGITS_TRX = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
@@ -173,6 +178,13 @@ def init_db():
         "site_name": "QuickPay", "min_deposit": "10",
         "bkash_number": "", "nagad_number": "", "rocket_number": "",
         "bkash_on": "1", "nagad_on": "1", "rocket_on": "1",
+        "upay_number": "", "cellfin_number": "", "tap_number": "",
+        "surecash_number": "", "mcash_number": "", "okwallet_number": "",
+        "upay_on": "1", "cellfin_on": "1", "tap_on": "1",
+        "surecash_on": "1", "mcash_on": "1", "okwallet_on": "1",
+        # ডিপোজিট ফি: admin ON করলে ব্যালেন্সের টাকার উপর % ফি যোগ
+        # করে পাঠাতে হবে (১০০ নিতে ১% ফিতে ১০১); OFF = ফ্রি (১০০=১০০)
+        "deposit_fee_on": "0", "deposit_fee_percent": "1",
         "binance_on": "1", "binance_number": "",
         "binance_rate": str(BINANCE_DEFAULT_RATE),
         "autopay_on": "1", "registration_on": "1", "maintenance": "0",
@@ -290,6 +302,14 @@ def init_db():
         c.execute("ALTER TABLE payments ADD COLUMN callback_url TEXT DEFAULT ''")
     if "callback_sent" not in pcols:
         c.execute("ALTER TABLE payments ADD COLUMN callback_sent INTEGER DEFAULT 0")
+    # ফি: amount = ব্যালেন্সে যোগ হবে, send_amount = পাঠাতে হবে
+    for _tbl in ("deposits", "payments"):
+        _cols = {r[1] for r in c.execute(f"PRAGMA table_info({_tbl})")}
+        for _col in ("send_amount", "fee"):
+            if _col not in _cols:
+                c.execute(f"ALTER TABLE {_tbl} ADD COLUMN {_col} REAL DEFAULT 0")
+        c.execute(f"UPDATE {_tbl} SET send_amount=amount "
+                  "WHERE COALESCE(send_amount,0)=0")
     scols = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)")}
     if "tg_id" not in scols:
         c.execute("ALTER TABLE sms_trx ADD COLUMN tg_id TEXT DEFAULT ''")
@@ -301,6 +321,11 @@ def init_db():
         c.execute("ALTER TABLE sms_trx ADD COLUMN removed INTEGER DEFAULT 0")
     c.execute("UPDATE sms_trx SET expires_at=COALESCE(created,0)+? "
               "WHERE COALESCE(expires_at,0)=0", (SMS_EXPIRY_SECONDS,))
+    # আগের ৫-মিনিটের row-ও ৩০ মিনিট পর্যন্ত বাড়বে (used/remove বাদে)
+    c.execute("UPDATE sms_trx SET expires_at=COALESCE(created,0)+? "
+              "WHERE COALESCE(used,0)=0 AND COALESCE(removed,0)=0 "
+              "AND COALESCE(expires_at,0)<COALESCE(created,0)+?",
+              (SMS_EXPIRY_SECONDS, SMS_EXPIRY_SECONDS))
     # একই TrxID আলাদা মেম্বারের নামে আলাদা row থাকবে, যাতে কেউ অন্যের
     # TrxID আগে পাঠিয়ে আটকে দিতে না পারে: primary key (trx_id, tg_id)
     pk = {r[1] for r in c.execute("PRAGMA table_info(sms_trx)") if r[5]}
@@ -714,9 +739,31 @@ def parse_numbers(raw, u=None):
         pass
     if u is not None:
         for m in METHODS:
-            if not out[m] and clean_number(u[m]):
+            if not out[m] and m in u.keys() and clean_number(u[m]):
                 out[m] = [clean_number(u[m])]
     return out
+
+def deposit_fee(c, amount):
+    """(fee, send_amount): ফি ON থাকলে amount-এর উপর % যোগ করে
+    পাঠাতে হবে; OFF/ফ্রি হলে send = amount। ১০০ + ১% = ১০১ পাঠালে
+    ব্যালেন্সে ১০০ যোগ হবে।"""
+    amount = money(amount)
+    if setting(c, "deposit_fee_on", "0") != "1":
+        return 0.0, amount
+    pct = money(setting(c, "deposit_fee_percent", "1"))
+    pct = min(max(pct, 0), 100)
+    fee = money(amount * pct / 100)
+    return fee, money(amount + fee)
+
+
+def row_send_amount(row):
+    """Row-এর পাঠানোর পরিমাণ; পুরনো row-তে send_amount না থাকলে amount।"""
+    try:
+        v = money(row["send_amount"]) if "send_amount" in row.keys() else 0
+    except Exception:
+        v = 0
+    return v if v > 0 else money(row["amount"])
+
 
 def credit(c, tg_id, amount, typ, note, trx_id=""):
     """Caller-এর transaction-এর ভিতরে balance যোগ + history।"""
@@ -810,7 +857,7 @@ def sms_diagnose(c, trx_id, amount, tg_id=""):
 def try_auto_approve(c, dep):
     if setting(c, "autopay_on", "1") != "1":
         return False
-    if match_sms(c, dep["trx_id"], dep["amount"], dep["tg_id"]):
+    if match_sms(c, dep["trx_id"], row_send_amount(dep), dep["tg_id"]):
         return approve_deposit(c, dep)
     return False
 
@@ -2001,8 +2048,9 @@ class Handler(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------ member
     def public_settings(self, c):
-        keys = ["site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
-                "bkash_on", "nagad_on", "rocket_on", "autopay_on", "maintenance",
+        keys = ["site_name", "min_deposit", "autopay_on", "maintenance",
+                "deposit_fee_on", "deposit_fee_percent"] + \
+               [m + "_number" for m in METHODS] + [m + "_on" for m in METHODS] + [
                 "binance_on", "binance_number", "binance_rate",
                 "plan_pro_month", "plan_pro_year", "plan_premium_month", "plan_premium_year",
                 "sms_app_url", "referral_on", "referral_percent", "bot_username",
@@ -2153,6 +2201,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "status": blocked,
                                        "error": SMS_REMOVED_MSG if blocked == "removed"
                                                 else SMS_EXPIRED_MSG})
+            fee, send_amount = deposit_fee(c, amount)
             if method == "binance":
                 # Binance ডিপোজিট শুধু অটো — এডমিনের read-only API দিয়ে
                 # Order ID মিললেই যোগ হবে, manual approve নেই। না মিললে
@@ -2162,7 +2211,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"ok": False, "error":
                         "Binance ডিপোজিট এখন চালু নেই — এডমিনের অটো যাচাই "
                         "সেটআপ শেষ হয়নি। অন্য মাধ্যমে ডিপোজিট করুন।"})
-                usdt = binance_usdt(amount, binance_rate_of(c))
+                usdt = binance_usdt(send_amount, binance_rate_of(c))
                 if not binance_api_verify(owner, trx, usdt, now() - 82800):
                     return self.send_json({"ok": False, "status": "pending",
                         "error": "Binance Order ID এখনো মেলেনি — ঠিক "
@@ -2170,8 +2219,8 @@ class Handler(BaseHTTPRequestHandler):
                                  "১-২ মিনিট পর একই Order ID দিয়ে আবার "
                                  "চেষ্টা করুন। Manual approve নেই।"})
             c.execute("BEGIN IMMEDIATE")
-            cur = c.execute("INSERT INTO deposits(tg_id,method,amount,trx_id,created) VALUES(?,?,?,?,?)",
-                            (u["tg_id"], method, amount, trx, now()))
+            cur = c.execute("INSERT INTO deposits(tg_id,method,amount,trx_id,created,send_amount,fee) VALUES(?,?,?,?,?,?,?)",
+                            (u["tg_id"], method, amount, trx, now(), send_amount, fee))
             dep = c.execute("SELECT * FROM deposits WHERE id=?", (cur.lastrowid,)).fetchone()
             auto = approve_deposit(c, dep) if method == "binance" \
                 else try_auto_approve(c, dep)
@@ -2185,6 +2234,8 @@ class Handler(BaseHTTPRequestHandler):
                   "অটো যাচাই হয়ে ব্যালেন্সে যোগ হয়েছে" if auto
                   else "যাচাইয়ের অপেক্ষায়")]), "deposit")
             self.send_json({"ok": True, "auto_approved": auto,
+                            "amount": amount, "fee": fee,
+                            "send_amount": send_amount,
                             "msg": "ডিপোজিট যোগ হয়েছে!" if auto else
                                    ("ডিপোজিট পাঠানো হয়েছে, অটো যাচাই হলেই ব্যালেন্স যোগ হবে।"
                                     if setting(c, "manual_deposit_on", "1") != "1" else
@@ -2547,34 +2598,38 @@ class Handler(BaseHTTPRequestHandler):
             cb_url = valid_callback_url(cb_raw)
             if cb_url is None:
                 return self.send_json({"ok": False, "error": CALLBACK_ERR})
+            fee, send_amount = deposit_fee(c, amount)
             pid = "pay_" + secrets.token_hex(10)
-            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created,success_url,cancel_url,callback_url) "
-                      "VALUES(?,?,?,?,?,?,?,?,?)",
+            c.execute("INSERT INTO payments(id,tg_id,amount,method,metadata,created,success_url,cancel_url,callback_url,send_amount,fee) "
+                      "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                       (pid, u["tg_id"], amount, method,
                        json.dumps(body.get("metadata", ""), ensure_ascii=False)[:500], now(),
-                       success_url, cancel_url, cb_url))
+                       success_url, cancel_url, cb_url, send_amount, fee))
             c.commit()
             if method == "binance":
                 rate = binance_rate_of(c, u)
-                usdt = binance_usdt(amount, rate)
+                usdt = binance_usdt(send_amount, rate)
                 return self.send_json({
                     "ok": True, "payment_id": pid, "amount": amount,
+                    "fee": fee, "send_amount": send_amount,
                     "method": method, "pay_to": u["binance_pay_id"],
                     "usdt_amount": usdt, "usdt_rate": rate, "status": "pending",
                     "callback_url": cb_url or (u["callback_url"] if "callback_url" in u.keys() else "") or "",
                     "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
                     "msg": f"Binance Pay ID-তে {usdt:.2f} USDT পাঠিয়ে Order ID "
                            f"দিয়ে verify করুন"})
-            number = u[method] or setting(c, method + "_number")
+            _nums = parse_numbers(u["numbers_json"], u) if "numbers_json" in u.keys() else {}
+            number = (_nums.get(method) or [""])[0] or setting(c, method + "_number")
             warn = "" if number else (
                 f"{METHOD_BN[method]} নম্বর এখনো বসানো হয়নি — SMS App-এর "
                 "প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট "
                 "পেজে নম্বর দেখতে পাবে না।")
-            self.send_json({"ok": True, "payment_id": pid, "amount": amount, "method": method,
+            self.send_json({"ok": True, "payment_id": pid, "amount": amount,
+                            "fee": fee, "send_amount": send_amount, "method": method,
                             "pay_to": number, "status": "pending", "warning": warn,
                             "callback_url": cb_url or (u["callback_url"] if "callback_url" in u.keys() else "") or "",
                             "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
-                            "msg": f"{METHOD_BN[method]} নম্বরে ৳{amount:.2f} পাঠিয়ে TrxID দিয়ে verify করুন"})
+                            "msg": f"{METHOD_BN[method]} নম্বরে ৳{send_amount:.2f} পাঠিয়ে TrxID দিয়ে verify করুন"})
         finally:
             c.close()
 
@@ -2593,7 +2648,7 @@ class Handler(BaseHTTPRequestHandler):
             return "rejected", ("মালিকের Binance অটো যাচাই সেটআপ শেষ "
                                 "হয়নি — অন্য মাধ্যমে পেমেন্ট করুন")
         rate = binance_rate_of(c, owner)
-        usdt = binance_usdt(pay["amount"], rate)
+        usdt = binance_usdt(row_send_amount(pay), rate)
         if binance_api_verify(owner, order_id, usdt, pay["created"]):
             c.execute("BEGIN IMMEDIATE")
             fresh = c.execute("SELECT * FROM payments WHERE id=?",
@@ -2701,7 +2756,7 @@ class Handler(BaseHTTPRequestHandler):
                                            "error": LIMIT_MSG, "msg": LIMIT_MSG,
                                            "metadata": meta})
                 c.execute("BEGIN IMMEDIATE")
-                if match_sms(c, trx, pay["amount"], u["tg_id"]):
+                if match_sms(c, trx, row_send_amount(pay), u["tg_id"]):
                     cur = c.execute("UPDATE payments SET status='paid', trx_id=?, paid_at=? "
                                     "WHERE id=? AND status='pending'", (trx, now(), pid))
                     if cur.rowcount == 1:
@@ -2728,7 +2783,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True, "status": "pending",
                             "amount": money(pay["amount"]),
                             "metadata": meta,
-                            "msg": sms_diagnose(c, trx, pay["amount"], u["tg_id"]) if trx else
+                            "msg": sms_diagnose(c, trx, row_send_amount(pay), u["tg_id"]) if trx else
                                    "TrxID দিন, তারপর যাচাই করুন"})
         finally:
             c.close()
@@ -2738,12 +2793,18 @@ class Handler(BaseHTTPRequestHandler):
         """Payment page (/pay/<id>)-এর তথ্য। 'demo' হলে নমুনা তথ্য, আসল টাকা না।
         মালিকের Brand Key/tg_id এখানে কখনো যাবে না।"""
         if pid == "demo":
+            c = db()
+            try:
+                fee, send_amount = deposit_fee(c, 100)
+            finally:
+                c.close()
             demo_methods = {m: {"number": "01700-000000", "on": True} for m in METHODS}
             demo_methods["binance"] = {"number": "123456789", "on": True,
-                                       "usdt": binance_usdt(100, BINANCE_DEFAULT_RATE),
+                                       "usdt": binance_usdt(send_amount, BINANCE_DEFAULT_RATE),
                                        "rate": BINANCE_DEFAULT_RATE}
             return self.send_json({
                 "ok": True, "demo": True, "status": "pending", "amount": 100,
+                "fee": fee, "send_amount": send_amount,
                 "method": "bkash", "brand_name": "QuickPay (ডেমো)",
                 "methods": demo_methods})
         c = db()
@@ -2753,8 +2814,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"}, 404)
             u = c.execute("SELECT * FROM users WHERE tg_id=?", (pay["tg_id"],)).fetchone()
             methods = {}
+            _nums = parse_numbers(u["numbers_json"], u) if u and "numbers_json" in u.keys() else {}
             for m in METHODS:
-                number = (u[m] if u else "") or setting(c, m + "_number")
+                number = (_nums.get(m) or [""])[0] or setting(c, m + "_number")
                 methods[m] = {"number": number,
                               "on": setting(c, m + "_on", "1") == "1" and bool(number)}
             rate = binance_rate_of(c, u)
@@ -2763,10 +2825,12 @@ class Handler(BaseHTTPRequestHandler):
                 "on": setting(c, "binance_on", "1") == "1"
                       and bool(u and (u["binance_pay_id"] or "").strip())
                       and binance_api_set(u),
-                "usdt": binance_usdt(pay["amount"], rate), "rate": rate}
+                "usdt": binance_usdt(row_send_amount(pay), rate), "rate": rate}
             self.send_json({
                 "ok": True, "demo": False, "status": pay["status"],
-                "amount": money(pay["amount"]), "method": pay["method"],
+                "amount": money(pay["amount"]),
+                "fee": money(pay["fee"]) if "fee" in pay.keys() else 0,
+                "send_amount": row_send_amount(pay), "method": pay["method"],
                 # autopay-return: সফল হলে payment page এই লিংকে ফেরত পাঠাবে
                 "success_url": (pay["success_url"] if "success_url" in pay.keys() else "") or "",
                 "cancel_url": (pay["cancel_url"] if "cancel_url" in pay.keys() else "") or "",
@@ -2818,7 +2882,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "amount": money(pay["amount"]),
                                        "trx_id": trx, "msg": msg, "error": msg})
             c.execute("BEGIN IMMEDIATE")
-            if match_sms(c, trx, pay["amount"], pay["tg_id"]):
+            if match_sms(c, trx, row_send_amount(pay), pay["tg_id"]):
                 cur = c.execute(
                     "UPDATE payments SET status='paid', trx_id=?, paid_at=?, method=? "
                     "WHERE id=? AND status='pending'",
@@ -2844,7 +2908,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "amount": money(pay["amount"]),
                                        "msg": msg, "error": msg})
             self.send_json({"ok": True, "status": "pending", "amount": money(pay["amount"]),
-                            "msg": sms_diagnose(c, trx, pay["amount"], pay["tg_id"])})
+                            "msg": sms_diagnose(c, trx, row_send_amount(pay), pay["tg_id"])})
         finally:
             c.close()
 
@@ -2874,7 +2938,7 @@ class Handler(BaseHTTPRequestHandler):
             numbers = parse_numbers(json.dumps(
                 {m: body.get(m, []) for m in METHODS}, ensure_ascii=False))
             if owner == "":
-                # মালিকের global secret: site-এর deposit নম্বর
+                # মালিকের global secret: site-এর deposit নম্বর (সব মাধ্যম)
                 for m in METHODS:
                     c.execute("INSERT INTO settings(k,v) VALUES(?,?) "
                               "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
@@ -2962,7 +3026,8 @@ class Handler(BaseHTTPRequestHandler):
                 # একাধিক মিললে ভুল এড়াতে কাস্টমারের TrxID দেওয়ার অপেক্ষা।
                 pays = c.execute(
                     "SELECT * FROM payments WHERE tg_id=? AND status='pending' "
-                    "AND ROUND(amount,2)=? ORDER BY created DESC LIMIT 2",
+                    "AND ROUND(COALESCE(NULLIF(send_amount,0),amount),2)=? "
+                    "ORDER BY created DESC LIMIT 2",
                     (owner, amount)).fetchall()
                 if len(pays) == 1 and match_sms(c, trx, amount, owner):
                     pay = pays[0]
@@ -3549,8 +3614,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if not self.require_admin(c, body):
                 return
-            allowed = {"site_name", "min_deposit", "bkash_number", "nagad_number", "rocket_number",
-                       "bkash_on", "nagad_on", "rocket_on", "autopay_on", "registration_on",
+            allowed = {"site_name", "min_deposit", "autopay_on", "registration_on",
+                       "deposit_fee_on", "deposit_fee_percent"} | \
+                      {m + "_number" for m in METHODS} | {m + "_on" for m in METHODS} | {
                        "binance_on", "binance_number", "binance_rate",
                        "maintenance", "plan_pro_month", "plan_pro_year",
                        "plan_premium_month", "plan_premium_year", "welcome_text",
@@ -3576,8 +3642,14 @@ class Handler(BaseHTTPRequestHandler):
                         if k == "referral_percent" and money(v) > 100:
                             return self.send_json({"ok": False, "error":
                                 "রেফার commission 100%-এর বেশি হবে না"})
-                    if k == "referral_lifetime_on":
+                    if k == "referral_lifetime_on" or k == "deposit_fee_on" \
+                            or k.endswith("_on"):
                         v = "1" if v == "1" else "0"
+                    if k == "deposit_fee_percent":
+                        if money(v) < 0 or money(v) > 100:
+                            return self.send_json({"ok": False, "error":
+                                "ডিপোজিট ফি 0–100%-এর মধ্যে হতে হবে"})
+                        v = str(money(v))
                     if k == "panel_effect" and v not in PANEL_EFFECTS:
                         v = "glow"
                     if k == "welcome_photo_url" and v \

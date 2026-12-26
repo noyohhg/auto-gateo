@@ -32,18 +32,20 @@ import java.util.Calendar;
  *   verified   — server বলেছে deposit/payment মিলেছে (verify হয়েছে)
  *   unverified — server-এ গেছে, কিন্তু এখনো কোনো deposit-এর সঙ্গে মেলেনি
  *   pending    — পাঠানো বাকি (ইন্টারনেট/setup সমস্যা), queue-তে আছে
- *   expired    — মেসেজ ধরার ৫ মিনিট পার, আর verify হবে না
+ *   expired    — মেসেজ ধরার ৩০ মিনিট পার, আর verify হবে না
  *   removed    — Remove বাটনে সরানো, আর verify হবে না
  */
 public final class Sender {
 
     private static final String PREF = "autopay_sms";
+    public static final String[] METHODS = {"bkash", "nagad", "rocket",
+            "upay", "cellfin", "tap", "surecash", "mcash", "okwallet"};
     /** History বদলালেই এই broadcast যায় — খোলা হোম সঙ্গে সঙ্গে update হয়। */
     public static final String ACTION_UPDATED = "com.autopay.sms.UPDATED";
     private static final Object LOCK = new Object();
     private static final int HISTORY_MAX = 100;
-    /** মেসেজ ধরার পর verify করার সময়সীমা: ৫ মিনিট। */
-    public static final long EXPIRY_MS = 5 * 60 * 1000L;
+    /** মেসেজ ধরার পর verify করার সময়সীমা: ৩০ মিনিট। */
+    public static final long EXPIRY_MS = 30 * 60 * 1000L;
 
     private Sender() {
     }
@@ -85,7 +87,7 @@ public final class Sender {
         try {
             JSONObject saved = new JSONObject(
                     prefs(ctx).getString("numbers_json", "{}"));
-            for (String m : new String[]{"bkash", "nagad", "rocket"}) {
+            for (String m : METHODS) {
                 JSONArray arr = saved.optJSONArray(m);
                 if (arr == null) {
                     arr = new JSONArray();
@@ -97,9 +99,7 @@ public final class Sender {
             }
         } catch (JSONException e) {
             try {
-                out.put("bkash", new JSONArray());
-                out.put("nagad", new JSONArray());
-                out.put("rocket", new JSONArray());
+                for (String m : METHODS) out.put(m, new JSONArray());
             } catch (JSONException ignored) {
             }
         }
@@ -110,7 +110,7 @@ public final class Sender {
         SharedPreferences.Editor e = prefs(ctx).edit()
                 .putString("numbers_json", numbers.toString());
         // পুরনো একক নম্বরের জায়গাতেও প্রথম নম্বরটা রাখি (phoneFor-এর জন্য)
-        for (String m : new String[]{"bkash", "nagad", "rocket"}) {
+        for (String m : METHODS) {
             JSONArray arr = numbers.optJSONArray(m);
             e.putString(m, arr != null && arr.length() > 0 ? arr.optString(0) : "");
         }
@@ -206,7 +206,7 @@ public final class Sender {
     public static String statusBn(String state) {
         if ("verified".equals(state)) return "Verify হয়েছে";
         if ("unverified".equals(state)) return "Server-এ গেছে, এখনো মেলেনি";
-        if ("expired".equals(state)) return "সময় শেষ — ৫ মিনিট পার, আর verify হবে না";
+        if ("expired".equals(state)) return "সময় শেষ — ৩০ মিনিট পার, আর verify হবে না";
         if ("removed".equals(state)) return "Remove করা হয়েছে — আর verify হবে না";
         return "পাঠানো বাকি";
     }
@@ -219,7 +219,7 @@ public final class Sender {
 
     /**
      * পুরনো version-এর entry-তে state নেই — status লেখা থেকে বুঝে নিই।
-     * Verify না হওয়া মেসেজ ৫ মিনিট পার হলেই expired (server-ও আটকায়)।
+     * Verify না হওয়া মেসেজ ৩০ মিনিট পার হলেই expired (server-ও আটকায়)।
      */
     public static String stateOf(JSONObject o) {
         if (o.optBoolean("removed")) {
@@ -336,7 +336,7 @@ public final class Sender {
      * টাকা-আসা SMS খুঁজে পাঠায়। Watermark থাকে, তাই পুরনো SMS
      * বার বার আসে না; প্রথমবার শেষ ১০ মিনিট, এরপর শেষ scan থেকে
      * (সর্বোচ্চ ২৪ ঘণ্টা পিছনে)। SMS-এর আসল সময়ই server-এ যায়,
-     * তাই ৫ মিনিট expiry-র নিয়ম বদলায় না।
+     * তাই ৩০ মিনিট expiry-র নিয়ম বদলায় না।
      * ফেরত: নতুন ধরা SMS-এর সংখ্যা। Background thread-এ ডাকুন।
      */
     public static int scanInbox(Context ctx) {
@@ -348,8 +348,8 @@ public final class Sender {
         }
         long now = System.currentTimeMillis();
         long wm = prefs(ctx).getLong("inbox_scan_wm", 0);
-        long from = wm == 0 ? now - 10 * 60 * 1000L
-                : Math.max(wm - 2 * 60 * 1000L, now - 24 * 3600 * 1000L);
+        long from = wm == 0 ? now - 35 * 60 * 1000L
+                : Math.max(wm - 5 * 60 * 1000L, now - 24 * 3600 * 1000L);
         int found = 0;
         Cursor c = null;
         try {
@@ -672,7 +672,7 @@ public final class Sender {
                 body.put("phone", phoneFor(ctx, item.optString("method")));
                 body.put("raw", item.optString("raw"));
                 body.put("manual", item.optBoolean("manual"));
-                // মেসেজ ধরার সময় — server ৫ মিনিট expiry এখান থেকেই ধরবে,
+                // মেসেজ ধরার সময় — server ৩০ মিনিট expiry এখান থেকেই ধরবে,
                 // দেরিতে পৌঁছালেও সময় বাড়বে না
                 body.put("sms_time", item.optLong("time"));
                 JSONObject resp = post(ctx, "/api/sms", body);

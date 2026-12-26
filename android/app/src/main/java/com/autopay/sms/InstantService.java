@@ -170,11 +170,11 @@ public class InstantService extends Service {
                 return;
             }
             retryNow();
-            handler.postDelayed(this, 30000);
+            handler.postDelayed(this, 15000);
         }
     };
 
-    /** প্রতি ১ মিনিটে inbox scan — receiver miss করলেও SMS ধরা পড়বে। */
+    /** প্রতি ২০ সেকেন্ডে inbox scan — receiver miss করলেও SMS ধরা পড়বে। */
     private final Runnable scanLoop = new Runnable() {
         @Override
         public void run() {
@@ -190,7 +190,7 @@ public class InstantService extends Service {
                     if (wl != null && wl.isHeld()) wl.release();
                 }
             }).start();
-            handler.postDelayed(this, 60000);
+            handler.postDelayed(this, 20000);
         }
     };
 

@@ -542,7 +542,6 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
   <button class="side-btn" data-v="txns" onclick="go('txns')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><span class="stx"><b>লেনদেন</b><small>সব লেনদেনের তালিকা</small></span></button>
   <div class="menu-group">পেমেন্ট সেটিং</div>
   <button class="side-btn" data-v="set-auto" onclick="go('set-auto')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="stx"><b>Auto Deposit</b><small>নম্বর, Brand Key, ON/OFF</small></span></button>
-  <button class="side-btn" data-v="set-binance" onclick="go('set-binance')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span><span class="stx"><b>Binance Pay</b><small>Pay ID ও USDT rate</small></span></button>
   <button class="side-btn" data-v="set-sms" onclick="go('set-sms')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="stx"><b>SMS App</b><small>App ডাউনলোড লিংক</small></span></button>
   <div class="menu-group">চ্যানেল</div>
   <button class="side-btn" data-v="set-force" onclick="go('set-force')"><span class="nic"><svg class="icon" aria-hidden="true"><use href="#i-mega"/></svg></span><span class="stx"><b>ফোর্স জয়েন</b><small>যত খুশি চ্যানেল যোগ করুন</small></span></button>
@@ -580,9 +579,15 @@ if (tg) { tg.ready(); tg.expand(); }
 let initData = (tg && tg.initData) || sessionStorage.getItem("initData") || "";
 if (initData) sessionStorage.setItem("initData", initData);
 const demoUser = new URLSearchParams(location.search).get("demo") || "";
-const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"], binance:["Binance Pay","#f0b90b"]};
+const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"],
+ upay:["উপায়","#0057a8"], cellfin:["সেলফিন","#007a3d"], tap:["ট্যাপ","#6d28d9"],
+ surecash:["শিওরক্যাশ","#c2410c"], mcash:["এমক্যাশ","#0f766e"], okwallet:["ওকে ওয়ালেট","#b45309"],
+ binance:["Binance Pay ($)","#f0b90b"]};
+const METHODS=["bkash","nagad","rocket","upay","cellfin","tap","surecash","mcash","okwallet"];
+const EN={upay:"upay",cellfin:"CellFin",tap:"TAP",surecash:"SureCash",mcash:"mCash",okwallet:"OK Wallet"};
 const BRAND_IMG = {bkash:"/img/bkash.png", nagad:"/img/nagad.jpg", rocket:"/img/rocket.jpg"};
-const brandImg = (m,h=24) => BRAND_IMG[m] ? `<img src="${BRAND_IMG[m]}" alt="${(MB[m]||[""])[0]} logo" style="height:${h}px;width:${Math.round(h*1.7)}px;object-fit:cover;border-radius:6px;vertical-align:middle">` : "";
+const brandImg = (m,h=24) => BRAND_IMG[m] ? `<img src="${BRAND_IMG[m]}" alt="${(MB[m]||[""])[0]} logo" style="height:${h}px;width:${Math.round(h*1.7)}px;object-fit:cover;border-radius:6px;vertical-align:middle">`
+ : (EN[m] ? `<span style="display:inline-flex;align-items:center;justify-content:center;height:${h}px;min-width:${Math.round(h*1.7)}px;padding:0 6px;border-radius:6px;background:${MB[m][1]};color:#fff;font-weight:900;font-size:11px;vertical-align:middle">${EN[m]}</span>` : "");
 const $ = id => document.getElementById(id);
 const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
@@ -705,7 +710,7 @@ async function userDetail(id){
     <label class="f">${ic('key')} Brand Key</label><code>${esc(u.brand_key)}</code>
     <button class="btn small red" onclick="userBrandRegen('${u.tg_id}')">${ic('refresh')}নতুন Brand Key (পুরনো বন্ধ)</button>
     <label class="f">${ic('phone')} পেমেন্ট নম্বর (App থেকে)</label>
-    <div class="mut" style="line-height:1.8">${["bkash","nagad","rocket"].map(m =>
+    <div class="mut" style="line-height:1.8">${METHODS.map(m =>
       `${brandImg(m)} <b>${MB[m][0]}:</b> ${(nums[m]||[]).length ? nums[m].map(esc).join(", ") : "—"}`).join("<br>")}</div>
     <div style="height:13px"></div>
     <div class="grid2">
@@ -851,9 +856,9 @@ async function loadDeps(){
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
               rejected:'<span class="pill bad">বাতিল</span>'};
   $("depList").innerHTML = r.deposits.length ? r.deposits.map(d => `
-    <div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${BRAND_IMG[d.method] ? brandImg(d.method,30) : ic('card')}</div>
+    <div class="row"><div class="ic" style="background:${(MB[d.method]||MB.bkash)[1]}22">${BRAND_IMG[d.method] ? brandImg(d.method,30) : ic('card')}</div>
       <div class="main"><b>${esc(d.name || d.tg_id)} · ${tk(d.amount)}</b>
-      <small>${MB[d.method][0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
+      <small>${(MB[d.method]||[d.method])[0]} · ${esc(d.trx_id)} · ${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
       ${d.status==="pending" && d.method!=="binance"
         ? `<button class="btn small icon-only" onclick="decideDep(${d.id},'approve')" aria-label="অনুমোদন" title="অনুমোদন">${ic('check')}</button>
            <button class="btn small red icon-only" onclick="decideDep(${d.id},'reject')" aria-label="বাতিল" title="বাতিল">${ic('x')}</button>`
@@ -940,13 +945,19 @@ function renderSettings(){
       <div class="mut" style="margin:5px 0 8px">এখান থেকে অটো ডিপোজিট চালু/বন্ধ, নম্বর আর Brand Key — সব control হবে। মেম্বার অটো আর ম্যানুয়াল দুইভাবেই ডিপোজিট করতে পারবে।</div>
       ${sw("autopay_on","অটো ডিপোজিট চালু","SMS এলে নিজে নিজে যাচাই হবে")}
       ${sw("manual_deposit_on","ম্যানুয়াল ডিপোজিট চালু","এডমিন approve করলে ব্যালেন্স যোগ হবে")}
-      ${inp("bkash_number", brandImg("bkash") + " বিকাশ নম্বর (ডিপোজিট)")}
-      ${inp("nagad_number", brandImg("nagad") + " নগদ নম্বর")}
-      ${inp("rocket_number", brandImg("rocket") + " রকেট নম্বর")}
+      <h3 class="sec">${ic('card')} ডিপোজিট ফি</h3>
+      ${sw("deposit_fee_on","ডিপোজিট ফি চালু","বন্ধ থাকলে ফ্রি — ১০০ পাঠালে ১০০-ই যোগ হবে")}
+      ${inp("deposit_fee_percent","ফি কত % (যেমন 1 = ১০০ টাকায় ১ টাকা ফি, পাঠাতে হবে ১০১)","number","1")}
+      <div class="mut" id="feeExample"></div>
+      <h3 class="sec">${ic('phone')} সব মাধ্যমের নম্বর (প্রতি লাইনে ২টা)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px">
+      ${METHODS.map(m=>`<div>${inp(m+"_number", brandImg(m) + " " + MB[m][0] + " নম্বর")}${sw(m+"_on", MB[m][0] + " চালু")}</div>`).join("")}
+      </div>
       ${inp("min_deposit","সর্বনিম্ন ডিপোজিট ৳","number")}
-      ${sw("bkash_on", brandImg("bkash") + " বিকাশ চালু")}
-      ${sw("nagad_on", brandImg("nagad") + " নগদ চালু")}
-      ${sw("rocket_on", brandImg("rocket") + " রকেট চালু")}
+      <h3 class="sec">${ic('diamond')} Binance Pay ($) — শুধু অটো</h3>
+      ${inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)")}
+      ${inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120")}
+      ${sw("binance_on","Binance Pay চালু")}
       <h3 class="sec">${ic('key')} Brand Key বসান</h3>
       <div class="mut">${st.admin_brand_key_set
         ? "Brand Key বসানো আছে (শেষ ৪টা: " + esc(st.admin_brand_key_last4 || "") + ")। পুরো Key নিরাপত্তার জন্য দেখানো হয় না।"
@@ -961,10 +972,12 @@ function renderSettings(){
       <div style="height:10px"></div><button class="btn" onclick="saveSettings('Auto Deposit সেভ হয়েছে')">${ic('save')}Auto Deposit সেটিংস সেভ করুন</button>
     </div>`;
   $("setBinance").innerHTML =
-    card("diamond","Binance Pay (শুধু অটো)","Binance শুধু অটো যাচাই, manual approve নেই। মেম্বার প্রোফাইলের guide দেখে নিজের Pay ID + read-only API Key/Secret বসাবে। ডিপোজিটে Binance চালু করতে এডমিনকেও নিজের প্রোফাইলে Pay ID + API Key বসাতে হবে।",
-      inp("binance_number","এডমিনের Binance Pay ID / UID (ডিপোজিটের জন্য)") +
-      inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120") +
-      sw("binance_on","Binance Pay চালু"));
+    '<div class="card empty">Binance Pay এখন Auto Deposit page-এর ভিতরেই আছে।</div>';
+  const fe=$("feeExample");
+  if(fe){const pct=Number(st.deposit_fee_percent||0);
+    fe.textContent = st.deposit_fee_on==="1"
+      ? "উদাহরণ: ব্যালেন্সে ৳100 নিতে ফি "+pct+"% সহ পাঠাতে হবে ৳"+(100+pct).toFixed(2)
+      : "ফি বন্ধ (ফ্রি): ৳100 পাঠালেই ব্যালেন্সে ৳100 যোগ হবে।";}
   $("setSms").innerHTML =
     card("phone","SMS App","আলাদা ডাউনলোড লিংক থাকলে বসান। খালি রাখলেই App mini bot/chat থেকে যাবে।",
       inp("sms_app_url","SMS App আলাদা ডাউনলোড লিংক (ঐচ্ছিক)","text","খালি রাখুন"));
@@ -1140,18 +1153,18 @@ async function liveTest(){
             r.ok ? r.msg : (r.error || "আবার চেষ্টা করুন"), !!r.ok);
 }
 async function saveSettings(popupTitle){
-  const keys = ["site_name","welcome_text","bkash_number","nagad_number","rocket_number",
-    "min_deposit","sms_app_url","live_channel",
+  const keys = ["site_name","welcome_text","min_deposit","sms_app_url","live_channel",
     "referral_percent","referral_fixed_amount","referral_days",
-    "bot_username","binance_number","binance_rate",
-    "welcome_photo_url","panel_effect"];
+    "bot_username","binance_number","binance_rate","deposit_fee_percent",
+    "welcome_photo_url","panel_effect"].concat(METHODS.map(m=>m+"_number"));
   const sws = ["autopay_on","manual_deposit_on","registration_on","maintenance",
-    "bkash_on","nagad_on","rocket_on","live_channel_on","live_on_deposit",
+    "live_channel_on","live_on_deposit","deposit_fee_on",
     "live_on_plan","live_on_payment","live_on_member","force_join_on",
-    "referral_on","referral_lifetime_on","binance_on","welcome_photo_on","effect_on"];
+    "referral_on","referral_lifetime_on","binance_on","welcome_photo_on","effect_on"]
+    .concat(METHODS.map(m=>m+"_on"));
   const settings = {};
-  keys.forEach(k => settings[k] = $("as_"+k).value);
-  sws.forEach(k => settings[k] = $("as_"+k).checked ? "1" : "0");
+  keys.forEach(k => { if($("as_"+k)) settings[k] = $("as_"+k).value; });
+  sws.forEach(k => { if($("as_"+k)) settings[k] = $("as_"+k).checked ? "1" : "0"; });
   const r = await api("/api/admin/settings/save", {settings});
   if (!r.ok){ showPopup("সেভ হয়নি", r.error || "আবার চেষ্টা করুন", false); return; }
   if (popupTitle) showPopup(popupTitle, r.msg || "সেভ হয়েছে");

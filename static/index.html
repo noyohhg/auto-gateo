@@ -50,7 +50,8 @@ h3.sec{font-size:14px;margin:15px 2px 8px}
 label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);outline:none}
 input:focus,textarea:focus{border-color:var(--green)}
-.methods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tlogo{width:100%;max-width:110px;height:46px;margin:0 auto 4px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px}
 .method .blogo{width:100%;max-width:82px;height:46px;object-fit:cover}
 .method{border:2px solid var(--line);border-radius:13px;padding:11px 4px;text-align:center;background:var(--card);font-weight:700;font-size:13px}
 .method .dot{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;display:grid;place-items:center;color:#fff;font-weight:700}
@@ -350,7 +351,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="bin">
         <span class="btag"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> বাংলাদেশে অটো পেমেন্ট</span>
         <h2>এক বটেই <em>সব কিছু</em></h2>
-        <p>বিকাশ · নগদ · রকেট · Binance Pay — টাকা পাঠালেই নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
+        <p>সব মোবাইল ব্যাংকিং · Binance Pay ($) — টাকা পাঠালেই নিজে নিজে যাচাই, ব্যালেন্সে যোগ সঙ্গে সঙ্গে।</p>
         <div class="bchips"><span style="background:#00a86b">অটো যাচাই</span><span style="background:#e8890c">৫ মিনিটে verify</span><span style="background:#1d6fe0">SMS App</span><span style="background:#7c3aed">সঙ্গে সঙ্গে ব্যালেন্স</span></div>
       </div>
       <img class="bart" src="/logo.jpg" alt="QuickPay logo">
@@ -382,7 +383,6 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <button onclick="go('plan')"><span style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>প্ল্যান কিনুন</button>
       <button onclick="go('deposit')"><span style="background:linear-gradient(135deg,#34d399,#059669)"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg></span>ডিপোজিট</button>
       <button onclick="go('settings')"><span style="background:linear-gradient(135deg,#ff7eb6,#e2136e)"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>প্রোফাইল</button>
-      <button onclick="goBinance()"><span style="background:linear-gradient(135deg,#ffe27a,#f0b90b)"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span>Binance</button>
       <button onclick="window.open((state&&state.public_url||location.origin)+'/pay/demo','_blank')"><span style="background:linear-gradient(135deg,#60a5fa,#155eef)"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></span>ডেমো পেজ</button>
     </div>
     <div class="card steps-card">
@@ -391,9 +391,9 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <div class="step"><div class="n">১</div><div><b>বটে ঢুকলেই অ্যাকাউন্ট তৈরি</b><br>আলাদা রেজিস্ট্রেশন লাগবে না, ফ্রি প্ল্যান নিজে চালু হয়ে গেছে।</div></div>
       <div class="step"><div class="n">২</div><div><b>SMS App ডাউনলোড করুন</b><br>উপরের SMS App বাটনে tap করলেই বটের chat-এ App আসবে, install করুন।</div></div>
       <div class="step"><div class="n">৩</div><div><b>প্রোফাইল থেকে Secret Key বসান</b><br>প্রোফাইল পেজে Server URL আর আপনার নিজের Secret Key আছে, App-এ বসান। App থেকেও সব setup করা যাবে।</div></div>
-      <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>বিকাশ/নগদ/রকেট নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
+      <div class="step"><div class="n">৪</div><div><b>App-এ নিজের নম্বর যোগ করুন</b><br>সব মাধ্যমের নম্বর App-এর প্রোফাইলে যোগ করে SMS permission Allow করুন।</div></div>
       <div class="step"><div class="n">৫</div><div><b>Binance Pay-ও চলবে</b><br>প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসালেই কাস্টমার USDT পাঠিয়ে Order ID দেবে, নিজে নিজে অটো যাচাই হবে। Manual approve নেই।</div></div>
-      <div class="step"><div class="n">৬</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে। মেসেজ ধরার ৫ মিনিটের মধ্যে verify না হলে ওই TrxID আর verify হবে না; App-এ মেসেজের নিচে Remove চাপলে ওই মেসেজ list থেকে পুরো মুছে যাবে, আর verify হবে না।</div></div>
+      <div class="step"><div class="n">৬</div><div><b>অটো ডিপোজিট লিংক তৈরি করুন</b><br>API পেজে টাকার পরিমাণ দিয়ে লিংক বানিয়ে কাস্টমারকে দিন — টাকা পাঠালেই নিজে যাচাই হয়ে ব্যালেন্সে যোগ হবে। মেসেজ ধরার ৩০ মিনিটের মধ্যে verify না হলে ওই TrxID আর verify হবে না; App-এ মেসেজের নিচে Remove চাপলে ওই মেসেজ list থেকে পুরো মুছে যাবে, আর verify হবে না।</div></div>
     </div>
     <div class="card" id="usageCard"></div>
     <div class="card refer" id="referCard" style="display:none"></div>
@@ -421,15 +421,18 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
       <b><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg> ডিপোজিট করুন</b>
       <label class="f">মেথড বেছে নিন</label>
       <div class="methods" id="methods"></div>
+      <div id="depForm" style="display:none">
       <div class="mut" id="payTo" style="margin-top:9px"></div>
-      <label class="f">পরিমাণ (৳)</label>
-      <input id="depAmount" type="number" inputmode="decimal" placeholder="যেমন 100">
+      <label class="f">ব্যালেন্সে কত টাকা নিতে চান (৳)</label>
+      <input id="depAmount" type="number" inputmode="decimal" placeholder="যেমন 100" oninput="depFeeCalc()">
+      <div class="mut" id="depFeeLine" style="margin-top:7px;font-weight:800;color:#b91c1c"></div>
       <div class="quick" id="quickAmts"></div>
       <label class="f" id="depTrxLabel">TrxID (পেমেন্টের পর পাওয়া)</label>
       <input id="depTrx" placeholder="যেমন 9HX7K2LMNP" style="text-transform:uppercase">
       <div style="height:13px"></div>
       <button class="btn" id="depBtn" onclick="doDeposit()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>ডিপোজিট সাবমিট করুন</button>
       <div class="mut" style="margin-top:8px" id="depModeNote">নম্বরে টাকা পাঠিয়ে TrxID দিলেই যাচাই হয়ে ব্যালেন্স যোগ হবে।</div>
+      </div>
     </div>
     <h3 class="sec"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> ডিপোজিট হিস্ট্রি</h3>
     <div class="card" id="depList"><div class="empty">—</div></div>
@@ -462,7 +465,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
     </div>
     <div class="card paylink">
       <b><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg> অটো ডিপোজিট লিংক তৈরি করুন</b>
-      <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে বিকাশ/নগদ/রকেট/Binance Pay-তে টাকা পাঠিয়ে TrxID/Order ID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
+      <div class="mut" style="margin-top:5px">টাকার পরিমাণ দিয়ে বাটন চাপলেই পেমেন্ট লিংক তৈরি হবে। লিংকটা কাস্টমারকে দিন — সে সব মাধ্যমে টাকা পাঠিয়ে TrxID/Order ID দিলেই নিজে যাচাই হয়ে আপনার ব্যালেন্সে যোগ হবে।</div>
       <label class="f">পরিমাণ (৳) — যেকোনো সংখ্যা, ছোট-বড় যা মন চায়</label>
       <input id="payAmount" type="text" inputmode="decimal" placeholder="যেমন 1, 5.50, 100, 100000">
       <label class="f">মাধ্যম</label>
@@ -651,10 +654,10 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
     <div class="qp-foot-in">
       <div class="qp-foot-head">
         <div class="logo"><img src="/logo.jpg" alt="QuickPay logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-        <div><b>QuickPay</b><small>বিকাশ · নগদ · রকেট · Binance Pay — অটো পেমেন্ট, নিজে নিজে যাচাই</small></div>
+        <div><b>QuickPay</b><small>সব মোবাইল ব্যাংকিং · Binance Pay ($) — অটো পেমেন্ট, নিজে নিজে যাচাই</small></div>
         <span class="qp-foot-ver">v4.8</span>
       </div>
-      <div class="qp-foot-grid"><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#2ee6a8,#00a86b)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><b>নিরাপদ যাচাই</b><small>Key কাউকে দেবেন না</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><b>৫ মিনিট নিয়ম</b><small>এর মধ্যে verify করুন</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#38b6ff,#155eef)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><b>SMS App</b><small>ফোনে চালু রাখুন</small></div></div>
+      <div class="qp-foot-grid"><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#2ee6a8,#00a86b)"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><b>নিরাপদ যাচাই</b><small>Key কাউকে দেবেন না</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#ffd23e,#f5a623)"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><b>৩০ মিনিট নিয়ম</b><small>এর মধ্যে verify করুন</small></div><div class="qp-foot-item"><span class="fic" style="background:linear-gradient(135deg,#38b6ff,#155eef)"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><b>SMS App</b><small>ফোনে চালু রাখুন</small></div></div>
       <div class="qp-foot-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>নিচে শুধু হোম আর মেনু বাটন আছে, বাকি সব বাটন মেনু চাপলে সাইড মেনুতে পাবেন। Setup-এর সব কিছু প্রোফাইল পেজে পাবেন।</span></div>
       <div class="qp-foot-line"><span>QuickPay · অটো পেমেন্ট সার্ভিস</span></div>
     </div>
@@ -684,7 +687,6 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
   <div class="menu-group">শর্টকাট</div>
   <button class="side-btn" onclick="go('api');setTimeout(()=>document.getElementById('payAmount').focus(),80)"><span class="nic c-bolt"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="stx"><b>অটো ডিপোজিট</b><small>পেমেন্ট লিংক বানান</small></span></button>
   <button class="side-btn" onclick="toggleSide(false);downloadSmsApp()"><span class="nic c-phone"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="stx"><b>SMS App</b><small>ফোনে অ্যাপ বসান</small></span></button>
-  <button class="side-btn" onclick="goBinance()"><span class="nic c-binance"><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg></span><span class="stx"><b>Binance</b><small>Pay ID ও API সেটআপ</small></span></button>
   <button class="side-btn" onclick="toggleSide(false);window.open((state&&state.public_url||location.origin)+'/pay/demo','_blank')"><span class="nic c-eye"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></span><span class="stx"><b>ডেমো পেজ</b><small>পেমেন্ট পেজ দেখুন</small></span></button>
   <div class="side-foot">
   <button class="side-btn" id="sideAdminBtn" style="display:none" onclick="openAdminPage()"><span class="nic c-admin"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span><span class="stx"><b>এডমিন প্যানেল</b><small>সব কন্ট্রোল এখানে</small></span></button>
@@ -698,14 +700,28 @@ if (tg) { tg.ready(); tg.expand(); }
 const initData = tg ? tg.initData : "";
 const demoUser = new URLSearchParams(location.search).get("demo") || "";
 let state = null, cycle = "month", method = "bkash", adminData = null;
-const MB = {bkash:["বিকাশ","#e2136e","বি"], nagad:["নগদ","#f6921e","ন"], rocket:["রকেট","#8c3494","র"], binance:["Binance","#f0b90b","B"]};
+const MB = {bkash:["বিকাশ","#e2136e"], nagad:["নগদ","#f6921e"], rocket:["রকেট","#8c3494"],
+ upay:["উপায়","#0057a8"], cellfin:["সেলফিন","#007a3d"], tap:["ট্যাপ","#6d28d9"],
+ surecash:["শিওরক্যাশ","#c2410c"], mcash:["এমক্যাশ","#0f766e"], okwallet:["ওকে ওয়ালেট","#b45309"],
+ binance:["Binance ($)","#f0b90b"]};
+const EN={upay:"upay",cellfin:"CellFin",tap:"TAP",surecash:"SureCash",mcash:"mCash",okwallet:"OK Wallet"};
+let depPicked=false;
+function depFeeCalc(){
+  const st=(state&&state.settings)||{}; const amt=Number($("depAmount").value||0);
+  const on=st.deposit_fee_on==="1", pct=Number(st.deposit_fee_percent||0);
+  const fee=on?Math.round(amt*pct)/100:0;
+  $("depFeeLine").textContent=!amt?"":(fee>0
+    ?`ফি ${pct}% = ${tk(fee)} · পাঠাতে হবে ${tk(amt+fee)} · ব্যালেন্সে যোগ হবে ${tk(amt)}`
+    :"ফি নেই · পাঠাতে হবে "+tk(amt)+" · ব্যালেন্সে যোগ হবে "+tk(amt));
+}
 const $ = id => document.getElementById(id);
 const ic = n => '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const cleanText = s => String(s ?? "").replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{2BFF}\uFE0F]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
 const BRAND_IMG = {bkash:"/img/bkash.png", nagad:"/img/nagad.jpg", rocket:"/img/rocket.jpg"};
 function brandLogo(m){
   if(BRAND_IMG[m]) return `<img class="blogo" src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`;
-  if(m==="binance") return `<svg viewBox="0 0 96 40" class="blogo" aria-label="Binance"><rect width="96" height="40" rx="9" fill="#1e2329"/><path d="M20 8l5 5-5 5-5-5zM11 17l5 5-5 5-5-5zM29 17l5 5-5 5-5-5zM20 26l5 5-5 5-5-5zM20 17l5 5-5 5-5-5z" fill="#f0b90b" transform="translate(-2,-3) scale(.92)"/><text x="38" y="27" font-size="14" font-weight="800" fill="#f0b90b" font-family="Arial">Binance</text></svg>`;
+  if(m==="binance") return `<div class="tlogo" style="background:#1e2329;color:#f0b90b">$ Binance</div>`;
+  if(EN[m]) return `<div class="tlogo" style="background:${MB[m][1]}">${EN[m]}</div>`;
   return "";
 }
 
@@ -794,8 +810,8 @@ function render(){
     : ic('alert') + " API Key বসানো নেই — Binance অপশন এখনো চালু হয়নি। উপরের guide দেখে Key/Secret বসান, manual approve নেই।";
   $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
   const nums = u.numbers || {};
-  $("myNumbers").innerHTML = ["bkash","nagad","rocket"].map(m =>
-    `<div class="num-row"><img src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo"><div><b>${MB[m][0]}</b><small>${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}</small></div></div>`).join("");
+  $("myNumbers").innerHTML = Object.keys(MB).filter(m=>m!=="binance").map(m =>
+    `<div class="num-row">${BRAND_IMG[m]?`<img src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`:`<div class="tlogo" style="background:${MB[m][1]};width:64px;height:36px;font-size:12px;margin:0">${EN[m]}</div>`}<div><b>${MB[m][0]}</b><small>${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}</small></div></div>`).join("");
   $("profServer").textContent = state.public_url || location.origin;
   $("profSecret").textContent = u.sms_secret || "—";
   $("profBrand").textContent = u.brand_key || "—";
@@ -938,6 +954,8 @@ function renderDeposit(){
     `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
        ${brandLogo(m)}${MB[m][0]}</button>`).join("");
   if (!avail.includes(method)) method = avail[0] || "bkash";
+  $("depForm").style.display = depPicked ? "block" : "none";
+  depFeeCalc();
   const dn = $("depModeNote");
   if (dn) dn.textContent = method === "binance"
     ? "Binance শুধু অটো যাচাই — Order ID মিললেই ব্যালেন্স যোগ হবে।"
@@ -958,13 +976,13 @@ function renderDeposit(){
   const st = {pending:'<span class="pill warn">পেন্ডিং</span>', approved:'<span class="pill">যোগ হয়েছে</span>',
               rejected:'<span class="pill bad">বাতিল</span>'};
   $("depList").innerHTML = state.deposits.length ? state.deposits.map(d =>
-    `<div class="row"><div class="ic" style="background:${MB[d.method][1]}22">${ic('card')}</div>
-     <div class="main"><b>${MB[d.method][0]} · ${esc(d.trx_id)}</b>
+    `<div class="row"><div class="ic" style="background:${(MB[d.method]||MB.bkash)[1]}22">${ic('card')}</div>
+     <div class="main"><b>${(MB[d.method]||[d.method])[0]} · ${esc(d.trx_id)}</b>
      <small>${new Date(d.created*1000).toLocaleString("bn-BD")}</small></div>
      <div style="text-align:right"><div class="amt">${tk(d.amount)}</div>${st[d.status]||""}</div></div>`).join("")
     : '<div class="empty">এখনো ডিপোজিট নেই</div>';
 }
-function setMethod(m){ method=m; renderDeposit(); }
+function setMethod(m){ method=m; depPicked=true; renderDeposit(); }
 async function doDeposit(){
   const btn = $("depBtn"); btn.disabled = true; btn.innerHTML = ic("clock") + "পাঠানো হচ্ছে…";
   const r = await api("/api/deposit/create", {method, amount:$("depAmount").value, trx_id:$("depTrx").value});
@@ -990,14 +1008,14 @@ function renderPayMethods(){
     `<button class="method ${payMethod===m?"sel":""}" onclick="payMethod='${m}';renderPayMethods()">${brandLogo(m)}${MB[m][0]}</button>`).join("");
   let hint = "";
   if (!avail.length)
-    hint = ic('alert') + " সব মাধ্যম বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে বিকাশ/নগদ/রকেট চালু করুন।";
+    hint = ic('alert') + " সব মাধ্যম বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে মাধ্যম চালু করুন।";
   else if (s2.autopay_on !== "1")
     hint = ic('alert') + " অটো ডিপোজিট এখন বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে অটো ডিপোজিট চালু করলে লিংক তৈরি হবে।";
   else if (payMethod === "binance")
     hint = (state.user.binance_pay_id && state.user.binance_api_set)
       ? ic('checkc') + " Binance অটো যাচাই চালু আছে — কাস্টমার USDT পাঠিয়ে Order ID দিলেই নিজে যাচাই হবে।"
       : ic('alert') + " আগে প্রোফাইলের Binance Pay সেটআপ guide দেখে Pay ID + read-only API Key/Secret বসিয়ে সেভ করুন, নাহলে Binance লিংক তৈরি হবে না। Manual approve নেই।";
-  else if (!(state.user[payMethod] || s2[payMethod+"_number"]))
+  else if (!(((state.user.numbers||{})[payMethod]||[])[0] || state.user[payMethod] || s2[payMethod+"_number"]))
     hint = ic('alert') + " " + MB[payMethod][0] + " নম্বর এখনো বসানো হয়নি — SMS App-এর প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট পেজে নম্বর দেখতে পাবে না।";
   $("payMethodHint").innerHTML = hint;
 }
