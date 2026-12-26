@@ -1179,7 +1179,9 @@ public class MainActivity extends Activity {
         LinearLayout numbers = cardBox(20);
         numbers.addView(text("নম্বর শুধু এই App-এর ভিতরেই add/edit/delete হবে — "
                 + "মিনি অ্যাপে বসাতে হবে না। সব মাধ্যমেরে একাধিক নম্বরও রাখা যাবে। "
-                + "প্রতি method-এর প্রথম নম্বরটা কাস্টমার পেমেন্ট পেজে দেখবে।",
+                + "প্রতি method-এর প্রথম নম্বরটা কাস্টমার পেমেন্ট পেজে দেখবে। "
+                + "যেটা OFF করবেন বা যেটার নম্বর বসাননি, সেটা আপনার "
+                + "কাস্টমার পেজে দেখাবে না।",
                 12.5f, MUTED, false));
         numbersBox = new LinearLayout(this);
         numbersBox.setOrientation(LinearLayout.VERTICAL);
@@ -1213,6 +1215,16 @@ public class MainActivity extends Activity {
             binanceEts[i].setText(binSaved.optString(Sender.BINANCE_KEYS[i], ""));
             bin.addView(binanceEts[i]);
         }
+        LinearLayout binSwRow = new LinearLayout(this);
+        binSwRow.setOrientation(LinearLayout.HORIZONTAL);
+        binSwRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView binSwT = text("Binance কাস্টমার পেজে দেখাবে (UID/address বসানো থাকলে)",
+                13, INK, true);
+        binSwT.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        binSwRow.addView(binSwT);
+        binSwRow.addView(methodSwitch("binance"));
+        bin.addView(binSwRow);
         bin.addView(bigButton("Binance সেভ করুন", v -> saveBinance()));
         bin.addView(smallButton("আলাদা Binance App খুলুন", v ->
                 startActivity(new Intent(this, BinanceActivity.class))));
@@ -1312,8 +1324,31 @@ public class MainActivity extends Activity {
         row.addView(methodLogoView(method, 34));
         TextView t = text(s, 14, color, true);
         t.setPadding(dp(10), 0, 0, 0);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(t);
+        row.addView(methodSwitch(method));
         return row;
+    }
+
+    /** প্রতি মাধ্যম ON/OFF — OFF বা নম্বর/UID না বসালে কাস্টমার পেজে
+     *  এই মাধ্যম দেখাবে না; সেটআপে সবসময় থাকবে। */
+    private Switch methodSwitch(final String method) {
+        Switch sw = new Switch(this);
+        sw.setText("চালু");
+        sw.setTextSize(12.5f);
+        sw.setChecked(!Sender.methodsOff(this).contains(method));
+        sw.setOnCheckedChangeListener((v, on) -> {
+            Sender.setMethodOff(this, method, !on);
+            saveQuiet();
+            toast(on ? "ON হয়েছে — নম্বর/UID বসানো থাকলে কাস্টমার পেজে দেখাবে"
+                    : "OFF হয়েছে — কাস্টমার পেজে আর দেখাবে না");
+            new Thread(() -> {
+                String msg = Sender.syncNumbers(getApplicationContext());
+                runOnUiThread(() -> toast(msg));
+            }).start();
+        });
+        return sw;
     }
 
     // ============================================================ নম্বর manager

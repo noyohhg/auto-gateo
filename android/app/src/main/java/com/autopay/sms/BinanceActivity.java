@@ -17,6 +17,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -141,6 +142,20 @@ public class BinanceActivity extends Activity {
             row.addView(copy);
             setup.addView(row);
         }
+        Switch binSw = new Switch(this);
+        binSw.setText("চালু — UID/address বসানো থাকলে কাস্টমার পেজে দেখাবে; OFF হলে লুকাবে");
+        binSw.setTextSize(13);
+        binSw.setChecked(!Sender.methodsOff(this).contains("binance"));
+        binSw.setPadding(0, dp(14), 0, 0);
+        binSw.setOnCheckedChangeListener((v, on) -> {
+            Sender.setMethodOff(this, "binance", !on);
+            toast(on ? "ON হয়েছে" : "OFF হয়েছে — কাস্টমার পেজে আর দেখাবে না");
+            new Thread(() -> {
+                String msg = Sender.syncNumbers(getApplicationContext());
+                runOnUiThread(() -> toast(msg));
+            }).start();
+        });
+        setup.addView(binSw);
         Button save = bigBtn("Binance সেভ করুন", v -> save());
         setup.addView(save);
         setup.addView(smallBtn("Binance App খুলুন", v -> openBinance()));

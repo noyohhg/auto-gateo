@@ -135,6 +135,29 @@ public final class Sender {
         return out;
     }
 
+    /** মেম্বার নিজে যেসব মাধ্যম OFF করেছেন — কাস্টমার পেজে লুকাবে। */
+    public static java.util.Set<String> methodsOff(Context ctx) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        String raw = prefs(ctx).getString("methods_off", "");
+        for (String m : raw.split(",")) {
+            if (!m.trim().isEmpty()) out.add(m.trim());
+        }
+        return out;
+    }
+
+    public static void setMethodOff(Context ctx, String method, boolean off) {
+        java.util.Set<String> set = methodsOff(ctx);
+        if (off) set.add(method); else set.remove(method);
+        StringBuilder sb = new StringBuilder();
+        for (String m : ALL_METHODS) {
+            if (set.contains(m)) {
+                if (sb.length() > 0) sb.append(",");
+                sb.append(m);
+            }
+        }
+        prefs(ctx).edit().putString("methods_off", sb.toString()).apply();
+    }
+
     public static void saveBinanceFields(Context ctx, JSONObject fields) {
         prefs(ctx).edit().putString("binance_json", fields.toString()).apply();
     }
@@ -151,7 +174,12 @@ public final class Sender {
             return "নম্বর ফোনে সেভ হয়েছে — Server URL + Secret Key বসালে server-এও যাবে";
         }
         JSONObject payload = numbers(ctx);
-        try { payload.put("binance", binanceFields(ctx)); }
+        try {
+            payload.put("binance", binanceFields(ctx));
+            JSONArray off = new JSONArray();
+            for (String m : methodsOff(ctx)) off.put(m);
+            payload.put("off", off);
+        }
         catch (JSONException ignored) { }
         JSONObject resp = post(ctx, "/api/sms/numbers", payload);
         if (resp == null) {

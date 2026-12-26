@@ -833,13 +833,20 @@ function render(){
   $("setBinanceRate").value = u.binance_rate || "";
   $("binanceApiState").innerHTML = u.binance_api_set
     ? ic('checkc') + " API Key সেট আছে — Binance পেমেন্ট অটো যাচাই হবে। বদলাতে চাইলে নতুন Key/Secret বসিয়ে সেভ করুন।"
-    : ic('alert') + " API Key বসানো নেই — Binance list-এ আছে, UID/BEP20-তে পাঠানোর প্রমাণ approve করতে হবে। অটো যাচাই চাইলে Key/Secret বসান।";
+    : ic('alert') + " API Key বসানো নেই — UID/BEP20 বসানো + ON থাকলে কাস্টমার পেজে Binance দেখাবে, পাঠানোর প্রমাণ approve করতে হবে। অটো যাচাই চাইলে Key/Secret বসান।";
   $("binanceApiClear").style.display = u.binance_api_set ? "inline-block" : "none";
   const nums = u.numbers || {};
-  $("myNumbers").innerHTML = Object.keys(MB).map(m => m==="binance"
-    ? `<div class="num-row">${brandLogo(m)}<div><b>Binance ($)</b><small>${(u.binance_destinations||[]).length ? u.binance_destinations.map(d=>esc(d.label)+": "+esc(d.value)).join(", ") : "নিচের Binance সেটআপে UID, Pay ID, BEP20/TRC20 address বসান"}</small></div></div>`
-    :
-    `<div class="num-row">${BRAND_IMG[m]?`<img src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`:`<div class="tlogo" style="background:${MB[m][1]};width:64px;height:36px;font-size:12px;margin:0">${EN[m]}</div>`}<div><b>${MB[m][0]}</b><small>${(nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ এখনো নম্বর যোগ করা হয়নি"}</small></div></div>`).join("");
+  const _off = u.methods_off || [];
+  $("myNumbers").innerHTML = Object.keys(MB).map(m => {
+    const on = !_off.includes(m);
+    const logo = BRAND_IMG[m] ? `<img src="${BRAND_IMG[m]}" alt="${MB[m][0]} logo">`
+      : (m==="binance" ? brandLogo(m)
+        : `<div class="tlogo" style="background:${MB[m][1]};width:64px;height:36px;font-size:12px;margin:0">${EN[m]}</div>`);
+    const sub = m==="binance"
+      ? ((u.binance_destinations||[]).length ? u.binance_destinations.map(d=>esc(d.label)+": "+esc(d.value)).join(", ") : "নিচের Binance সেটআপে UID, Pay ID, BEP20/TRC20 address বসান — না বসালে কাস্টমার পেজে দেখাবে না")
+      : ((nums[m] && nums[m].length) ? nums[m].map(esc).join(", ") : "App-এ নম্বর যোগ করুন — না বসালে কাস্টমার পেজে দেখাবে না");
+    return `<div class="num-row">${logo}<div style="flex:1"><b>${m==="binance"?"Binance ($)":MB[m][0]}</b><small>${sub}</small></div><button class="btn small ${on?"":"red"}" onclick="toggleMethod('${m}')">${on?"ON":"OFF"}</button></div>`;
+  }).join("");
   $("profServer").textContent = state.public_url || location.origin;
   $("profSecret").textContent = u.sms_secret || "—";
   $("profBrand").textContent = u.brand_key || "—";
@@ -851,8 +858,15 @@ function render(){
   $("sideUserLine").textContent = u.plan.toUpperCase() + " প্ল্যান" + (u.username ? " · @" + u.username : "");
   renderDashboard(); renderUsage(); renderRefer(); renderJoin();
 }
+async function toggleMethod(m){
+  const off = new Set(state.user.methods_off || []);
+  if (off.has(m)) off.delete(m); else off.add(m);
+  const r = await api("/api/settings/save", {methods_off:[...off]});
+  toast(r.ok ? (off.has(m) ? "OFF হয়েছে — কাস্টমার পেজে আর দেখাবে না" : "ON হয়েছে — নম্বর/UID বসানো থাকলে কাস্টমার পেজে দেখাবে") : r.error);
+  if (r.ok) load();
+}
 async function clearBinanceApi(){
-  if (!confirm("Binance API Key মুছে ফেলবেন? Binance list-এ থাকবে, শুধু অটো যাচাই বন্ধ হবে।")) return;
+  if (!confirm("Binance API Key মুছে ফেলবেন? UID/BEP20 থাকলে Binance দেখাবে, শুধু অটো যাচাই বন্ধ হবে।")) return;
   const r = await api("/api/settings/save", {brand_name:$("setBrand").value, binance_api_clear:true});
   toast(r.ok ? r.msg : r.error);
   if (r.ok) load();
@@ -976,10 +990,12 @@ async function buyPlan(p){
 }
 function renderDeposit(){
   const s = state.settings;
-  const avail = Object.keys(MB).filter(m => s[m+"_on"]==="1");
-  $("methods").innerHTML = avail.map(m =>
+  const avail = Object.keys(MB).filter(m => s[m+"_on"]==="1" &&
+    (m==="binance" ? (s.binance_destinations||[]).length : s[m+"_number"]));
+  $("methods").innerHTML = avail.length ? avail.map(m =>
     `<button class="method ${method===m?"sel":""}" onclick="setMethod('${m}')">
-       ${brandLogo(m)}${MB[m][0]}</button>`).join("");
+       ${brandLogo(m)}${MB[m][0]}</button>`).join("")
+    : '<div class="empty">কোনো ডিপোজিট মাধ্যম চালু নেই</div>';
   if (!avail.includes(method)) method = avail[0] || "bkash";
   $("depForm").style.display = depPicked ? "block" : "none";
   depFeeCalc();
@@ -1034,21 +1050,22 @@ function renderApi(){
 }
 function renderPayMethods(){
   const s2 = state.settings;
-  const avail = Object.keys(MB).filter(m=>s2[m+"_on"]==="1");
+  const _off = state.user.methods_off || [];
+  const avail = Object.keys(MB).filter(m=>s2[m+"_on"]==="1" && !_off.includes(m));
   if (!avail.includes(payMethod)) payMethod = avail[0] || "bkash";
   $("payMethods").innerHTML = avail.map(m =>
     `<button class="method ${payMethod===m?"sel":""}" onclick="payMethod='${m}';renderPayMethods()">${brandLogo(m)}${MB[m][0]}</button>`).join("");
   let hint = "";
   if (!avail.length)
-    hint = ic('alert') + " সব মাধ্যম বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে মাধ্যম চালু করুন।";
+    hint = ic('alert') + " সব মাধ্যম বন্ধ আছে — প্রোফাইলে মাধ্যম ON করুন (নম্বর/UID বসানো থাকলে কাস্টমার পেজে দেখাবে)।";
   else if (s2.autopay_on !== "1")
     hint = ic('alert') + " অটো ডিপোজিট এখন বন্ধ আছে — এডমিন প্যানেলের সেটিংস থেকে অটো ডিপোজিট চালু করলে লিংক তৈরি হবে।";
   else if (payMethod === "binance")
     hint = ((state.user.binance_destinations||[]).length || state.user.binance_api_set)
       ? ic('checkc') + " Binance চালু আছে — কাস্টমার UID/Pay ID/BEP20-তে USDT পাঠিয়ে Order ID/TxID দেবে।"
-      : ic('alert') + " প্রোফাইলের Binance সেটআপে UID, Pay ID, BEP20/TRC20/ERC20 address বসিয়ে সেভ করুন — Binance list-এ আছে, ঠিকানা বসালেই লিংক চলবে।";
+      : ic('alert') + " প্রোফাইলের Binance সেটআপে UID, Pay ID, BEP20/TRC20/ERC20 address বসিয়ে সেভ করুন — ঠিকানা না বসালে কাস্টমার পেজে Binance দেখাবে না।";
   else if (!(((state.user.numbers||{})[payMethod]||[])[0] || state.user[payMethod] || s2[payMethod+"_number"]))
-    hint = ic('alert') + " " + MB[payMethod][0] + " নম্বর এখনো বসানো হয়নি — SMS App-এর প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট পেজে নম্বর দেখতে পাবে না।";
+    hint = ic('alert') + " " + MB[payMethod][0] + " নম্বর এখনো বসানো হয়নি — SMS App-এর প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট পেজে এই মাধ্যম দেখাবে না।";
   $("payMethodHint").innerHTML = hint;
 }
 async function createPayLink(){

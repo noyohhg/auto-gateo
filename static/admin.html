@@ -980,7 +980,7 @@ function renderSettings(){
       <div>${inp("binance_solana","Solana address")}</div>
       </div>
       ${inp("binance_rate","USDT rate (1 USDT = কত টাকা)","number","120")}
-      ${sw("binance_on","Binance চালু (list-এ দেখাবে)")}
+      ${sw("binance_on","Binance চালু (UID/address বসানো থাকলেই কাস্টমার দেখবে)")}
       <h3 class="sec">${ic('key')} Brand Key বসান</h3>
       <div class="mut">${st.admin_brand_key_set
         ? "Brand Key বসানো আছে (শেষ ৪টা: " + esc(st.admin_brand_key_last4 || "") + ")। পুরো Key নিরাপত্তার জন্য দেখানো হয় না।"

@@ -57,6 +57,12 @@ try:
     assert code == 200 and r["ok"], (code, r)
     print("✅ admin gate ঠিক আছে")
 
+    # এডমিন নিজের বিকাশ নম্বর বসালেন (না বসালে ডিপোজিট list-এ দেখাবে না)
+    code, r = call("/api/admin/settings/save",
+                   {"settings": {"bkash_number": "01711111111",
+                                 "nagad_number": "01722222222",
+                                 "rocket_number": "01733333333"}}, demo(111))
+    assert r["ok"], r
     # ডিপোজিট: SMS আগে এলে auto approve, একবারই credit
     import hashlib
     sms_secret = hashlib.sha256(b"sms:testsecret12345678901234567890").hexdigest()[:40]
@@ -612,7 +618,7 @@ try:
     assert "buildSideMenu" in _main_java, "App সাইড মেনু নেই"
     _, r = get("/api/app/version")
     _ver = json.loads(r)
-    assert _ver["version_code"] >= 26 and _ver["version_name"] == "5.5" and _ver["min_version_code"] == 26, r
+    assert _ver["version_code"] >= 27 and _ver["version_name"] == "5.6" and _ver["min_version_code"] == 27, r
     assert "Binance" in _ver["message"], r
     print("✅ নিচে শুধু হোম + মেনু member/admin/app, বাকি সাইড মেনুতে + v4.9")
     # App chat-এ পাঠানো: login ছাড়া হবে না, demo-তে bot নেই বলে সুন্দর error
@@ -1281,6 +1287,12 @@ try:
     code, r = call("/api/admin/dashboard", headers=demo(111))
     assert r["settings"]["deposit_fee_on"] == "1", r["settings"]
     assert r["settings"]["upay_number"] == "01700000001", r["settings"]
+    # মেম্বার নিজের App থেকে নিজের নম্বর বসালেন (এডমিনের global নয়)
+    code, r = call("/api/sms/numbers",
+                   {"bkash": ["01711111111"], "nagad": ["01933333333"],
+                    "upay": ["01800000001"], "cellfin": ["01800000002"]},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"], r
     call("/api/admin/user/plan", {"tg_id": "222", "plan": "pro", "days": 30}, demo(111))
     _, me = call("/api/me", headers=demo(222))
     bal_fee = me["user"]["balance"]
@@ -1291,7 +1303,13 @@ try:
     with urllib.request.urlopen(BASE + "/api/pay/" + pid_fee, timeout=5) as resp:
         info = json.loads(resp.read().decode())
     assert info["amount"] == 137 and info["send_amount"] == 138.37, info
-    assert info["methods"]["upay"]["on"] and info["methods"]["binance"], info
+    # শুধু মেম্বারের নিজের ON+বসানো মাধ্যম: upay নিজের নম্বরে ON,
+    # Binance UID বসাননি বলে লুকানো (এডমিনের UID থাকলেও), rocket নম্বর
+    # নেই বলে লুকানো
+    assert info["methods"]["upay"]["on"], info
+    assert info["methods"]["upay"]["number"] == "01800000001", info
+    assert not info["methods"]["binance"]["on"], info
+    assert not info["methods"]["rocket"]["on"], info
     # ১০০ পাঠালে মিলবে না, ১০১ পাঠালে মিলবে, credit ১০০ একবারই
     code, r = call("/api/sms", {"trx_id": "TRXFEE100A", "amount": 137,
                                 "method": "upay"}, {"X-SMS-Secret": my_sms})
@@ -1308,6 +1326,48 @@ try:
                    {"BRAND-KEY": brand})
     assert r["ok"] and r["fee"] == 0 and r["send_amount"] == 100, r
     print("✅ ডিপোজিট ফি ১০০+১%=১০১, ফ্রি ১০০=১০০, সব মাধ্যম")
+
+    # মেম্বার নিজে Binance UID বসালে তার পেজে দেখাবে; OFF করলে লুকাবে
+    code, r = call("/api/settings/save",
+                   {"binance_uid": "555666777", "binance_rate": 100}, demo(222))
+    assert r["ok"], r
+    code, r = call("/api/payment/create", {"amount": 100, "method": "binance"},
+                   {"BRAND-KEY": brand})
+    assert r["ok"], r
+    with urllib.request.urlopen(BASE + "/api/pay/" + r["payment_id"], timeout=5) as resp:
+        info = json.loads(resp.read().decode())
+    assert info["methods"]["binance"]["on"], info
+    assert info["methods"]["binance"]["number"] == "555666777", info
+    # প্রোফাইল থেকে OFF
+    code, r = call("/api/settings/save", {"methods_off": ["binance"]}, demo(222))
+    assert r["ok"], r
+    _, me = call("/api/me", headers=demo(222))
+    assert me["user"]["methods_off"] == ["binance"], me["user"]
+    code, r = call("/api/payment/create", {"amount": 100, "method": "binance"},
+                   {"BRAND-KEY": brand})
+    assert not r["ok"], r
+    code, r = call("/api/payment/create", {"amount": 100, "method": "bkash"},
+                   {"BRAND-KEY": brand})
+    with urllib.request.urlopen(BASE + "/api/pay/" + r["payment_id"], timeout=5) as resp:
+        info = json.loads(resp.read().decode())
+    assert not info["methods"]["binance"]["on"] and info["methods"]["bkash"]["on"], info
+    # App থেকে OFF sync (bkash OFF, binance আবার ON)
+    code, r = call("/api/sms/numbers",
+                   {"bkash": ["01711111111"], "nagad": ["01933333333"],
+                    "upay": ["01800000001"], "cellfin": ["01800000002"],
+                    "off": ["bkash"]},
+                   {"X-SMS-Secret": my_sms})
+    assert r["ok"], r
+    code, r = call("/api/payment/create", {"amount": 100, "method": "binance"},
+                   {"BRAND-KEY": brand})
+    assert r["ok"], r
+    with urllib.request.urlopen(BASE + "/api/pay/" + r["payment_id"], timeout=5) as resp:
+        info = json.loads(resp.read().decode())
+    assert info["methods"]["binance"]["on"], info
+    assert not info["methods"]["bkash"]["on"], info
+    # আবার সব ON
+    call("/api/settings/save", {"methods_off": []}, demo(222))
+    print("✅ মেম্বারের নিজের ON+বসানো মাধ্যমই তার পেজে, OFF/না-বসানো লুকানো")
 
     print("\n🎉 সব test পাস")
 finally:

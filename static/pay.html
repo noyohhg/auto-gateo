@@ -224,7 +224,7 @@ async function load(){
   ?("ব্যালেন্সে যোগ হবে "+taka(info.amount)+" · ফি "+taka(fee)+" · পাঠাতে হবে "+taka(send))
   :("পাঠাতে হবে "+taka(send)+" · ফি নেই");
  if(info.demo)$("demoBox").style.display="block";
- const avail=Object.keys(MB).filter(m=>info.methods[m]&&info.methods[m].on&&(info.methods[m].number||m==="binance"));
+ const avail=Object.keys(MB).filter(m=>info.methods[m]&&info.methods[m].on&&info.methods[m].number);
  $("methods").innerHTML=avail.map(m=>
   `<button class="m" data-m="${m}" onclick="pick('${m}')">${brandLogo(m)}<b>${MB[m][0]}</b>
    <small>${m==="binance"?"$ USDT পাঠান":"Send Money"}</small></button>`).join("")

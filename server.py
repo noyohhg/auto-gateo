@@ -80,8 +80,8 @@ METHOD_BN = {"bkash": "বিকাশ", "nagad": "নগদ", "rocket": "রক
              "surecash": "শিওরক্যাশ", "mcash": "এমক্যাশ",
              "okwallet": "ওকে ওয়ালেট", "binance": "Binance Pay"}
 BINANCE_DEFAULT_RATE = 120  # 1 USDT = কত টাকা (মেম্বার/এডমিন বদলাতে পারবে)
-# Binance সবসময় method list-এ থাকবে (ON থাকলে) — UID/Pay ID/wallet
-# address (BEP20/TRC20/ERC20 ইত্যাদি) এডমিন/মেম্বার নিজে বসাবে।
+# Binance কাস্টমার list-এ দেখাবে শুধু ON + UID/Pay ID/wallet address
+# (BEP20/TRC20/ERC20 ইত্যাদি) বসানো থাকলে; সেটআপ screen-এ সবসময় থাকবে।
 BINANCE_FIELDS = (("uid", "Binance UID"), ("pay_id", "Binance Pay ID"),
                   ("bep20", "BEP20 (BSC)"), ("trc20", "TRC20 (Tron)"),
                   ("erc20", "ERC20 (Ethereum)"), ("polygon", "Polygon"),
@@ -97,16 +97,17 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 26
-APP_VERSION_NAME = "5.5"
+APP_VERSION_CODE = 27
+APP_VERSION_NAME = "5.6"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
-APP_MIN_VERSION_CODE = 26  # force update: popup miss ঠিক করা হয়েছে
-APP_UPDATE_MESSAGE = ("নতুন update v5.5: Binance এখন App-এর সব list-এ "
-                      "(হোম, মেসেজ যোগ, প্রোফাইল) — UID/Pay ID/BEP20 "
-                      "বসানো যাবে, আলাদা QuickPay Binance app icon-ও "
-                      "আসবে, নিয়ম লেখা আছে। আগের setup/নম্বর/history "
-                      "সব থেকে যাবে। Update না করলে App চলবে না।")
+APP_MIN_VERSION_CODE = 27  # force update: popup miss ঠিক করা হয়েছে
+APP_UPDATE_MESSAGE = ("নতুন update v5.6: প্রতি মাধ্যমের ON/OFF এখন "
+                      "App-এর প্রোফাইল থেকেই — যেটা OFF করবেন বা যেটার "
+                      "নম্বর/Binance UID বসাননি, সেটা আপনার কাস্টমার পেমেন্ট "
+                      "পেজে দেখাবে না; শুধু চালু + বসানো মাধ্যমই "
+                      "দেখাবে। আগের setup/নম্বর/history সব থেকে যাবে। "
+                      "Update না করলে App চলবে না।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৩০ মিনিট (আগে ৫ মিনিট ছিল —
 # কাস্টমার দেরি করলে / queue দেরিতে পৌঁছালে SMS miss হয়ে যেত)।
@@ -301,7 +302,8 @@ def init_db():
                      ("binance_rate", "REAL DEFAULT 0"),
                      ("binance_api_key", "TEXT DEFAULT ''"),
                      ("binance_api_secret", "TEXT DEFAULT ''"),
-                     ("callback_url", "TEXT DEFAULT ''")):
+                     ("callback_url", "TEXT DEFAULT ''"),
+                     ("methods_off", "TEXT DEFAULT ''")):
         if col not in ucols:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
     # payment page থেকে বট/panel-এ ফেরার লিংক (autopay-return: success/cancel URL)
@@ -959,7 +961,7 @@ BINANCE_SETUP_MSG = ("Binance UID / Pay ID / BEP20 wallet address এখনো "
 def binance_destinations(c, u=None):
     """Binance-এ টাকা পাঠানোর ঠিকানা: UID/Pay ID/BEP20/TRC20/ERC20 ইত্যাদি।
     u থাকলে মেম্বারের নিজের; না থাকলে এডমিন settings (+ এডমিন প্রোফাইল)।
-    খালি ঘর বাদ। Binance option দেখানো এর উপর নির্ভর করে না।"""
+    খালি ঘর বাদ। ঠিকানা না থাকলে কাস্টমার list-এ Binance দেখাবে না।"""
     vals = {}
     if u is not None:
         keys = u.keys()
@@ -986,6 +988,43 @@ def binance_destinations(c, u=None):
                     return binance_destinations(c, row)
     return [{"key": k, "label": label, "value": str(vals.get(k) or "").strip()}
             for k, label in BINANCE_FIELDS if str(vals.get(k) or "").strip()]
+
+
+def methods_off_of(u):
+    """মেম্বার নিজে App/প্রোফাইল থেকে যেসব মাধ্যম OFF করেছেন।"""
+    if u is None or "methods_off" not in u.keys():
+        return set()
+    try:
+        return {m for m in json.loads(u["methods_off"] or "[]")
+                if m in PAY_METHODS}
+    except Exception:
+        return set()
+
+
+def clean_methods_off(raw):
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    if not isinstance(raw, (list, tuple, set)):
+        return []
+    return [m for m in PAY_METHODS if m in {str(x).lower() for x in raw}]
+
+
+def member_method_number(c, u, m):
+    """মেম্বারের নিজের নম্বরই শুধু — এডমিনের global নম্বর মেম্বারের
+    পেজে যাবে না। মালিক নিজে এডমিন হলে তার global নম্বরই তার নিজের।"""
+    nums = parse_numbers(u["numbers_json"], u) if u is not None \
+        and "numbers_json" in u.keys() else {}
+    number = (nums.get(m) or [""])[0]
+    if not number and u is not None and is_admin(u["tg_id"]):
+        number = setting(c, m + "_number")
+    return number
+
+
+def method_visible(c, m, configured, u=None):
+    """কাস্টমার/মেম্বার list-এ মাধ্যম দেখাবে শুধু: চালু (global ON) +
+    নম্বর/UID বসানো + মেম্বার নিজে OFF করেননি।"""
+    return (setting(c, m + "_on", "1") == "1" and bool(configured)
+            and m not in methods_off_of(u))
 
 
 def binance_api_verify(u, order_id, expected_usdt, since_ts):
@@ -2111,8 +2150,8 @@ class Handler(BaseHTTPRequestHandler):
                 "referral_fixed_amount", "referral_lifetime_on", "referral_days",
                 "manual_deposit_on", "effect_on", "panel_effect"]
         out = {k: setting(c, k) for k in keys}
-        # Binance সবসময় দেখাবে (ON থাকলে) — API key/ঠিকানা না থাকলেও
-        # লুকানো হবে না, ভিতরে সেটআপের কথা বলবে
+        # ডিপোজিট list-এ Binance শুধু ON + ঠিকানা বসানো থাকলে দেখাবে;
+        # সেটআপ screen-এ সবসময় থাকবে যাতে বসানো/ON-OFF করা যায়
         out["binance_auto_on"] = out["binance_on"]
         out["binance_api_on"] = "1" if binance_auto_owner(c) else "0"
         out["binance_destinations"] = binance_destinations(c)
@@ -2191,6 +2230,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "bkash": u["bkash"], "nagad": u["nagad"],
                                      "rocket": u["rocket"],
                                      "numbers": parse_numbers(u["numbers_json"], u),
+                                     "methods_off": sorted(methods_off_of(u)),
                                      "binance_pay_id": u["binance_pay_id"] or "",
                                      **{col: (u[col] or "") if col in u.keys() else ""
                                         for col in BINANCE_USER_COLS},
@@ -2238,6 +2278,10 @@ class Handler(BaseHTTPRequestHandler):
             trx = clean_trx(body.get("trx_id", ""))
             if method not in PAY_METHODS or setting(c, method + "_on", "1") != "1":
                 return self.send_json({"ok": False, "error": "এই মেথড এখন বন্ধ"})
+            if method != "binance" and not setting(c, method + "_number"):
+                return self.send_json({"ok": False, "error":
+                    f"{METHOD_BN[method]} নম্বর এখনো এডমিন বসাননি — "
+                    "অন্য মাধ্যমে ডিপোজিট করুন।"})
             if method != "binance" and setting(c, "autopay_on", "1") != "1" \
                     and setting(c, "manual_deposit_on", "1") != "1":
                 return self.send_json({"ok": False, "error":
@@ -2421,6 +2465,9 @@ class Handler(BaseHTTPRequestHandler):
             # নম্বর শুধু SMS App থেকে add/edit/delete হয়, member panel থেকে নয় —
             # তাই এখানে brand name আর Binance তথ্য সেভ হয়, নম্বর ছোঁয়া হয় না।
             updates = {"brand_name": str(body.get("brand_name", u["brand_name"]))[:60]}
+            if "methods_off" in body:
+                updates["methods_off"] = json.dumps(
+                    clean_methods_off(body.get("methods_off")))
             if "callback_url" in body:
                 cb_url = valid_callback_url(body.get("callback_url"))
                 if cb_url is None:
@@ -2639,6 +2686,10 @@ class Handler(BaseHTTPRequestHandler):
                                        "error": "সঠিক টাকার পরিমাণ দিন (যেমন 100)"})
             if method not in PAY_METHODS:
                 return self.send_json({"ok": False, "error": "মাধ্যম ঠিক নেই"})
+            if method in methods_off_of(u):
+                return self.send_json({"ok": False, "error":
+                    f"{METHOD_BN[method]} আপনি নিজে OFF করে রেখেছেন — "
+                    "App/প্রোফাইল থেকে ON করুন, নাহলে অন্য মাধ্যম বেছে নিন"})
             if method != "binance" and setting(c, method + "_on", "1") != "1":
                 return self.send_json({"ok": False, "error":
                     f"{METHOD_BN[method]} এখন বন্ধ আছে — অন্য মাধ্যম বেছে নিন"})
@@ -2646,7 +2697,7 @@ class Handler(BaseHTTPRequestHandler):
                 if setting(c, "binance_on", "1") != "1":
                     return self.send_json({"ok": False,
                                            "error": "Binance Pay এখন বন্ধ আছে"})
-                if not binance_destinations(c, u) and not binance_api_set(u):
+                if not binance_destinations(c, u):
                     return self.send_json({"ok": False,
                                            "error": BINANCE_SETUP_MSG})
             # autopay-return: পেমেন্ট শেষে কাস্টমারকে বট/panel-এ ফেরত পাঠানোর
@@ -2685,8 +2736,7 @@ class Handler(BaseHTTPRequestHandler):
                     "pay_url": (PUBLIC_URL + "/pay/" + pid) if PUBLIC_URL else "/pay/" + pid,
                     "msg": f"Binance UID/Pay ID/BEP20-তে {usdt:.2f} USDT "
                            f"পাঠিয়ে Order ID/TxID দিয়ে verify করুন"})
-            _nums = parse_numbers(u["numbers_json"], u) if "numbers_json" in u.keys() else {}
-            number = (_nums.get(method) or [""])[0] or setting(c, method + "_number")
+            number = member_method_number(c, u, method)
             warn = "" if number else (
                 f"{METHOD_BN[method]} নম্বর এখনো বসানো হয়নি — SMS App-এর "
                 "প্রোফাইলে নিজের নম্বর যোগ করুন, নাহলে কাস্টমার পেমেন্ট "
@@ -2924,18 +2974,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "পেমেন্ট পাওয়া যায়নি"}, 404)
             u = c.execute("SELECT * FROM users WHERE tg_id=?", (pay["tg_id"],)).fetchone()
             methods = {}
-            _nums = parse_numbers(u["numbers_json"], u) if u and "numbers_json" in u.keys() else {}
             for m in METHODS:
-                number = (_nums.get(m) or [""])[0] or setting(c, m + "_number")
+                number = member_method_number(c, u, m) if u else ""
                 methods[m] = {"number": number,
-                              "on": setting(c, m + "_on", "1") == "1" and bool(number)}
+                              "on": method_visible(c, m, number, u)}
             rate = binance_rate_of(c, u)
             _dests = binance_destinations(c, u) if u else []
             methods["binance"] = {
                 "number": (_dests[0]["value"] if _dests else ""),
                 "destinations": _dests,
-                # Binance সবসময় list-এ (ON থাকলে), key/ঠিকানা না থাকলেও
-                "on": setting(c, "binance_on", "1") == "1",
+                # শুধু ON + UID/address বসানো + মেম্বার OFF করেননি হলেই
+                # কাস্টমার list-এ Binance দেখাবে
+                "on": method_visible(c, "binance", _dests, u),
                 "usdt": binance_usdt(row_send_amount(pay), rate), "rate": rate}
             self.send_json({
                 "ok": True, "demo": False, "status": pay["status"],
@@ -2982,7 +3032,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "status": "limit",
                                        "error": LIMIT_MSG, "msg": LIMIT_MSG})
             if method == "binance" or pay["method"] == "binance":
-                if setting(c, "binance_on", "1") != "1" or not owner:
+                if setting(c, "binance_on", "1") != "1" or not owner \
+                        or "binance" in methods_off_of(owner) \
+                        or not binance_destinations(c, owner):
                     return self.send_json({"ok": False,
                                            "error": "Binance Pay এখন বন্ধ আছে"})
                 status, msg = self.binance_submit(c, pay, owner, trx)
@@ -3092,6 +3144,17 @@ class Handler(BaseHTTPRequestHandler):
                                       (float(_rate), owner))
                         except ValueError:
                             pass
+            # App থেকে প্রতি মাধ্যম ON/OFF: OFF গুলো কাস্টমার পেজে লুকাবে
+            if "off" in body:
+                _off = clean_methods_off(body.get("off"))
+                if owner == "":
+                    for m in PAY_METHODS:
+                        c.execute("INSERT INTO settings(k,v) VALUES(?,?) "
+                                  "ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+                                  (m + "_on", "0" if m in _off else "1"))
+                else:
+                    c.execute("UPDATE users SET methods_off=? WHERE tg_id=?",
+                              (json.dumps(_off), owner))
             c.commit()
             total = sum(len(v) for v in numbers.values())
             self.send_json({"ok": True, "numbers": numbers,
