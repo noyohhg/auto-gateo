@@ -88,6 +88,11 @@ public class InstantService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        // ২৪ ঘণ্টা: service মরে গেলে (OEM kill) watchdog দিয়ে আবার চালু।
+        // User নিজে OFF করলে isEnabled false, তাই আর চালু হবে না।
+        if (Sender.isEnabled(this)) {
+            Watchdog.scheduleRestart(this, 5000);
+        }
         handler.removeCallbacksAndMessages(null);
         if (netCallback != null) {
             try {
@@ -158,9 +163,15 @@ public class InstantService extends Service {
         public void run() {
             if (!running) return;
             new Thread(() -> {
-                Sender.scanInbox(getApplicationContext());
-                Sender.retryPending(getApplicationContext());
-                Sender.recheckUnverified(getApplicationContext());
+                android.os.PowerManager.WakeLock wl =
+                        Sender.wakeLock(getApplicationContext());
+                try {
+                    Sender.scanInbox(getApplicationContext());
+                    Sender.retryPending(getApplicationContext());
+                    Sender.recheckUnverified(getApplicationContext());
+                } finally {
+                    if (wl != null && wl.isHeld()) wl.release();
+                }
             }).start();
             handler.postDelayed(this, 60000);
         }

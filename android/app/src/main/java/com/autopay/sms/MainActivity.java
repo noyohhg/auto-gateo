@@ -24,6 +24,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.WindowManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -132,6 +133,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Screen share / record-এ কালো হবে না: secure window flag কখনোই নয়,
+        // থাকলে সরিয়ে দিই — share-এ App ঠিকমতো দেখা যাবে।
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setStatusBarColor(BLUE_DARK);
 
         FrameLayout root = new FrameLayout(this);

@@ -39,9 +39,11 @@ public class Watchdog extends BroadcastReceiver {
                         SystemClock.elapsedRealtime() + 5 * 60 * 1000L,
                         pending(ctx));
             } else {
-                am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                // inexact repeating Doze-এ অনেক দেরি করে; একবারের
+                // allow-while-idle alarm chain (প্রতিবার নিজে আবার schedule)
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
                         SystemClock.elapsedRealtime() + 5 * 60 * 1000L,
-                        5 * 60 * 1000L, pending(ctx));
+                        pending(ctx));
             }
         } catch (Exception ignored) {
         }

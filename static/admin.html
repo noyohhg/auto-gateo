@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="/logo.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>এডমিন প্যানেল — QuickPay</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -215,7 +216,7 @@ input,select,textarea{padding:9px 11px;background:#f7faff}
 @media (max-width:760px){.qa{grid-template-columns:repeat(4,1fr)}.banner .bin{max-width:66%}}
 
 /* ===== SMM panel admin drawer style v4.5: অপশন চাপলে সাইডের বাটন ===== */
-.overlay{background:rgba(4,18,34,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.overlay{background:rgba(4,18,34,.55);}
 .burger{width:auto;height:36px;padding:0 11px;border-radius:12px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;background:rgba(255,210,62,.22);border:1.5px solid rgba(255,210,62,.85);color:#fff}
 .burger .icon{width:18px;height:18px}
 .sidebar{width:min(304px,88vw);padding:0 12px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#0a1a30,#081426);border-right:0;border-bottom:0;box-shadow:26px 0 60px -18px rgba(0,0,0,.6);transition:transform .32s cubic-bezier(.2,.9,.25,1);scrollbar-width:none}
@@ -353,7 +354,7 @@ body.fx-gradient .head,body.fx-gradient .banner{background:linear-gradient(120de
 .toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;transform:translateX(-50%) translateY(-16px);background:linear-gradient(120deg,#050f33,#0b3fa8);border:2px solid #ffb800;padding:13px 18px;border-radius:16px;font-size:14px;box-shadow:0 14px 30px rgba(5,15,51,.45);z-index:220}
 .toast.show{transform:translateX(-50%)}
 /* বড় success/error popup */
-.popup{position:fixed;inset:0;background:rgba(4,18,34,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.popup{position:fixed;inset:0;background:rgba(4,18,34,.62);;z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
 .popup.open{display:flex}
 .popup-card{width:min(380px,100%);background:#fff;border-radius:24px;border-top:4px solid #ffb800;box-shadow:0 24px 50px rgba(0,0,0,.4);padding:22px 18px 16px;text-align:center;animation:popIn .22s ease}
 @keyframes popIn{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}

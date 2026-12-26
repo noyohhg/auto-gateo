@@ -83,15 +83,16 @@ PLANS = ("free", "pro", "premium")
 # build.gradle-এর versionCode/versionName + নতুন APK static-এ বসানো):
 # member-দের পুরনো App খুললেই "আপডেট করুন" popup আসবে, Update চাপলেই
 # নতুন APK download হয়ে install screen খুলবে।
-APP_VERSION_CODE = 20
-APP_VERSION_NAME = "4.9"
+APP_VERSION_CODE = 21
+APP_VERSION_NAME = "5.0"
 # এর চেয়ে পুরনো App হলে update বাধ্যতামূলক (popup বন্ধ করা যাবে না)।
 # 0 = কখনো বাধ্যতামূলক না, member "পরে করব" বলতে পারবে।
 APP_MIN_VERSION_CODE = 0
-APP_UPDATE_MESSAGE = ("নতুন update v4.9: App এখন ২৪ ঘণ্টা ফোনে নজর রাখবে — "
-                      "SMS miss হলেও inbox থেকে খুঁজে পাঠাবে, ফোন চালু/"
-                      "update হলেই নিজে চালু হবে। আগের setup/নম্বর/"
-                      "history সব থেকে যাবে।")
+APP_UPDATE_MESSAGE = ("নতুন update v5.0: screen share/record-এ App আর "
+                      "কালো হবে না, ঠিকমতো দেখা যাবে। ২৪ ঘণ্টা নজর আরও "
+                      "শক্ত — service বন্ধ হলে নিজে আবার চালু হবে, unlock/"
+                      "ফোন চালু/update হলেই চালু, SMS miss হবে না। আগের "
+                      "setup/নম্বর/history সব থেকে যাবে।")
 
 # SMS ধরার পর verify করার সময়সীমা: ৫ মিনিট। পার হলে বা App থেকে
 # remove করলে ওই TrxID দিয়ে আর কেউ verify করতে পারবে না।
@@ -1643,7 +1644,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy",
-                         "camera=(), microphone=(), geolocation=()")
+                         "camera=(), microphone=(), geolocation=(), display-capture=(self)")
         self.send_header("Strict-Transport-Security",
                          "max-age=31536000; includeSubDomains")
 

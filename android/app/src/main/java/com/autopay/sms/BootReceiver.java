@@ -16,7 +16,10 @@ public class BootReceiver extends BroadcastReceiver {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(a)
                 && !"android.intent.action.QUICKBOOT_POWERON".equals(a)
                 && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
-                && !Intent.ACTION_USER_UNLOCKED.equals(a)) {
+                && !Intent.ACTION_USER_UNLOCKED.equals(a)
+                && !Intent.ACTION_USER_PRESENT.equals(a)
+                && !Intent.ACTION_TIME_CHANGED.equals(a)
+                && !Intent.ACTION_DATE_CHANGED.equals(a)) {
             return;
         }
         if (!Sender.isEnabled(context)) {
